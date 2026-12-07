@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { getDb } from "@/lib/db";
 import { listContent } from "@/modules/content";
 
+// Lido do banco a cada visita: a importação diária precisa aparecer sem novo build.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = { title: "Blog do Clube Centauri" };
 
 const fmt = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "long" });

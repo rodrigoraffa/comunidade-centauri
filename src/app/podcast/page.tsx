@@ -3,6 +3,9 @@ import { getDb } from "@/lib/db";
 import { formatDuration } from "@/lib/format";
 import { listContent } from "@/modules/content";
 
+// Lido do banco a cada visita: a importação diária precisa aparecer sem novo build.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = { title: "CentauriCast" };
 
 const fmt = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "long" });
