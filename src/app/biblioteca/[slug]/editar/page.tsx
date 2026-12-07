@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { InlineAction } from "@/components/inline-action";
 import { getDb } from "@/lib/db";
 import { formatBytes } from "@/lib/format";
@@ -24,7 +24,9 @@ export default async function EditMaterialPage({ params }: PageProps<"/bibliotec
   const actor = await requireUser(`/biblioteca/${slug}/editar`);
   const db = getDb();
   const page = await getMaterialPage(db, actor, slug);
-  if (!page || (!page.can.edit && !page.can.review)) notFound();
+  if (!page) notFound();
+  // Em revisão (ou publicado), quem enviou volta para a página do material, que mostra a situação.
+  if (!page.can.edit && !page.can.review) redirect(`/biblioteca/${page.material.slug}`);
   const { material: m, can } = page;
   const categories = await listCategories(db);
 
