@@ -6,6 +6,7 @@
 - Camada de permissões (`src/modules/permissions`) com testes para cada linha da matriz.
 - Cadastro (só maiores de 18, por declaração), confirmação de e-mail, login, recuperação de senha, 2FA por aplicativo.
 - Layout responsivo e acessível; painel administrativo inicial (indicadores, usuários, organizações, auditoria).
+- Administrador de grupo independente filiado pode criar fórum privado (D-013).
 - Testes de integração com o Supabase local, fluxos no navegador com Playwright + axe, CI no GitHub Actions.
 
 ## 2026-12-07

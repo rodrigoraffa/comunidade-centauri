@@ -232,7 +232,7 @@ describe("matriz de permissões", () => {
   row("forum.private.create", orgResource, {
     visitante: "-",
     cadastrado: "-",
-    admGrupo: "-",
+    admGrupo: "PF",
     coordClube: "-",
     admInst: "PF",
     professor: "-",
@@ -481,6 +481,17 @@ describe("regras adicionais", () => {
     expect(decide(blocked, "forum.public.read").allowed).toBe(true);
     expect(decide(blocked, "forum.public.post").allowed).toBe(false);
     expect(decide(blocked, "admin.panel.access").allowed).toBe(false);
+  });
+
+  it("fórum privado: papel precisa combinar com o tipo da organização", () => {
+    const g = { ...group, hasActiveAffiliation: true };
+    const s = { ...school, hasActiveAffiliation: true };
+    const instInGroup = actor("u1", { memberships: [member(group, "institutional_admin")] });
+    const groupAdminInSchool = actor("u2", { memberships: [member(school, "group_admin")] });
+    expect(decide(instInGroup, "forum.private.create", { kind: "organization", organization: g }).allowed).toBe(false);
+    expect(decide(groupAdminInSchool, "forum.private.create", { kind: "organization", organization: s }).allowed).toBe(
+      false,
+    );
   });
 
   it("clube vinculado só pode ser criado dentro de escola", () => {

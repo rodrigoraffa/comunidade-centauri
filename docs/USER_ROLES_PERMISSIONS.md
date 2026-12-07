@@ -14,7 +14,7 @@ Legenda: **S** sim · **P** só na própria organização · **F** só com filia
 | Aprovar ou remover participantes | — | — | P | P | P | — | — | S | S |
 | Editar página, projetos, conquistas | — | — | P | P | P | P (projetos) | — | S | S |
 | Criar clube vinculado à escola | — | — | — | — | P | — | — | S | S |
-| Criar fórum privado | — | — | — (a confirmar) | — | P + F | — | — | S | S |
+| Criar fórum privado | — | — | P + F | — | P + F | — | — | S | S |
 | Baixar material exclusivo | — | F | F | F | F | F | F | S | S |
 | Submeter material à biblioteca | — | — | — | S | S | S | — | S | S |
 | Aprovar material da biblioteca | — | — | — | — | — | — | — | S | S |
@@ -40,4 +40,4 @@ Regras adicionais: avaliador do Selo não avalia escola da qual participa; no m�
 - Ações fora da matriz, criadas para o painel: `admin.panel.access` e `users.list` (administrador Centauri e superadministrador).
 - "Gerenciar planos e preços" para administrador Centauri devolve `requiresApproval`: a mudança precisará de aprovação registrada (Fase 5).
 - "Ler auditoria parcial": administrador Centauri não vê registros marcados como restritos (mudanças de papéis globais).
-- "Criar fórum privado" para administrador de grupo continua negado até a pendência ser decidida.
+- "Criar fórum privado": administrador de grupo só em grupo independente, administrador institucional só em escola; os dois exigem filiação ativa da organização (D-013).

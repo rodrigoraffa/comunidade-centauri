@@ -76,13 +76,18 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - Hierarquia de organizações com no máximo 3 níveis; escolas e grupos independentes ficam no topo; clubes, equipes e grupos de estudo podem ter organização-mãe.
 - Mudanças de papéis globais ficam na auditoria como "restritas" (só superadministradores leem); administrador Centauri vê o restante ("parcial").
 
+### D-013 — Fóruns privados para grupos independentes filiados
+- **Data:** 07/12/2026 · **Situação:** aprovada pelo Rodrigo
+- **Decisão:** o administrador de um grupo independente com filiação ativa pode criar fórum privado do grupo, como o administrador institucional faz na escola.
+- **Impactos:** matriz e camada de permissões atualizadas; fóruns em si chegam na Fase 3.
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |
 | --- | --- | --- | --- |
 | 2 | Provedor de e-mail | Homologação com usuários reais (o e-mail embutido do Supabase tem limite baixo por hora) | Resend, plano gratuito |
 | 2 | Regras para menores | Entrada de estudantes | Beta só com maiores de 18; análise jurídica |
-| 2 | Política de moderação | Fase 3 | Claude rascunha; equipe aprova |
+| 2 | Política de moderação | Fase 3 | Rascunho do Claude em revisão pelo Rodrigo |
 | 3 | Publicação de materiais por usuários | Fase 4 | Revisão editorial obrigatória |
 | 3 | Limites de armazenamento | Fase 4 | 50 MB por arquivo; vídeos via YouTube |
 | 3 | Fontes de dados astronômicos | Fase 4 | Astronomy Engine (MIT), cálculo local |
@@ -94,6 +99,5 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 | — | Formalização e CNPJ do Clube | Cobrança real | — |
 | — | Nota fiscal e compra por escolas públicas | Filiação institucional pública | Boleto, nota e proposta para empenho |
 | — | Duração das filiações individual e de grupo | Fase 5 | — |
-| — | Fóruns privados para grupos independentes filiados | Fase 3 | Confirmar (até lá a camada de permissões nega) |
 | 2 | Textos de termos de uso e política de privacidade | Homologação com usuários reais | Claude rascunha; revisão jurídica |
 | 3 | Logo em SVG e fonte oficial (se houver) | Nada | Enviar quando possível |

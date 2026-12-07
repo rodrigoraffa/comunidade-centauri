@@ -125,14 +125,18 @@ const RULES: Record<Action, Rule> = {
     return deny("só o administrador institucional da escola");
   },
 
-  // Administrador de grupo: pendente de confirmação (DECISIONS.md) → negado até aprovação.
+  // Escola: administrador institucional. Grupo independente: administrador do grupo (D-013).
+  // Nos dois casos, só com filiação ativa da organização.
   "forum.private.create": (a, r) => {
     if (isCentauriAdmin(a)) return allow("administração Centauri");
     const org = requireOrg(r);
     if (!org) return deny("fórum privado precisa de organização");
-    if (!hasOrgRole(a, org, "institutional_admin")) return deny("só administrador institucional");
-    if (!org.hasActiveAffiliation) return deny("exige filiação institucional ativa");
-    return allow("administrador institucional com filiação ativa");
+    const isManager =
+      (org.type === "school" && hasOrgRole(a, org, "institutional_admin")) ||
+      (org.type === "independent_group" && hasOrgRole(a, org, "group_admin"));
+    if (!isManager) return deny("só administrador institucional da escola ou administrador do grupo");
+    if (!org.hasActiveAffiliation) return deny("exige filiação ativa da organização");
+    return allow("administrador com filiação ativa");
   },
 
   "material.exclusive.download": (a) => {
