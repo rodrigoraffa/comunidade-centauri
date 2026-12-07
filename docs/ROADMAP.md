@@ -23,8 +23,7 @@
 Feito: organizações (grupos, escolas com aprovação, clubes), participantes e convites por link, fóruns públicos e internos, denúncias e moderação conforme a política aprovada, notificações internas, perfis reservados, telas do painel para escolas e fóruns.
 
 Depende do Rodrigo:
-1. Revisar o PR da Fase 3 e aprovar (ou ajustar) D-015 (verificação de escolas).
-2. Indicar quem modera no beta.
+Nada: D-015 aprovada, Rodrigo modera no beta e autorizou mesclar o PR da Fase 3 com o CI verde.
 
 Fica para depois: envio de e-mails (provedor pendente), recurso pela Central de Suporte (Fase 5), fóruns internos para organizações filiadas (dependem das filiações, Fase 5), relatório semestral de transparência.
 

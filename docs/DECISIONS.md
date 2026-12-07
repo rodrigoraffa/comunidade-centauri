@@ -87,10 +87,10 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Data:** 07/12/2026 · **Situação:** aprovada pelo Rodrigo
 - **Documento:** https://claude.ai/artifact/Bfq6matUhMV1LPQYksRVbT (resumo público em `/moderacao/politica`).
 - **Regras aplicadas no código:** motivos urgentes (risco a menor, ameaça, dado pessoal) ocultam o conteúdo na hora e têm prazo de 24 h; ofensa, conteúdo impróprio, desinformação e direitos autorais, 48 h; spam e demais, 5 dias úteis. Três denúncias de pessoas diferentes ocultam até a análise. Gradação: orientação, advertência (vale 12 meses), suspensão de publicar por 7 dias (só administração Centauri), proposta de bloqueio (moderação propõe, administração decide). Ninguém decide caso do qual é parte (autor ou denunciante). Autor é avisado da ocultação com o motivo e o prazo de recurso (15 dias).
-- **Pendente:** lista de moderadores do beta; revisão jurídica sobre menores; recurso pela Central de Suporte chega na Fase 5.
+- **Moderação no beta:** Rodrigo (07/12/2026). **Pendente:** revisão jurídica sobre menores; recurso pela Central de Suporte chega na Fase 5.
 
-### D-015 — Verificação de escolas (proposta)
-- **Data:** 07/12/2026 · **Situação:** implementada como proposta, aguardando aprovação do Rodrigo no PR da Fase 3
+### D-015 — Verificação de escolas
+- **Data:** 07/12/2026 · **Situação:** aprovada pelo Rodrigo em 07/12/2026
 - **Problema:** qualquer pessoa poderia criar uma página em nome de uma escola.
 - **Solução proposta:** pedido de cadastro de escola fica "em análise" até a administração Centauri aprovar. O pedido aceita código INEP (8 dígitos, único entre escolas não recusadas). A administração confere no Catálogo de Escolas do INEP e, se possível, confirma com a escola. Recusa exige motivo. Quem pediu vira administrador institucional e é avisado do resultado. Escola pendente não aparece para o público e não cria clubes.
 - **Alternativas:** e-mail institucional da escola (muitas escolas públicas não têm domínio próprio); declaração assinada (burocrático para o beta).
@@ -113,8 +113,7 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 | --- | --- | --- | --- |
 | 2 | Provedor de e-mail | Homologação com usuários reais (o e-mail embutido do Supabase tem limite baixo por hora) | Resend, plano gratuito |
 | 2 | Regras para menores | Entrada de estudantes | Beta só com maiores de 18; análise jurídica |
-| 2 | Quem modera no beta | Beta | Indicar 2 ou 3 moderadores voluntários |
-| 2 | Verificação de escolas (D-015) | Beta com escolas | INEP + confirmação manual |
+| 3 | Mais moderadores para o beta | Nada (Rodrigo modera por enquanto) | Indicar 1 ou 2 voluntários |
 | 3 | Publicação de materiais por usuários | Fase 4 | Revisão editorial obrigatória |
 | 3 | Limites de armazenamento | Fase 4 | 50 MB por arquivo; vídeos via YouTube |
 | 3 | Fontes de dados astronômicos | Fase 4 | Astronomy Engine (MIT), cálculo local |
