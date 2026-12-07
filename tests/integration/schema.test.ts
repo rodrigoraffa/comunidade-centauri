@@ -1,0 +1,38 @@
+/**
+ * Garante que o esquema Drizzle (src/lib/db/schema.ts) acompanha as migrações SQL.
+ */
+import { getTableColumns, getTableName, sql } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
+import { afterAll, describe, expect, it } from "vitest";
+import * as schema from "@/lib/db/schema";
+import { createTestDb } from "../helpers/db";
+
+const { db, close } = createTestDb();
+afterAll(close);
+
+const tables = [
+  schema.profiles,
+  schema.consents,
+  schema.platformRoles,
+  schema.organizations,
+  schema.memberships,
+  schema.invitations,
+  schema.auditLog,
+] as PgTable[];
+
+describe("esquema Drizzle x banco", () => {
+  for (const table of tables) {
+    const name = getTableName(table);
+    it(`${name}: mesmas colunas`, async () => {
+      const rows = await db.execute<{ column_name: string }>(sql`
+        select column_name from information_schema.columns
+        where table_schema = 'public' and table_name = ${name}
+      `);
+      const dbCols = rows.map((r) => r.column_name).sort();
+      const drizzleCols = Object.values(getTableColumns(table))
+        .map((c) => c.name)
+        .sort();
+      expect(drizzleCols).toEqual(dbCols);
+    });
+  }
+});

@@ -34,13 +34,60 @@ Cada decisão tem: contexto, problema, alternativas, solução, justificativa, i
 ### Decisões do Documento Mestre
 As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem integralmente.
 
+## Fase 2 — decisões técnicas (tomadas pelo Claude dentro da autonomia técnica; revisáveis no PR)
+
+### D-006 — Autenticação: Supabase Auth com e-mail e senha, 2FA obrigatório no painel
+- **Data:** 07/12/2026 · **Situação:** implementada, aguardando revisão do Rodrigo no PR da Fase 2
+- **Contexto:** a Fase 2 exige autenticação segura e recuperação de senha; `SECURITY_PRIVACY_LGPD.md` já previa 2FA para administradores.
+- **Solução:** cadastro com e-mail e senha (mín. 8 caracteres, letras e números), confirmação de e-mail obrigatória, recuperação por link, sessões em cookie via `@supabase/ssr`. 2FA por aplicativo autenticador (TOTP) obrigatório para entrar no painel (`ADMIN_REQUIRE_MFA=true`).
+- **Justificativa:** o TOTP do Supabase é gratuito e vem ligado em todos os projetos (docs do Supabase, "TOTP MFA API is free to use"); nada de SMS (custo).
+- **Impactos:** custo zero. Login social (Google etc.) não foi implementado: decidir depois.
+
+### D-007 — Acesso a dados pelo servidor; RLS como defesa adicional
+- **Data:** 07/12/2026 · **Situação:** implementada (detalha D-001)
+- **Solução:** o servidor acessa o PostgreSQL por conexão direta (Drizzle + `postgres`), sempre depois da camada `src/modules/permissions`. Todas as tabelas têm RLS ligada; a API pública do Supabase não escreve em nada e só lê o próprio perfil e organizações públicas. O navegador nunca fala direto com o Supabase.
+- **Impactos:** migrações SQL em `supabase/migrations` são a fonte da verdade; `src/lib/db/schema.ts` é o espelho tipado (um teste garante que batem).
+
+### D-008 — Next.js 16 sem Cache Components nesta fase
+- **Data:** 07/12/2026 · **Situação:** implementada
+- **Contexto:** o Next.js 16 traz `cacheComponents`, que exige reorganizar páginas que leem a sessão.
+- **Solução:** desligado por enquanto; quase todas as páginas dependem do usuário logado. Reavaliar na Fase 4 (páginas públicas de conteúdo).
+
+### D-009 — Cadastro provisório só para maiores de 18, por declaração
+- **Data:** 07/12/2026 · **Situação:** aprovada pelo Rodrigo em 07/12/2026 (vale até as regras para menores serem definidas)
+- **Contexto:** regras para menores pendentes de análise jurídica; recomendação aprovada na Fase 1 era beta só com maiores de 18.
+- **Solução:** o cadastro exige marcar "Declaro que tenho 18 anos ou mais" e aceitar termos; não coletamos data de nascimento (coleta mínima). O banco recusa cadastro sem a declaração, mesmo por fora da aplicação. A declaração e os aceites ficam em `consents` com a versão do documento (`rascunho-2026-12-07`).
+- **Pendente:** textos de termos de uso e privacidade (as páginas `/termos` e `/privacidade` são marcadores provisórios, sem conteúdo jurídico).
+
+### D-010 — Identidade visual a partir do logo do Clube
+- **Data:** 07/12/2026 · **Situação:** aplicada; logo enviado pelo Rodrigo
+- **Solução:** cores extraídas do logo oficial: azul-noite `#313464` e laranja `#F49727`, com tons derivados em `src/app/globals.css`. Logo no cabeçalho, na página inicial e como ícone do site (`public/logo-centauri.png`, `src/app/icon.png`). Fonte do sistema até haver fonte oficial.
+- **Pendente:** versão do logo em arquivo vetorial (SVG) e fonte oficial, se existirem.
+
+### D-011 — Testes e CI
+- **Data:** 07/12/2026 · **Situação:** implementada
+- **Solução:** Vitest (unitários e matriz de permissões), Vitest contra o Supabase local (integração, RLS), Playwright + axe (fluxos no navegador, computador e celular, acessibilidade). CI no GitHub Actions.
+- **Impactos:** usa minutos gratuitos do GitHub Actions em repositório privado (2.000 min/mês no plano Free); cada execução completa leva cerca de 10 min. Se apertar, rodar os fluxos no navegador só em PRs para `main`.
+
+### D-012 — Regras adicionais do painel e da hierarquia
+- **Data:** 07/12/2026 · **Situação:** aprovadas pelo Rodrigo em 07/12/2026
+- Só superadministrador bloqueia contas com papel global; ninguém bloqueia a si mesmo; superadministrador não remove o próprio papel (evita ficar sem acesso).
+- Bloquear exige motivo, registrado na auditoria.
+- Hierarquia de organizações com no máximo 3 níveis; escolas e grupos independentes ficam no topo; clubes, equipes e grupos de estudo podem ter organização-mãe.
+- Mudanças de papéis globais ficam na auditoria como "restritas" (só superadministradores leem); administrador Centauri vê o restante ("parcial").
+
+### D-013 — Fóruns privados para grupos independentes filiados
+- **Data:** 07/12/2026 · **Situação:** aprovada pelo Rodrigo
+- **Decisão:** o administrador de um grupo independente com filiação ativa pode criar fórum privado do grupo, como o administrador institucional faz na escola.
+- **Impactos:** matriz e camada de permissões atualizadas; fóruns em si chegam na Fase 3.
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |
 | --- | --- | --- | --- |
-| 2 | Provedor de e-mail | Fase 2 (login) | Resend, plano gratuito |
+| 2 | Provedor de e-mail | Homologação com usuários reais (o e-mail embutido do Supabase tem limite baixo por hora) | Resend, plano gratuito |
 | 2 | Regras para menores | Entrada de estudantes | Beta só com maiores de 18; análise jurídica |
-| 2 | Política de moderação | Fase 3 | Claude rascunha; equipe aprova |
+| 2 | Política de moderação | Fase 3 | Rascunho do Claude em revisão pelo Rodrigo |
 | 3 | Publicação de materiais por usuários | Fase 4 | Revisão editorial obrigatória |
 | 3 | Limites de armazenamento | Fase 4 | 50 MB por arquivo; vídeos via YouTube |
 | 3 | Fontes de dados astronômicos | Fase 4 | Astronomy Engine (MIT), cálculo local |
@@ -52,4 +99,5 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 | — | Formalização e CNPJ do Clube | Cobrança real | — |
 | — | Nota fiscal e compra por escolas públicas | Filiação institucional pública | Boleto, nota e proposta para empenho |
 | — | Duração das filiações individual e de grupo | Fase 5 | — |
-| — | Fóruns privados para grupos independentes filiados | Fase 3 | Confirmar |
+| 2 | Textos de termos de uso e política de privacidade | Homologação com usuários reais | Claude rascunha; revisão jurídica |
+| 3 | Logo em SVG e fonte oficial (se houver) | Nada | Enviar quando possível |

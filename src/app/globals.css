@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+/*
+ * Identidade do Clube de Astronomia Centauri, a partir do logo oficial:
+ * azul-noite #313464 (brand-700) e laranja #F49727 (star-400).
+ * Texto branco só sobre brand-700 ou mais escuro; sobre o laranja, texto brand-900.
+ */
+@theme {
+  --color-brand-50: #f0f1f8;
+  --color-brand-100: #dfe0ef;
+  --color-brand-600: #454a85;
+  --color-brand-700: #313464;
+  --color-brand-800: #282a55;
+  --color-brand-900: #1e2045;
+  --color-star-400: #f49727;
+  --color-star-500: #d97f12;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-star-500);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-md bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-md border border-brand-700 bg-white px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50;
+  }
+  .btn-danger {
+    @apply inline-flex items-center justify-center rounded-md border border-red-700 bg-white px-3 py-1.5 text-sm font-semibold text-red-800 hover:bg-red-50;
+  }
+  .input {
+    @apply block w-full rounded-md border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-500 aria-[invalid=true]:border-red-600;
+  }
+  .card {
+    @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm;
+  }
+  .link {
+    @apply font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900;
+  }
+}

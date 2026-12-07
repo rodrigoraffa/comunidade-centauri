@@ -9,3 +9,21 @@
 - Domínio ainda não escolhido: usar o endereço provisório do provedor; URLs vêm de variáveis de ambiente.
 - Vercel Hobby não permite uso comercial: antes de cobrar usuários, migrar para Vercel Pro ou Cloudflare Workers (exige aprovação de custo).
 - Supabase Free pausa projetos após 1 semana sem uso.
+
+## Homologação: primeira configuração (quando o Rodrigo decidir)
+
+Nada disso foi feito ainda. Criar contas e projetos fica com o Rodrigo.
+
+1. **Supabase:** criar projeto Free na região São Paulo (`sa-east-1`).
+   - Authentication > URL Configuration: *Site URL* = endereço provisório da Vercel; *Redirect URLs* = `<endereço>/**`.
+   - Authentication > Providers > Email: confirmação de e-mail ligada; senha mínima 8 com letras e números.
+   - Authentication > Multi-Factor: TOTP ligado (gratuito).
+   - Aplicar as migrações: `npx supabase link --project-ref <ref>` e `npx supabase db push`.
+2. **Vercel (Hobby):** importar o repositório e configurar as variáveis de `.env.example`. `DATABASE_URL` deve usar o *pooler* em modo transação (porta 6543). `ADMIN_REQUIRE_MFA=true`.
+3. **Primeiro superadministrador:** cadastrar-se pelo site e rodar o `insert` em `platform_roles` do README no SQL Editor do Supabase. Depois disso, novos papéis são dados pelo painel (`/admin/usuarios`). Máximo de dois superadministradores (regra do banco).
+4. **E-mail:** o envio embutido do Supabase tem limite baixo por hora e serve só para testes. Antes de convidar usuários, configurar SMTP próprio (Resend, pendente de aprovação).
+
+## Migrações
+
+- Sempre por arquivo em `supabase/migrations` (nunca alterar o banco à mão).
+- Ao criar migração, atualizar `src/lib/db/schema.ts`; o teste `tests/integration/schema.test.ts` acusa divergência.

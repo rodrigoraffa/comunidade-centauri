@@ -1,0 +1,28 @@
+import Link from "next/link";
+import { requireAdmin } from "@/modules/accounts/session";
+import { can } from "@/modules/permissions";
+
+const LINKS = [
+  { href: "/admin", label: "Visão geral" },
+  { href: "/admin/usuarios", label: "Usuários" },
+  { href: "/admin/organizacoes", label: "Organizações" },
+];
+
+export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
+  // Guarda do painel: permissão + 2FA. Cada página e ação também verifica.
+  const actor = await requireAdmin();
+  const links = can(actor, "audit.read") ? [...LINKS, { href: "/admin/auditoria", label: "Auditoria" }] : LINKS;
+  return (
+    <div className="grid gap-6 md:grid-cols-[200px_1fr]">
+      <nav aria-label="Painel administrativo" className="flex gap-2 overflow-x-auto md:flex-col">
+        <p className="hidden text-xs font-semibold uppercase tracking-wider text-slate-600 md:block">Painel Centauri</p>
+        {links.map((l) => (
+          <Link key={l.href} href={l.href} className="whitespace-nowrap rounded px-3 py-2 text-sm hover:bg-brand-50">
+            {l.label}
+          </Link>
+        ))}
+      </nav>
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}

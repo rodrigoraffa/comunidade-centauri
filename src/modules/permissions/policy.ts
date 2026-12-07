@@ -1,0 +1,288 @@
+import type { Actor, Decision, OrganizationRef, OrganizationRole, PlatformRole, Resource } from "./types";
+
+/**
+ * Ações da plataforma. Cada uma corresponde a uma linha da matriz em
+ * docs/USER_ROLES_PERMISSIONS.md (as marcadas "fora da matriz" foram
+ * acrescentadas para o painel e estão documentadas lá).
+ */
+export const ACTIONS = [
+  "public.view",
+  "forum.public.read",
+  "forum.public.post",
+  "group.create",
+  "membership.request",
+  "membership.manage",
+  "organization.page.edit",
+  "organization.projects.edit",
+  "club.create_in_school",
+  "forum.private.create",
+  "material.exclusive.download",
+  "material.submit",
+  "material.approve",
+  "affiliation.view",
+  "affiliation.purchase",
+  "seal.request",
+  "seal.evaluate",
+  "post.moderate",
+  "user.block",
+  "user.block.propose",
+  "plans.manage",
+  "platform.settings",
+  "platform_roles.manage",
+  "audit.read",
+  "ticket.view",
+  // Fora da matriz (painel administrativo):
+  "admin.panel.access",
+  "users.list",
+] as const;
+export type Action = (typeof ACTIONS)[number];
+
+const allow = (reason: string, extra: Partial<Decision> = {}): Decision => ({
+  allowed: true,
+  reason,
+  ...extra,
+});
+const deny = (reason: string): Decision => ({ allowed: false, reason });
+
+function hasPlatformRole(actor: Actor, ...roles: PlatformRole[]): boolean {
+  return actor.platformRoles.some((r) => roles.includes(r));
+}
+
+const isCentauriAdmin = (a: Actor) => hasPlatformRole(a, "centauri_admin", "super_admin");
+const isSuperAdmin = (a: Actor) => hasPlatformRole(a, "super_admin");
+const isRegistered = (a: Actor) => a.userId !== null;
+
+/**
+ * Papéis ativos do ator que valem para a organização: os da própria organização
+ * e os herdados de organizações acima dela (ex.: o administrador institucional
+ * da escola vale nos clubes da escola).
+ */
+export function rolesInOrganization(actor: Actor, org: OrganizationRef): Set<OrganizationRole> {
+  const scope = new Set([org.id, ...org.ancestorIds]);
+  const roles = new Set<OrganizationRole>();
+  for (const m of actor.memberships) {
+    if (m.status === "active" && scope.has(m.organizationId)) roles.add(m.role);
+  }
+  return roles;
+}
+
+function hasOrgRole(actor: Actor, org: OrganizationRef, ...roles: OrganizationRole[]): boolean {
+  const mine = rolesInOrganization(actor, org);
+  return roles.some((r) => mine.has(r));
+}
+
+/** O ator participa (qualquer papel ativo) da organização ou de algo abaixo dela. */
+export function participatesIn(actor: Actor, org: OrganizationRef): boolean {
+  return actor.memberships.some(
+    (m) => m.status === "active" && (m.organizationId === org.id || m.organizationAncestorIds.includes(org.id)),
+  );
+}
+
+const MANAGERS: OrganizationRole[] = ["group_admin", "club_coordinator", "institutional_admin"];
+
+type Rule = (actor: Actor, resource: Resource) => Decision;
+
+function requireOrg(resource: Resource): OrganizationRef | null {
+  if (resource.kind === "organization") return resource.organization;
+  if (resource.kind === "forum") return resource.organization;
+  return null;
+}
+
+const RULES: Record<Action, Rule> = {
+  "public.view": () => allow("conteúdo público"),
+  "forum.public.read": () => allow("fórum público"),
+
+  "forum.public.post": (a) => (isRegistered(a) ? allow("usuário cadastrado") : deny("exige cadastro")),
+  "group.create": (a) => (isRegistered(a) ? allow("usuário cadastrado") : deny("exige cadastro")),
+  "membership.request": (a) => (isRegistered(a) ? allow("usuário cadastrado") : deny("exige cadastro")),
+
+  "membership.manage": (a, r) => {
+    if (isCentauriAdmin(a)) return allow("administração Centauri");
+    const org = requireOrg(r);
+    if (org && hasOrgRole(a, org, ...MANAGERS)) return allow("gestor da organização");
+    return deny("só gestores da organização");
+  },
+
+  "organization.page.edit": (a, r) => {
+    if (isCentauriAdmin(a)) return allow("administração Centauri");
+    const org = requireOrg(r);
+    if (org && hasOrgRole(a, org, ...MANAGERS)) return allow("gestor da organização");
+    return deny("só gestores da organização");
+  },
+
+  "organization.projects.edit": (a, r) => {
+    if (isCentauriAdmin(a)) return allow("administração Centauri");
+    const org = requireOrg(r);
+    if (org && hasOrgRole(a, org, ...MANAGERS, "teacher")) return allow("gestor ou professor da organização");
+    return deny("só gestores e professores da organização");
+  },
+
+  "club.create_in_school": (a, r) => {
+    if (isCentauriAdmin(a)) return allow("administração Centauri");
+    const org = requireOrg(r);
+    if (!org || org.type !== "school") return deny("clubes vinculados só dentro de escolas");
+    if (hasOrgRole(a, org, "institutional_admin")) return allow("administrador institucional da escola");
+    return deny("só o administrador institucional da escola");
+  },
+
+  // Escola: administrador institucional. Grupo independente: administrador do grupo (D-013).
+  // Nos dois casos, só com filiação ativa da organização.
+  "forum.private.create": (a, r) => {
+    if (isCentauriAdmin(a)) return allow("administração Centauri");
+    const org = requireOrg(r);
+    if (!org) return deny("fórum privado precisa de organização");
+    const isManager =
+      (org.type === "school" && hasOrgRole(a, org, "institutional_admin")) ||
+      (org.type === "independent_group" && hasOrgRole(a, org, "group_admin"));
+    if (!isManager) return deny("só administrador institucional da escola ou administrador do grupo");
+    if (!org.hasActiveAffiliation) return deny("exige filiação ativa da organização");
+    return allow("administrador com filiação ativa");
+  },
+
+  "material.exclusive.download": (a) => {
+    if (isCentauriAdmin(a)) return allow("administração Centauri");
+    if (!isRegistered(a)) return deny("exige cadastro");
+    if (a.entitlements.exclusiveMaterials) return allow("filiação ativa com direito");
+    return deny("exige filiação ativa que dê direito ao material");
+  },
+
+  "material.submit": (a) => {
+    if (isCentauriAdmin(a)) return allow("administração Centauri");
+    const ok = a.memberships.some(
+      (m) =>
+        m.status === "active" &&
+        (m.role === "club_coordinator" || m.role === "institutional_admin" || m.role === "teacher"),
+    );
+    return ok
+      ? allow("coordenador, administrador institucional ou professor")
+      : deny("perfil sem permissão de submissão");
+  },
+
+  "material.approve": (a) => (isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri")),
+
+  "affiliation.view": (a, r) => {
+    if (isCentauriAdmin(a)) return allow("administração Centauri");
+    if (r.kind !== "affiliation") return deny("recurso inválido");
+    if (r.holder.kind === "user") {
+      return a.userId !== null && a.userId === r.holder.userId
+        ? allow("própria filiação")
+        : deny("filiação de outra pessoa");
+    }
+    return hasOrgRole(a, r.holder.organization, "group_admin", "institutional_admin")
+      ? allow("administrador da organização titular")
+      : deny("só administradores da organização titular");
+  },
+
+  "affiliation.purchase": (a, r) => {
+    if (isCentauriAdmin(a)) return allow("administração Centauri");
+    if (r.kind !== "affiliation") return deny("recurso inválido");
+    if (r.holder.kind === "user") {
+      return a.userId !== null && a.userId === r.holder.userId
+        ? allow("filiação individual própria")
+        : deny("só a própria filiação individual");
+    }
+    const org = r.holder.organization;
+    if (org.type === "school") {
+      return hasOrgRole(a, org, "institutional_admin")
+        ? allow("filiação institucional")
+        : deny("só administrador institucional");
+    }
+    return hasOrgRole(a, org, "group_admin") ? allow("filiação de grupo") : deny("só administrador do grupo");
+  },
+
+  // Matriz: só o administrador institucional, com filiação ativa (nem a administração Centauri pede pela escola).
+  "seal.request": (a, r) => {
+    if (r.kind !== "seal_application" || r.school.type !== "school") return deny("Selo é só para escolas");
+    if (!hasOrgRole(a, r.school, "institutional_admin")) return deny("só administrador institucional da escola");
+    if (!r.school.hasActiveAffiliation) return deny("exige filiação institucional ativa");
+    return allow("administrador institucional com filiação ativa");
+  },
+
+  "seal.evaluate": (a, r) => {
+    if (r.kind !== "seal_application") return deny("recurso inválido");
+    const canEvaluate = isSuperAdmin(a) || (hasPlatformRole(a, "centauri_admin") && a.isSealEvaluator);
+    if (!canEvaluate) return deny("só avaliador designado ou superadministrador");
+    if (participatesIn(a, r.school)) return deny("avaliador não avalia escola da qual participa");
+    return allow("avaliador sem conflito de interesse");
+  },
+
+  "post.moderate": (a, r) => {
+    if (hasPlatformRole(a, "moderator", "centauri_admin", "super_admin")) return allow("moderação da plataforma");
+    const org = requireOrg(r);
+    if (r.kind === "forum" && org && hasOrgRole(a, org, "group_admin", "institutional_admin")) {
+      return allow("administrador do fórum da própria organização");
+    }
+    return deny("só moderação ou administradores do fórum");
+  },
+
+  "user.block": (a) => (isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri")),
+  "user.block.propose": (a) =>
+    hasPlatformRole(a, "moderator", "centauri_admin", "super_admin") ? allow("moderação") : deny("só moderação"),
+
+  "plans.manage": (a) => {
+    if (isSuperAdmin(a)) return allow("superadministrador");
+    if (hasPlatformRole(a, "centauri_admin")) return allow("administração Centauri", { requiresApproval: true });
+    return deny("só administração Centauri");
+  },
+
+  "platform.settings": (a) => (isSuperAdmin(a) ? allow("superadministrador") : deny("só superadministrador")),
+  "platform_roles.manage": (a) => (isSuperAdmin(a) ? allow("superadministrador") : deny("só superadministrador")),
+
+  "audit.read": (a) => {
+    if (isSuperAdmin(a)) return allow("superadministrador", { scope: "full" });
+    if (hasPlatformRole(a, "centauri_admin")) return allow("administração Centauri", { scope: "partial" });
+    return deny("só administração Centauri");
+  },
+
+  "ticket.view": (a, r) => {
+    if (isCentauriAdmin(a)) return allow("administração Centauri", { scope: "full" });
+    if (r.kind === "ticket" && a.userId !== null && r.ownerUserId === a.userId) return allow("próprio chamado");
+    return deny("só os próprios chamados");
+  },
+
+  "admin.panel.access": (a) =>
+    isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri"),
+  "users.list": (a) => (isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri")),
+};
+
+/** Ações que continuam valendo para conta bloqueada (só leitura pública). */
+const ALLOWED_WHEN_BLOCKED: ReadonlySet<Action> = new Set(["public.view", "forum.public.read"]);
+
+/** Decide se o ator pode executar a ação sobre o recurso. Função pura. */
+export function decide(actor: Actor, action: Action, resource: Resource = { kind: "none" }): Decision {
+  if (actor.status === "blocked" && !ALLOWED_WHEN_BLOCKED.has(action)) {
+    return deny("conta bloqueada");
+  }
+  const rule = RULES[action];
+  if (!rule) return deny("ação desconhecida");
+  return rule(actor, resource);
+}
+
+export function can(actor: Actor, action: Action, resource?: Resource): boolean {
+  return decide(actor, action, resource).allowed;
+}
+
+export class ForbiddenError extends Error {
+  readonly action: Action;
+  constructor(action: Action, reason: string) {
+    super(`Acesso negado (${action}): ${reason}`);
+    this.name = "ForbiddenError";
+    this.action = action;
+  }
+}
+
+/** Lança ForbiddenError se não for permitido. Use em toda ação de servidor. */
+export function authorize(actor: Actor, action: Action, resource?: Resource): Decision {
+  const d = decide(actor, action, resource);
+  if (!d.allowed) throw new ForbiddenError(action, d.reason);
+  return d;
+}
+
+export const ANONYMOUS: Actor = Object.freeze({
+  userId: null,
+  status: "active",
+  platformRoles: [],
+  memberships: [],
+  entitlements: { exclusiveMaterials: false },
+  isSealEvaluator: false,
+}) as Actor;
