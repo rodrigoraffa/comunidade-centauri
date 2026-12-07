@@ -30,3 +30,14 @@ Legenda: **S** sim · **P** só na própria organização · **F** só com filia
 | Chamados | — | próprios | próprios | próprios | próprios | próprios | próprios | todos | todos |
 
 Regras adicionais: avaliador do Selo não avalia escola da qual participa; no máximo dois superadministradores; toda ação das três últimas colunas entra na auditoria. Cada linha desta matriz deve ter teste automático (permitido e negado).
+
+## Implementação
+
+- Código: `src/modules/permissions/policy.ts` (`decide`, `can`, `authorize`). Cada linha da tabela é uma ação; testes em `policy.test.ts`.
+- "P" vale para a organização e as organizações abaixo dela (ex.: administrador institucional da escola vale nos clubes da escola). Só participações com status `active` contam.
+- "F" depende de filiação ativa (Fase 5). Até lá, ninguém além da administração tem o direito.
+- Conta bloqueada só lê conteúdo público.
+- Ações fora da matriz, criadas para o painel: `admin.panel.access` e `users.list` (administrador Centauri e superadministrador).
+- "Gerenciar planos e preços" para administrador Centauri devolve `requiresApproval`: a mudança precisará de aprovação registrada (Fase 5).
+- "Ler auditoria parcial": administrador Centauri não vê registros marcados como restritos (mudanças de papéis globais).
+- "Criar fórum privado" para administrador de grupo continua negado até a pendência ser decidida.

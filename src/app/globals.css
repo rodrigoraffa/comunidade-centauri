@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+/*
+ * Paleta provisória (céu noturno + estrela). Substituir pela identidade visual
+ * oficial do Clube Centauri quando ela for enviada (ver docs/DECISIONS.md, D-010).
+ * Contrastes verificados para WCAG AA em texto normal.
+ */
+@theme {
+  --color-brand-50: #eef3fb;
+  --color-brand-100: #d9e4f5;
+  --color-brand-600: #2b4c8c;
+  --color-brand-700: #1f3a70;
+  --color-brand-800: #162a52;
+  --color-brand-900: #0d1b36;
+  --color-star-400: #f5b83d;
+  --color-star-500: #e09b14;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-star-500);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-md bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-md border border-brand-700 bg-white px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50;
+  }
+  .btn-danger {
+    @apply inline-flex items-center justify-center rounded-md border border-red-700 bg-white px-3 py-1.5 text-sm font-semibold text-red-800 hover:bg-red-50;
+  }
+  .input {
+    @apply block w-full rounded-md border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-500 aria-[invalid=true]:border-red-600;
+  }
+  .card {
+    @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm;
+  }
+  .link {
+    @apply font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900;
+  }
+}

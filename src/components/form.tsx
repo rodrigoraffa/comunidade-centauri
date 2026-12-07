@@ -1,0 +1,204 @@
+"use client";
+
+import { createContext, useActionState, useContext, useId, type ReactNode } from "react";
+import { useFormStatus } from "react-dom";
+import type { FormState } from "@/lib/form-state";
+
+/** Estado do formulário no cliente: o da ação + valores digitados (para não perdê-los após erro). */
+type ClientFormState = FormState & { values?: Record<string, string>; attempt?: number };
+
+const FormStateContext = createContext<ClientFormState>({ status: "idle" });
+
+const SECRET_FIELDS = /password|confirm|code|token/i;
+
+/** Valores não secretos enviados, para repor nos campos quando a ação falha. */
+function keepValues(fd: FormData): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const [k, v] of fd.entries()) if (typeof v === "string" && !SECRET_FIELDS.test(k)) values[k] = v;
+  return values;
+}
+
+type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
+
+/**
+ * Formulário ligado a uma ação de servidor, com mensagens acessíveis
+ * (role="alert"/"status") e erros por campo.
+ */
+export function ActionForm({
+  action,
+  submitLabel,
+  children,
+  className,
+  successContent,
+}: {
+  action: Action;
+  submitLabel: string;
+  children?: ReactNode;
+  className?: string;
+  /** Substitui o formulário quando a ação dá certo (ex.: "verifique seu e-mail"). */
+  successContent?: ReactNode;
+}) {
+  const [state, formAction] = useActionState(
+    async (prev: ClientFormState, fd: FormData): Promise<ClientFormState> => {
+      const result = await action(prev, fd);
+      return {
+        ...result,
+        values: result.status === "error" ? keepValues(fd) : undefined,
+        attempt: (prev.attempt ?? 0) + 1,
+      };
+    },
+    { status: "idle" } as ClientFormState,
+  );
+  if (state.status === "success" && successContent !== undefined) {
+    return (
+      <div role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-emerald-950">
+        <p className="font-medium">{state.message}</p>
+        {successContent}
+      </div>
+    );
+  }
+  return (
+    <FormStateContext value={state}>
+      <form action={formAction} className={className ?? "space-y-4"} noValidate>
+        <FormMessage />
+        {children}
+        <SubmitButton label={submitLabel} />
+      </form>
+    </FormStateContext>
+  );
+}
+
+export function FormMessage() {
+  const state = useContext(FormStateContext);
+  if (!state.message) return null;
+  const isError = state.status === "error";
+  return (
+    <p
+      role={isError ? "alert" : "status"}
+      className={
+        isError
+          ? "rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900"
+          : "rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900"
+      }
+    >
+      {state.message}
+    </p>
+  );
+}
+
+export function SubmitButton({ label }: { label: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" disabled={pending} aria-disabled={pending} className="btn-primary w-full sm:w-auto">
+      {pending ? "Enviando…" : label}
+    </button>
+  );
+}
+
+export function Field({
+  name,
+  label,
+  type = "text",
+  autoComplete,
+  required,
+  hint,
+  defaultValue,
+  inputMode,
+  maxLength,
+}: {
+  name: string;
+  label: string;
+  type?: string;
+  autoComplete?: string;
+  required?: boolean;
+  hint?: string;
+  defaultValue?: string;
+  inputMode?: "numeric" | "text" | "email";
+  maxLength?: number;
+}) {
+  const id = useId();
+  const state = useContext(FormStateContext);
+  const errors = state.fieldErrors?.[name];
+  const value = state.values?.[name] ?? defaultValue;
+  const key = `${name}-${state.attempt ?? 0}`;
+  const describedBy =
+    [hint ? `${id}-hint` : null, errors ? `${id}-error` : null].filter(Boolean).join(" ") || undefined;
+  return (
+    <div className="space-y-1">
+      <label htmlFor={id} className="block text-sm font-medium">
+        {label}
+        {required ? <span aria-hidden="true"> *</span> : null}
+      </label>
+      {type === "textarea" ? (
+        <textarea
+          key={key}
+          id={id}
+          name={name}
+          required={required}
+          defaultValue={value}
+          maxLength={maxLength}
+          aria-invalid={errors ? true : undefined}
+          aria-describedby={describedBy}
+          rows={4}
+          className="input"
+        />
+      ) : (
+        <input
+          key={key}
+          id={id}
+          name={name}
+          type={type}
+          autoComplete={autoComplete}
+          required={required}
+          defaultValue={value}
+          inputMode={inputMode}
+          maxLength={maxLength}
+          aria-invalid={errors ? true : undefined}
+          aria-describedby={describedBy}
+          className="input"
+        />
+      )}
+      {hint ? (
+        <p id={`${id}-hint`} className="text-sm text-slate-600">
+          {hint}
+        </p>
+      ) : null}
+      {errors ? (
+        <p id={`${id}-error`} className="text-sm text-red-700">
+          {errors.join(" ")}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function Checkbox({ name, children, required }: { name: string; children: ReactNode; required?: boolean }) {
+  const id = useId();
+  const state = useContext(FormStateContext);
+  const errors = state.fieldErrors?.[name];
+  return (
+    <div className="space-y-1">
+      <div className="flex items-start gap-2">
+        <input
+          key={`${name}-${state.attempt ?? 0}`}
+          defaultChecked={state.values?.[name] === "on"}
+          id={id}
+          name={name}
+          type="checkbox"
+          required={required}
+          aria-invalid={errors ? true : undefined}
+          aria-describedby={errors ? `${id}-error` : undefined}
+          className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-brand-700)]"
+        />
+        <label htmlFor={id} className="text-sm">
+          {children}
+        </label>
+      </div>
+      {errors ? (
+        <p id={`${id}-error`} className="text-sm text-red-700">
+          {errors.join(" ")}
+        </p>
+      ) : null}
+    </div>
+  );
+}

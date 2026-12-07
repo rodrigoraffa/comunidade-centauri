@@ -25,4 +25,18 @@ PostgreSQL. Decisão central: **uma única tabela `organizations`** para escolas
 - Eventos brutos de pagamento são guardados para conciliação e reprocessamento.
 - Exclusão lógica em fóruns e organizações preserva histórico; exclusão definitiva de dados pessoais segue a política de retenção.
 
-Detalhamento campo a campo será feito por migração, módulo a módulo, a partir da Fase 2.
+Detalhamento campo a campo é feito por migração, módulo a módulo.
+
+## Implementado na Fase 2 (`supabase/migrations/20261207000100_fundacao.sql`)
+
+| Tabela | Notas |
+| --- | --- |
+| `profiles` | id = `auth.users.id`; nome, município (IBGE, opcional), bio, status `active`/`blocked`. Criado por gatilho no cadastro |
+| `consents` | Somente inserção na prática; declaração de maioridade, termos e privacidade com versão do documento |
+| `platform_roles` | moderador, administrador Centauri, superadministrador; gatilho limita a 2 superadministradores |
+| `organizations` | Tipo, organização-mãe (máx. 3 níveis, sem ciclos), slug único, visibilidade, exclusão lógica |
+| `memberships` | Papel por organização e status (invited, pending, active, removed) |
+| `invitations` | Guarda só o hash do token; uso na Fase 3 |
+| `audit_log` | Somente inserção (gatilhos bloqueiam update/delete/truncate); exclusão de conta zera só o autor |
+
+Não há data de nascimento: enquanto as regras para menores não forem aprovadas, o cadastro exige declaração de maioridade (D-009). `roles`/`role_permissions` do rascunho foram substituídos por enums + política em código, mais simples de testar.

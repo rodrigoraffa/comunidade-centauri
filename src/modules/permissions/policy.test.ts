@@ -1,0 +1,527 @@
+/**
+ * Testes da matriz de permissões (docs/USER_ROLES_PERMISSIONS.md).
+ *
+ * Cada `row(...)` abaixo corresponde a uma linha da matriz. As colunas são as
+ * personas. Códigos:
+ *   S  permitido em qualquer contexto
+ *   -  negado em qualquer contexto
+ *   P  permitido na própria organização, negado em outra
+ *   F  permitido só com filiação/direito ativo
+ *   PF permitido na própria organização e só com filiação ativa
+ *   own permitido só sobre o que é seu (filiação, chamado)
+ * Para cada célula testamos o caso permitido e o negado.
+ */
+import { describe, expect, it } from "vitest";
+import { ANONYMOUS, authorize, decide, ForbiddenError, type Action } from "./policy";
+import type { Actor, ActorMembership, OrganizationRef, PlatformRole, Resource } from "./types";
+
+// ---------------------------------------------------------------------------
+// Cenário: escola S com clube C; grupo independente G; e outra escola/grupo/clube.
+// ---------------------------------------------------------------------------
+const school: OrganizationRef = { id: "school-s", type: "school", ancestorIds: [] };
+const club: OrganizationRef = { id: "club-c", type: "club", ancestorIds: ["school-s"] };
+const group: OrganizationRef = { id: "group-g", type: "independent_group", ancestorIds: [] };
+const otherSchool: OrganizationRef = { id: "school-x", type: "school", ancestorIds: [] };
+const otherClub: OrganizationRef = { id: "club-x", type: "club", ancestorIds: ["school-x"] };
+const otherGroup: OrganizationRef = { id: "group-x", type: "independent_group", ancestorIds: [] };
+
+const withAffiliation = (o: OrganizationRef): OrganizationRef => ({ ...o, hasActiveAffiliation: true });
+
+function member(org: OrganizationRef, role: ActorMembership["role"]): ActorMembership {
+  return { organizationId: org.id, organizationAncestorIds: org.ancestorIds, role, status: "active" };
+}
+
+function actor(id: string, opts: { roles?: PlatformRole[]; memberships?: ActorMembership[] } = {}): Actor {
+  return {
+    userId: id,
+    status: "active",
+    platformRoles: opts.roles ?? [],
+    memberships: opts.memberships ?? [],
+    entitlements: { exclusiveMaterials: false },
+    isSealEvaluator: false,
+  };
+}
+
+const PERSONAS = {
+  visitante: ANONYMOUS,
+  cadastrado: actor("u-cadastrado"),
+  admGrupo: actor("u-admgrupo", { memberships: [member(group, "group_admin")] }),
+  coordClube: actor("u-coord", { memberships: [member(club, "club_coordinator")] }),
+  admInst: actor("u-adminst", { memberships: [member(school, "institutional_admin")] }),
+  professor: actor("u-prof", { memberships: [member(club, "teacher")] }),
+  moderador: actor("u-mod", { roles: ["moderator"] }),
+  admCentauri: actor("u-admc", { roles: ["centauri_admin"] }),
+  superadm: actor("u-super", { roles: ["super_admin"] }),
+} satisfies Record<string, Actor>;
+type Persona = keyof typeof PERSONAS;
+const PERSONA_NAMES = Object.keys(PERSONAS) as Persona[];
+
+/** A organização "própria" de cada persona com papel em organização. */
+const OWN_ORG: Partial<Record<Persona, OrganizationRef>> = {
+  admGrupo: group,
+  coordClube: club,
+  admInst: school,
+  professor: club,
+};
+const OTHER_ORG: Partial<Record<Persona, OrganizationRef>> = {
+  admGrupo: otherGroup,
+  coordClube: otherClub,
+  admInst: otherSchool,
+  professor: otherClub,
+};
+const ownOrg = (p: Persona) => OWN_ORG[p] ?? group;
+const otherOrg = (p: Persona) => OTHER_ORG[p] ?? otherGroup;
+
+type Code = "S" | "-" | "P" | "F" | "PF" | "own";
+type Ctx = "own" | "other";
+type ResourceFor = (p: Persona, ctx: Ctx, affiliated: boolean) => Resource;
+
+const orgResource: ResourceFor = (p, ctx, aff) => {
+  const o = ctx === "own" ? ownOrg(p) : otherOrg(p);
+  return { kind: "organization", organization: aff ? withAffiliation(o) : o };
+};
+const none: ResourceFor = () => ({ kind: "none" });
+
+function withEntitlement(a: Actor, on: boolean): Actor {
+  return { ...a, entitlements: { exclusiveMaterials: on } };
+}
+
+function row(action: Action, resourceFor: ResourceFor, cells: Record<Persona, Code>) {
+  describe(action, () => {
+    for (const p of PERSONA_NAMES) {
+      const code = cells[p];
+      const a = PERSONAS[p];
+      const check = (who: Actor, ctx: Ctx, aff: boolean) => decide(who, action, resourceFor(p, ctx, aff)).allowed;
+      it(`${p}: ${code}`, () => {
+        switch (code) {
+          case "S":
+            expect(check(a, "own", false)).toBe(true);
+            expect(check(a, "other", false)).toBe(true);
+            break;
+          case "-":
+            expect(check(withEntitlement(a, true), "own", true)).toBe(false);
+            expect(check(withEntitlement(a, true), "other", true)).toBe(false);
+            break;
+          case "P":
+            expect(check(a, "own", false)).toBe(true);
+            expect(check(a, "other", false)).toBe(false);
+            break;
+          case "F":
+            expect(check(withEntitlement(a, false), "own", false)).toBe(false);
+            expect(check(withEntitlement(a, true), "own", false)).toBe(true);
+            break;
+          case "PF":
+            expect(check(a, "own", false)).toBe(false);
+            expect(check(a, "own", true)).toBe(true);
+            expect(check(a, "other", true)).toBe(false);
+            break;
+          case "own":
+            expect(check(a, "own", false)).toBe(true);
+            expect(check(a, "other", false)).toBe(false);
+            break;
+        }
+      });
+    }
+  });
+}
+
+describe("matriz de permissões", () => {
+  row("public.view", none, {
+    visitante: "S",
+    cadastrado: "S",
+    admGrupo: "S",
+    coordClube: "S",
+    admInst: "S",
+    professor: "S",
+    moderador: "S",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("forum.public.read", none, {
+    visitante: "S",
+    cadastrado: "S",
+    admGrupo: "S",
+    coordClube: "S",
+    admInst: "S",
+    professor: "S",
+    moderador: "S",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("forum.public.post", none, {
+    visitante: "-",
+    cadastrado: "S",
+    admGrupo: "S",
+    coordClube: "S",
+    admInst: "S",
+    professor: "S",
+    moderador: "S",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("group.create", none, {
+    visitante: "-",
+    cadastrado: "S",
+    admGrupo: "S",
+    coordClube: "S",
+    admInst: "S",
+    professor: "S",
+    moderador: "S",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("membership.request", none, {
+    visitante: "-",
+    cadastrado: "S",
+    admGrupo: "S",
+    coordClube: "S",
+    admInst: "S",
+    professor: "S",
+    moderador: "S",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("membership.manage", orgResource, {
+    visitante: "-",
+    cadastrado: "-",
+    admGrupo: "P",
+    coordClube: "P",
+    admInst: "P",
+    professor: "-",
+    moderador: "-",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("organization.page.edit", orgResource, {
+    visitante: "-",
+    cadastrado: "-",
+    admGrupo: "P",
+    coordClube: "P",
+    admInst: "P",
+    professor: "-",
+    moderador: "-",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("organization.projects.edit", orgResource, {
+    visitante: "-",
+    cadastrado: "-",
+    admGrupo: "P",
+    coordClube: "P",
+    admInst: "P",
+    professor: "P",
+    moderador: "-",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row(
+    "club.create_in_school",
+    (p, ctx) => ({ kind: "organization", organization: ctx === "own" && p === "admInst" ? school : otherSchool }),
+    {
+      visitante: "-",
+      cadastrado: "-",
+      admGrupo: "-",
+      coordClube: "-",
+      admInst: "P",
+      professor: "-",
+      moderador: "-",
+      admCentauri: "S",
+      superadm: "S",
+    },
+  );
+  row("forum.private.create", orgResource, {
+    visitante: "-",
+    cadastrado: "-",
+    admGrupo: "-",
+    coordClube: "-",
+    admInst: "PF",
+    professor: "-",
+    moderador: "-",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("material.exclusive.download", none, {
+    visitante: "-",
+    cadastrado: "F",
+    admGrupo: "F",
+    coordClube: "F",
+    admInst: "F",
+    professor: "F",
+    moderador: "F",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("material.submit", none, {
+    visitante: "-",
+    cadastrado: "-",
+    admGrupo: "-",
+    coordClube: "S",
+    admInst: "S",
+    professor: "S",
+    moderador: "-",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("material.approve", none, {
+    visitante: "-",
+    cadastrado: "-",
+    admGrupo: "-",
+    coordClube: "-",
+    admInst: "-",
+    professor: "-",
+    moderador: "-",
+    admCentauri: "S",
+    superadm: "S",
+  });
+
+  // Ver filiação: "próprios" para pessoa; P para administradores de grupo e institucional.
+  const affiliationRes: ResourceFor = (p, ctx) => {
+    if (p === "admGrupo" || p === "admInst") {
+      return {
+        kind: "affiliation",
+        holder: { kind: "organization", organization: ctx === "own" ? ownOrg(p) : otherOrg(p) },
+      };
+    }
+    const a = PERSONAS[p];
+    return {
+      kind: "affiliation",
+      holder: { kind: "user", userId: ctx === "own" && a.userId ? a.userId : "someone-else" },
+    };
+  };
+  row("affiliation.view", affiliationRes, {
+    visitante: "-",
+    cadastrado: "own",
+    admGrupo: "P",
+    coordClube: "own",
+    admInst: "P",
+    professor: "own",
+    moderador: "own",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("affiliation.purchase", affiliationRes, {
+    visitante: "-",
+    cadastrado: "own",
+    admGrupo: "P",
+    coordClube: "own",
+    admInst: "P",
+    professor: "own",
+    moderador: "own",
+    admCentauri: "S",
+    superadm: "S",
+  });
+
+  const sealRes: ResourceFor = (p, ctx, aff) => {
+    const s = ctx === "own" && p === "admInst" ? school : otherSchool;
+    return { kind: "seal_application", school: aff ? withAffiliation(s) : s };
+  };
+  row("seal.request", sealRes, {
+    visitante: "-",
+    cadastrado: "-",
+    admGrupo: "-",
+    coordClube: "-",
+    admInst: "PF",
+    professor: "-",
+    moderador: "-",
+    admCentauri: "-",
+    superadm: "-",
+  });
+
+  row("post.moderate", (p, ctx) => ({ kind: "forum", organization: ctx === "own" ? ownOrg(p) : otherOrg(p) }), {
+    visitante: "-",
+    cadastrado: "-",
+    admGrupo: "P",
+    coordClube: "-",
+    admInst: "P",
+    professor: "-",
+    moderador: "S",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("user.block", none, {
+    visitante: "-",
+    cadastrado: "-",
+    admGrupo: "-",
+    coordClube: "-",
+    admInst: "-",
+    professor: "-",
+    moderador: "-",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("user.block.propose", none, {
+    visitante: "-",
+    cadastrado: "-",
+    admGrupo: "-",
+    coordClube: "-",
+    admInst: "-",
+    professor: "-",
+    moderador: "S",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("plans.manage", none, {
+    visitante: "-",
+    cadastrado: "-",
+    admGrupo: "-",
+    coordClube: "-",
+    admInst: "-",
+    professor: "-",
+    moderador: "-",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("platform.settings", none, {
+    visitante: "-",
+    cadastrado: "-",
+    admGrupo: "-",
+    coordClube: "-",
+    admInst: "-",
+    professor: "-",
+    moderador: "-",
+    admCentauri: "-",
+    superadm: "S",
+  });
+  row("platform_roles.manage", none, {
+    visitante: "-",
+    cadastrado: "-",
+    admGrupo: "-",
+    coordClube: "-",
+    admInst: "-",
+    professor: "-",
+    moderador: "-",
+    admCentauri: "-",
+    superadm: "S",
+  });
+  row("audit.read", none, {
+    visitante: "-",
+    cadastrado: "-",
+    admGrupo: "-",
+    coordClube: "-",
+    admInst: "-",
+    professor: "-",
+    moderador: "-",
+    admCentauri: "S",
+    superadm: "S",
+  });
+
+  const ticketRes: ResourceFor = (p, ctx) => {
+    const a = PERSONAS[p];
+    return { kind: "ticket", ownerUserId: ctx === "own" && a.userId ? a.userId : "someone-else" };
+  };
+  row("ticket.view", ticketRes, {
+    visitante: "-",
+    cadastrado: "own",
+    admGrupo: "own",
+    coordClube: "own",
+    admInst: "own",
+    professor: "own",
+    moderador: "own",
+    admCentauri: "S",
+    superadm: "S",
+  });
+
+  row("admin.panel.access", none, {
+    visitante: "-",
+    cadastrado: "-",
+    admGrupo: "-",
+    coordClube: "-",
+    admInst: "-",
+    professor: "-",
+    moderador: "-",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("users.list", none, {
+    visitante: "-",
+    cadastrado: "-",
+    admGrupo: "-",
+    coordClube: "-",
+    admInst: "-",
+    professor: "-",
+    moderador: "-",
+    admCentauri: "S",
+    superadm: "S",
+  });
+});
+
+describe("regras adicionais", () => {
+  it("administrador Centauri gerencia planos só com aprovação registrada", () => {
+    expect(decide(PERSONAS.admCentauri, "plans.manage").requiresApproval).toBe(true);
+    expect(decide(PERSONAS.superadm, "plans.manage").requiresApproval).toBeUndefined();
+  });
+
+  it("auditoria é parcial para administrador Centauri e completa para superadministrador", () => {
+    expect(decide(PERSONAS.admCentauri, "audit.read").scope).toBe("partial");
+    expect(decide(PERSONAS.superadm, "audit.read").scope).toBe("full");
+  });
+
+  it("papel herdado: administrador institucional gerencia o clube da escola", () => {
+    expect(decide(PERSONAS.admInst, "membership.manage", { kind: "organization", organization: club }).allowed).toBe(
+      true,
+    );
+  });
+
+  it("papel não desce para cima: coordenador do clube não gerencia a escola", () => {
+    expect(
+      decide(PERSONAS.coordClube, "membership.manage", { kind: "organization", organization: school }).allowed,
+    ).toBe(false);
+  });
+
+  it("participação pendente, convidada ou removida não dá papel", () => {
+    for (const status of ["pending", "invited", "removed"] as const) {
+      const a = actor("u", { memberships: [{ ...member(school, "institutional_admin"), status }] });
+      expect(decide(a, "membership.manage", { kind: "organization", organization: school }).allowed).toBe(false);
+    }
+  });
+
+  it("conta bloqueada só lê conteúdo público", () => {
+    const blocked: Actor = { ...PERSONAS.superadm, status: "blocked" };
+    expect(decide(blocked, "public.view").allowed).toBe(true);
+    expect(decide(blocked, "forum.public.read").allowed).toBe(true);
+    expect(decide(blocked, "forum.public.post").allowed).toBe(false);
+    expect(decide(blocked, "admin.panel.access").allowed).toBe(false);
+  });
+
+  it("clube vinculado só pode ser criado dentro de escola", () => {
+    const a = actor("u", { memberships: [member(group, "institutional_admin")] });
+    expect(decide(a, "club.create_in_school", { kind: "organization", organization: group }).allowed).toBe(false);
+  });
+
+  it("filiação de grupo só pelo administrador do grupo (não pelo institucional)", () => {
+    const res: Resource = { kind: "affiliation", holder: { kind: "organization", organization: group } };
+    const a = actor("u", { memberships: [member(group, "institutional_admin")] });
+    expect(decide(a, "affiliation.purchase", res).allowed).toBe(false);
+    expect(decide(PERSONAS.admGrupo, "affiliation.purchase", res).allowed).toBe(true);
+  });
+
+  describe("avaliação do Selo", () => {
+    const res: Resource = { kind: "seal_application", school };
+    it("administrador Centauri só avalia se designado", () => {
+      expect(decide(PERSONAS.admCentauri, "seal.evaluate", res).allowed).toBe(false);
+      expect(decide({ ...PERSONAS.admCentauri, isSealEvaluator: true }, "seal.evaluate", res).allowed).toBe(true);
+    });
+    it("superadministrador avalia", () => {
+      expect(decide(PERSONAS.superadm, "seal.evaluate", res).allowed).toBe(true);
+    });
+    it("avaliador não avalia escola da qual participa (inclusive por clube da escola)", () => {
+      const evaluator: Actor = {
+        ...PERSONAS.admCentauri,
+        isSealEvaluator: true,
+        memberships: [member(club, "teacher")],
+      };
+      expect(decide(evaluator, "seal.evaluate", res).allowed).toBe(false);
+      expect(decide(evaluator, "seal.evaluate", { kind: "seal_application", school: otherSchool }).allowed).toBe(true);
+    });
+    it("demais perfis não avaliam", () => {
+      for (const p of ["visitante", "cadastrado", "admInst", "moderador"] as const) {
+        expect(decide({ ...PERSONAS[p], isSealEvaluator: true }, "seal.evaluate", res).allowed).toBe(false);
+      }
+    });
+  });
+
+  it("authorize lança ForbiddenError quando negado", () => {
+    expect(() => authorize(ANONYMOUS, "admin.panel.access")).toThrow(ForbiddenError);
+    expect(authorize(PERSONAS.superadm, "admin.panel.access").allowed).toBe(true);
+  });
+});

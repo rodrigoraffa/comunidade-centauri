@@ -1,0 +1,178 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { createSupabaseServerClient } from "@/adapters/supabase/server";
+import { getDb } from "@/lib/db";
+import { siteUrl } from "@/lib/env";
+import { errorToFormState, type FormState } from "@/lib/form-state";
+import { safeNextPath } from "@/lib/redirect";
+import { parseInput } from "@/lib/validation";
+import {
+  emailSchema,
+  loadActor,
+  newPasswordSchema,
+  signInSchema,
+  signUpSchema,
+  TERMS_VERSION,
+} from "@/modules/accounts";
+import { recordAudit } from "@/modules/audit";
+
+const fields = (fd: FormData) => Object.fromEntries(fd.entries());
+
+export async function signUpAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  try {
+    const data = parseInput(signUpSchema, fields(formData));
+    const supabase = await createSupabaseServerClient();
+    const { error } = await supabase.auth.signUp({
+      email: data.email,
+      password: data.password,
+      options: {
+        emailRedirectTo: siteUrl("/auth/confirmar?next=/conta"),
+        // Lido pelo gatilho handle_new_user, que exige a declaração e registra os consentimentos.
+        data: {
+          display_name: data.displayName,
+          age_18_plus_declaration: true,
+          terms_version: TERMS_VERSION,
+        },
+      },
+    });
+    if (error) {
+      if (error.code === "weak_password") {
+        return {
+          status: "error",
+          fieldErrors: { password: ["Senha fraca. Use letras e números, com 8 ou mais caracteres."] },
+        };
+      }
+      if (error.code === "over_email_send_rate_limit" || error.status === 429) {
+        return { status: "error", message: "Muitas tentativas. Aguarde alguns minutos e tente de novo." };
+      }
+      console.error("signUp", error.code, error.message);
+      return { status: "error", message: "Não foi possível concluir o cadastro. Tente novamente." };
+    }
+    // Mesma resposta para e-mail novo ou já cadastrado (não revela contas existentes).
+    return {
+      status: "success",
+      message: "Quase lá! Enviamos um link de confirmação para o seu e-mail.",
+    };
+  } catch (e) {
+    return errorToFormState(e);
+  }
+}
+
+export async function signInAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  let destination: string;
+  try {
+    const data = parseInput(signInSchema, fields(formData));
+    const supabase = await createSupabaseServerClient();
+    const { data: session, error } = await supabase.auth.signInWithPassword({
+      email: data.email,
+      password: data.password,
+    });
+    if (error || !session.user) {
+      if (error?.status === 429) return { status: "error", message: "Muitas tentativas. Aguarde alguns minutos." };
+      return { status: "error", message: "E-mail ou senha incorretos, ou e-mail ainda não confirmado." };
+    }
+    const actor = await loadActor(getDb(), session.user.id);
+    if (actor.status === "blocked") {
+      await supabase.auth.signOut();
+      return { status: "error", message: "Esta conta está bloqueada. Fale com a equipe Centauri pelo suporte." };
+    }
+    await recordAudit(getDb(), {
+      actorId: session.user.id,
+      action: "auth.sign_in",
+      targetType: "user",
+      targetId: session.user.id,
+    });
+
+    destination = safeNextPath(formData.get("next"));
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+      destination = `/entrar/verificacao?next=${encodeURIComponent(destination)}`;
+    }
+  } catch (e) {
+    return errorToFormState(e);
+  }
+  redirect(destination);
+}
+
+export async function signOutAction(): Promise<void> {
+  const supabase = await createSupabaseServerClient();
+  await supabase.auth.signOut();
+  redirect("/");
+}
+
+export async function requestPasswordResetAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  try {
+    const data = parseInput(emailSchema, fields(formData));
+    const supabase = await createSupabaseServerClient();
+    const { error } = await supabase.auth.resetPasswordForEmail(data.email, {
+      redirectTo: siteUrl("/auth/confirmar?next=/redefinir-senha"),
+    });
+    if (error && error.status === 429) {
+      return { status: "error", message: "Muitas tentativas. Aguarde alguns minutos e tente de novo." };
+    }
+    if (error) console.error("resetPassword", error.code, error.message);
+    // Resposta igual exista ou não a conta.
+    return {
+      status: "success",
+      message: "Se houver uma conta com esse e-mail, enviaremos um link para criar uma nova senha.",
+    };
+  } catch (e) {
+    return errorToFormState(e);
+  }
+}
+
+export async function updatePasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  try {
+    const data = parseInput(newPasswordSchema, fields(formData));
+    const supabase = await createSupabaseServerClient();
+    const { data: claims } = await supabase.auth.getClaims();
+    const userId = claims?.claims?.sub;
+    if (!userId) return { status: "error", message: "O link expirou. Peça um novo link de recuperação." };
+    const { error } = await supabase.auth.updateUser({ password: data.password });
+    if (error) {
+      if (error.code === "same_password") return { status: "error", message: "Use uma senha diferente da atual." };
+      if (error.code === "weak_password") return { status: "error", fieldErrors: { password: ["Senha fraca."] } };
+      if (error.code === "insufficient_aal") {
+        return { status: "error", message: "Confirme o código do seu autenticador antes de trocar a senha." };
+      }
+      if (error.code === "reauthentication_needed") {
+        return {
+          status: "error",
+          message: "Por segurança, entre de novo ou use o link de recuperação para trocar a senha.",
+        };
+      }
+      console.error("updatePassword", error.code, error.message);
+      return { status: "error", message: "Não foi possível alterar a senha." };
+    }
+    await recordAudit(getDb(), {
+      actorId: userId,
+      action: "auth.password_change",
+      targetType: "user",
+      targetId: userId,
+    });
+    return { status: "success", message: "Senha alterada com sucesso." };
+  } catch (e) {
+    return errorToFormState(e);
+  }
+}
+
+/** Segundo passo do login para quem tem 2FA. */
+export async function verifyMfaAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  let destination: string;
+  try {
+    const code = String(formData.get("code") ?? "").replace(/\s/g, "");
+    if (!/^\d{6}$/.test(code))
+      return { status: "error", fieldErrors: { code: ["Digite os 6 números do aplicativo."] } };
+    const supabase = await createSupabaseServerClient();
+    const { data: factors } = await supabase.auth.mfa.listFactors();
+    const factor = factors?.totp?.find((f) => f.status === "verified");
+    if (!factor) return { status: "error", message: "Nenhum autenticador cadastrado." };
+    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
+    if (error) return { status: "error", fieldErrors: { code: ["Código inválido ou expirado."] } };
+    destination = safeNextPath(formData.get("next"));
+  } catch (e) {
+    return errorToFormState(e);
+  }
+  redirect(destination);
+}
