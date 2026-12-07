@@ -7,6 +7,9 @@ const LINKS = [
   { href: "/admin/usuarios", label: "Usuários" },
   { href: "/admin/organizacoes", label: "Organizações" },
   { href: "/admin/foruns", label: "Fóruns" },
+  { href: "/admin/biblioteca", label: "Biblioteca" },
+  { href: "/admin/conteudo", label: "Blog e podcast" },
+  { href: "/admin/calendario", label: "Calendário" },
 ];
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
