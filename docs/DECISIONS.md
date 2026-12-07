@@ -54,7 +54,7 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Solução:** desligado por enquanto; quase todas as páginas dependem do usuário logado. Reavaliar na Fase 4 (páginas públicas de conteúdo).
 
 ### D-009 — Cadastro provisório só para maiores de 18, por declaração
-- **Data:** 07/12/2026 · **Situação:** **provisória, precisa da confirmação do Rodrigo**
+- **Data:** 07/12/2026 · **Situação:** aprovada pelo Rodrigo em 07/12/2026 (vale até as regras para menores serem definidas)
 - **Contexto:** regras para menores pendentes de análise jurídica; recomendação aprovada na Fase 1 era beta só com maiores de 18.
 - **Solução:** o cadastro exige marcar "Declaro que tenho 18 anos ou mais" e aceitar termos; não coletamos data de nascimento (coleta mínima). O banco recusa cadastro sem a declaração, mesmo por fora da aplicação. A declaração e os aceites ficam em `consents` com a versão do documento (`rascunho-2026-12-07`).
 - **Pendente:** textos de termos de uso e privacidade (as páginas `/termos` e `/privacidade` são marcadores provisórios, sem conteúdo jurídico).
@@ -69,8 +69,8 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Solução:** Vitest (unitários e matriz de permissões), Vitest contra o Supabase local (integração, RLS), Playwright + axe (fluxos no navegador, computador e celular, acessibilidade). CI no GitHub Actions.
 - **Impactos:** usa minutos gratuitos do GitHub Actions em repositório privado (2.000 min/mês no plano Free); cada execução completa leva cerca de 10 min. Se apertar, rodar os fluxos no navegador só em PRs para `main`.
 
-### D-012 — Regras adicionais do painel e da hierarquia (propostas)
-- **Data:** 07/12/2026 · **Situação:** **propostas, confirmar no PR**
+### D-012 — Regras adicionais do painel e da hierarquia
+- **Data:** 07/12/2026 · **Situação:** aprovadas pelo Rodrigo em 07/12/2026
 - Só superadministrador bloqueia contas com papel global; ninguém bloqueia a si mesmo; superadministrador não remove o próprio papel (evita ficar sem acesso).
 - Bloquear exige motivo, registrado na auditoria.
 - Hierarquia de organizações com no máximo 3 níveis; escolas e grupos independentes ficam no topo; clubes, equipes e grupos de estudo podem ter organização-mãe.
