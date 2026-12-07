@@ -1,0 +1,65 @@
+# CLAUDE.md — Comunidade Centauri
+
+Instruções permanentes de trabalho para qualquer sessão do Claude neste repositório. Mantenha este arquivo atualizado.
+
+## Contexto institucional
+
+- **Projeto:** Comunidade Centauri, plataforma digital de integração, formação e desenvolvimento de clubes científicos, grupos de estudo e projetos educacionais.
+- **Mantenedora:** Clube de Astronomia Centauri (em formalização, ainda sem CNPJ).
+- **Responsável e programador:** Rodrigo (GitHub `rodrigoraffa`).
+- **Referência principal:** Documento Mestre v1.0 (`docs/MASTER_PROJECT.md`).
+- **Proposta de arquitetura da Fase 1:** https://claude.ai/artifact/R5hxkzBYJA5r6JkqYYRkkt
+- **Idioma:** português do Brasil em código de interface, documentação e commits. Identificadores de código em inglês.
+
+## Objetivo
+
+Conectar escolas, professores, estudantes e grupos independentes; apoiar a criação de clubes científicos; oferecer biblioteca, Makers, calendário astronômico, cursos, Selo Centauri e filiações pagas como modelo de sustentabilidade.
+
+## Decisões aprovadas (resumo; detalhes em `docs/DECISIONS.md`)
+
+- Arquitetura: Alternativa A — monólito modular em Next.js + TypeScript, PostgreSQL no Supabase (região São Paulo), hospedagem Vercel. Aprovada em 07/12/2026.
+- Orçamento: **custo zero** de infraestrutura até a cobrança de filiações começar. Usar apenas planos gratuitos.
+- Cobrança real só depois do CNPJ do Clube. Até lá, pagamentos apenas em sandbox.
+- Demais decisões aprovadas do Documento Mestre, seção 17.1.
+
+## Restrições (não fazer sem aprovação expressa do Rodrigo)
+
+- Contratar serviços ou gerar qualquer custo (inclusive sair de um plano gratuito).
+- Publicar em produção.
+- Definir preços, benefícios, critérios do Selo, domínio ou regras para menores.
+- Transformar decisões pendentes em aprovadas (ver `docs/DECISIONS.md`, seção Pendentes).
+- Alterar políticas de privacidade, tornar públicos dados restritos, migrar dados reais, excluir estruturas importantes, executar ações irreversíveis.
+
+## Organização do código (planejada)
+
+Monólito modular. Cada módulo em `src/modules/<modulo>/` com suas regras, consultas, validações e testes. Módulos: `accounts`, `organizations`, `permissions`, `community`, `library`, `makers`, `content`, `calendar`, `affiliations`, `payments`, `courses`, `wizard`, `seal`, `support`, `notifications`, `admin`, `audit`.
+
+- Módulos conversam por funções exportadas em `index.ts`, nunca importando arquivos internos de outro módulo.
+- Serviços externos (pagamento, e-mail, armazenamento, fontes de conteúdo) ficam atrás de adaptadores em `src/adapters/`.
+- Domínio e URLs são configuração (variáveis de ambiente), nunca fixos no código.
+
+## Padrões de qualidade
+
+- TypeScript estrito. Validação de entrada com esquemas (Zod) em toda ação de servidor e rota.
+- Migrações de banco versionadas; nunca alterar o banco à mão.
+- Componentes acessíveis: semântica, rótulos, contraste, teclado. Celular e computador com a mesma prioridade.
+
+## Regras de segurança
+
+- Toda autorização é verificada no servidor, por uma camada única de políticas (`src/modules/permissions`). A interface nunca é barreira de segurança.
+- Nunca commitar segredos, tokens, senhas ou dados pessoais. Segredos só em variáveis de ambiente.
+- Dados de menores: coleta mínima, perfis ocultos por padrão, fotos só com autorização registrada. Beta apenas com maiores de 18 até as regras serem aprovadas.
+- Ações administrativas relevantes geram registro em `audit_log` (somente inserção).
+- Uploads: lista de tipos permitidos, verificação de conteúdo, limite de tamanho, armazenamento privado com URLs assinadas.
+
+## Procedimentos de teste
+
+Ver `docs/TESTING.md`. Toda linha da matriz de permissões (`docs/USER_ROLES_PERMISSIONS.md`) precisa de teste automático, inclusive para acessos negados.
+
+## Definição de pronto
+
+Uma tarefa só está concluída quando: código implementado; testes executados e resultados registrados; documentação atualizada; permissões verificadas; riscos documentados; nenhum erro crítico pendente.
+
+## Documentação obrigatória
+
+Atualizar no mesmo PR: `docs/DECISIONS.md` (decisões), `docs/CHANGELOG.md` (mudanças), e o documento do módulo afetado.
