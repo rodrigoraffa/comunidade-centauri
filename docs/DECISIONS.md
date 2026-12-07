@@ -59,9 +59,10 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Solução:** o cadastro exige marcar "Declaro que tenho 18 anos ou mais" e aceitar termos; não coletamos data de nascimento (coleta mínima). O banco recusa cadastro sem a declaração, mesmo por fora da aplicação. A declaração e os aceites ficam em `consents` com a versão do documento (`rascunho-2026-12-07`).
 - **Pendente:** textos de termos de uso e privacidade (as páginas `/termos` e `/privacidade` são marcadores provisórios, sem conteúdo jurídico).
 
-### D-010 — Identidade visual provisória
-- **Data:** 07/12/2026 · **Situação:** provisória
-- **Solução:** paleta azul-noite + amarelo-estrela, fonte do sistema, em `src/app/globals.css`. Trocar pelas cores, logo e fontes oficiais do Clube Centauri quando forem enviadas.
+### D-010 — Identidade visual a partir do logo do Clube
+- **Data:** 07/12/2026 · **Situação:** aplicada; logo enviado pelo Rodrigo
+- **Solução:** cores extraídas do logo oficial: azul-noite `#313464` e laranja `#F49727`, com tons derivados em `src/app/globals.css`. Logo no cabeçalho, na página inicial e como ícone do site (`public/logo-centauri.png`, `src/app/icon.png`). Fonte do sistema até haver fonte oficial.
+- **Pendente:** versão do logo em arquivo vetorial (SVG) e fonte oficial, se existirem.
 
 ### D-011 — Testes e CI
 - **Data:** 07/12/2026 · **Situação:** implementada
@@ -95,4 +96,4 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 | — | Duração das filiações individual e de grupo | Fase 5 | — |
 | — | Fóruns privados para grupos independentes filiados | Fase 3 | Confirmar (até lá a camada de permissões nega) |
 | 2 | Textos de termos de uso e política de privacidade | Homologação com usuários reais | Claude rascunha; revisão jurídica |
-| 3 | Identidade visual oficial (cores, logo, fontes) | Beta | Enviar arquivos do Clube |
+| 3 | Logo em SVG e fonte oficial (se houver) | Nada | Enviar quando possível |

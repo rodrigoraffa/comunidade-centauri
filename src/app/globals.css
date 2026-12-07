@@ -1,19 +1,19 @@
 @import "tailwindcss";
 
 /*
- * Paleta provisória (céu noturno + estrela). Substituir pela identidade visual
- * oficial do Clube Centauri quando ela for enviada (ver docs/DECISIONS.md, D-010).
- * Contrastes verificados para WCAG AA em texto normal.
+ * Identidade do Clube de Astronomia Centauri, a partir do logo oficial:
+ * azul-noite #313464 (brand-700) e laranja #F49727 (star-400).
+ * Texto branco só sobre brand-700 ou mais escuro; sobre o laranja, texto brand-900.
  */
 @theme {
-  --color-brand-50: #eef3fb;
-  --color-brand-100: #d9e4f5;
-  --color-brand-600: #2b4c8c;
-  --color-brand-700: #1f3a70;
-  --color-brand-800: #162a52;
-  --color-brand-900: #0d1b36;
-  --color-star-400: #f5b83d;
-  --color-star-500: #e09b14;
+  --color-brand-50: #f0f1f8;
+  --color-brand-100: #dfe0ef;
+  --color-brand-600: #454a85;
+  --color-brand-700: #313464;
+  --color-brand-800: #282a55;
+  --color-brand-900: #1e2045;
+  --color-star-400: #f49727;
+  --color-star-500: #d97f12;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 

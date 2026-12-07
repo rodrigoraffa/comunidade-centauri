@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 const MODULES = [
@@ -12,29 +13,39 @@ const MODULES = [
 export default function HomePage() {
   return (
     <div className="space-y-12">
-      <section className="rounded-2xl bg-brand-900 px-6 py-12 text-white sm:px-10">
-        <p className="text-sm font-semibold uppercase tracking-wider text-star-400">Clube de Astronomia Centauri</p>
-        <h1 className="mt-2 max-w-3xl text-3xl font-bold leading-tight sm:text-4xl">
-          Uma comunidade para clubes científicos de escolas e grupos independentes
-        </h1>
-        <p className="mt-4 max-w-2xl text-lg text-brand-100">
-          Conecte professores, estudantes e grupos de estudo, encontre materiais e receba apoio para criar e manter o
-          seu clube.
-        </p>
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <Link
-            href="/cadastrar"
-            className="rounded-md bg-star-400 px-5 py-3 text-center font-semibold text-brand-900 hover:bg-star-500"
-          >
-            Criar conta
-          </Link>
-          <Link
-            href="/entrar"
-            className="rounded-md border border-white/60 px-5 py-3 text-center font-semibold hover:bg-brand-800"
-          >
-            Já tenho conta
-          </Link>
+      <section className="flex flex-col-reverse gap-8 rounded-2xl bg-brand-700 px-6 py-12 text-white sm:px-10 md:flex-row md:items-center md:justify-between">
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-wider text-star-400">Clube de Astronomia Centauri</p>
+          <h1 className="mt-2 max-w-3xl text-3xl font-bold leading-tight sm:text-4xl">
+            Uma comunidade para clubes científicos de escolas e grupos independentes
+          </h1>
+          <p className="mt-4 max-w-2xl text-lg text-brand-100">
+            Conecte professores, estudantes e grupos de estudo, encontre materiais e receba apoio para criar e manter o
+            seu clube.
+          </p>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Link
+              href="/cadastrar"
+              className="rounded-md bg-star-400 px-5 py-3 text-center font-semibold text-brand-900 hover:bg-star-500"
+            >
+              Criar conta
+            </Link>
+            <Link
+              href="/entrar"
+              className="rounded-md border border-white/60 px-5 py-3 text-center font-semibold hover:bg-brand-800"
+            >
+              Já tenho conta
+            </Link>
+          </div>
         </div>
+        <Image
+          src="/logo-centauri.png"
+          alt="Logo do Clube de Astronomia Centauri"
+          width={192}
+          height={192}
+          className="h-28 w-28 self-start md:h-48 md:w-48 md:self-auto"
+          priority
+        />
       </section>
 
       <section aria-labelledby="modulos">
