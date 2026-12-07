@@ -1,0 +1,38 @@
+import "server-only";
+import { z } from "zod";
+
+/**
+ * Variáveis de ambiente do servidor, validadas na primeira leitura (não no build,
+ * para o `next build` funcionar sem segredos). Ver `.env.example`.
+ */
+const serverSchema = z.object({
+  DATABASE_URL: z.string().url(),
+  NEXT_PUBLIC_SUPABASE_URL: z.string().url(),
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(10),
+  NEXT_PUBLIC_SITE_URL: z.string().url(),
+  /** Exige 2FA (TOTP) para entrar no painel administrativo. Desligar só em desenvolvimento. */
+  ADMIN_REQUIRE_MFA: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((v) => v === "true"),
+});
+
+export type ServerEnv = z.infer<typeof serverSchema>;
+
+let cached: ServerEnv | null = null;
+
+export function serverEnv(): ServerEnv {
+  if (cached) return cached;
+  const parsed = serverSchema.safeParse(process.env);
+  if (!parsed.success) {
+    const missing = parsed.error.issues.map((i) => i.path.join(".")).join(", ");
+    throw new Error(`Variáveis de ambiente inválidas ou ausentes: ${missing}. Veja .env.example.`);
+  }
+  cached = parsed.data;
+  return cached;
+}
+
+/** URL absoluta do site (domínio vem de configuração, nunca fixo no código). */
+export function siteUrl(path = "/"): string {
+  return new URL(path, serverEnv().NEXT_PUBLIC_SITE_URL).toString();
+}

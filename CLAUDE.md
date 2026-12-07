@@ -30,7 +30,7 @@ Conectar escolas, professores, estudantes e grupos independentes; apoiar a cria�
 - Transformar decisões pendentes em aprovadas (ver `docs/DECISIONS.md`, seção Pendentes).
 - Alterar políticas de privacidade, tornar públicos dados restritos, migrar dados reais, excluir estruturas importantes, executar ações irreversíveis.
 
-## Organização do código (planejada)
+## Organização do código
 
 Monólito modular. Cada módulo em `src/modules/<modulo>/` com suas regras, consultas, validações e testes. Módulos: `accounts`, `organizations`, `permissions`, `community`, `library`, `makers`, `content`, `calendar`, `affiliations`, `payments`, `courses`, `wizard`, `seal`, `support`, `notifications`, `admin`, `audit`.
 
@@ -41,7 +41,8 @@ Monólito modular. Cada módulo em `src/modules/<modulo>/` com suas regras, cons
 ## Padrões de qualidade
 
 - TypeScript estrito. Validação de entrada com esquemas (Zod) em toda ação de servidor e rota.
-- Migrações de banco versionadas; nunca alterar o banco à mão.
+- Migrações de banco versionadas em `supabase/migrations`; nunca alterar o banco à mão. Atualizar `src/lib/db/schema.ts` junto.
+- Toda ação de servidor: validar entrada (Zod), carregar o ator (`getCurrentActor`/`requireAdmin`) e chamar `authorize` no serviço do módulo; mutações + auditoria na mesma transação.
 - Componentes acessíveis: semântica, rótulos, contraste, teclado. Celular e computador com a mesma prioridade.
 
 ## Regras de segurança
@@ -51,6 +52,10 @@ Monólito modular. Cada módulo em `src/modules/<modulo>/` com suas regras, cons
 - Dados de menores: coleta mínima, perfis ocultos por padrão, fotos só com autorização registrada. Beta apenas com maiores de 18 até as regras serem aprovadas.
 - Ações administrativas relevantes geram registro em `audit_log` (somente inserção).
 - Uploads: lista de tipos permitidos, verificação de conteúdo, limite de tamanho, armazenamento privado com URLs assinadas.
+
+## Comandos
+
+`npm run lint`, `npm run typecheck`, `npm run format:check`, `npm test` (unitários), `npm run test:integration` e `npm run test:e2e` (precisam de `npx supabase start`). Next.js 16 tem APIs novas: consulte `node_modules/next/dist/docs/` antes de usar recursos do framework (ver AGENTS.md).
 
 ## Procedimentos de teste
 

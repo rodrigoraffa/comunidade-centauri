@@ -10,7 +10,7 @@ Contas e permissões, organizações (escolas, clubes, grupos), fóruns com mode
 2. Natureza jurídica e CNPJ do Clube (em formalização).
 3. Verificação de escolas (código INEP + confirmação manual).
 4. Escola como organização administrada por contas pessoais, sem login compartilhado.
-5. Fóruns privados para grupos independentes filiados.
+5. Fóruns privados para grupos independentes filiados (aprovado, D-013).
 6. Duração das filiações individual e de grupo.
 7. "Estudantes alcançados" como número agregado informado pela escola.
 8. Vídeos via YouTube, não hospedados.

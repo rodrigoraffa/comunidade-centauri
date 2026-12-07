@@ -1,0 +1,76 @@
+import Image from "next/image";
+import Link from "next/link";
+import { signOutAction } from "@/app/(auth)/actions";
+import { getCurrentActor } from "@/modules/accounts/session";
+import { can } from "@/modules/permissions";
+
+const NAV = [{ href: "/", label: "Início" }];
+
+/** Cabeçalho com navegação; no celular o menu abre num <details> (funciona sem JavaScript). */
+export async function SiteHeader() {
+  const actor = await getCurrentActor().catch(() => null);
+  const loggedIn = Boolean(actor?.userId);
+  const isAdmin = actor ? can(actor, "admin.panel.access") : false;
+
+  const links = (
+    <>
+      {NAV.map((item) => (
+        <Link key={item.href} href={item.href} className="rounded px-2 py-1 hover:bg-brand-800">
+          {item.label}
+        </Link>
+      ))}
+      {isAdmin ? (
+        <Link href="/admin" className="rounded px-2 py-1 hover:bg-brand-800">
+          Painel
+        </Link>
+      ) : null}
+      {loggedIn ? (
+        <>
+          <Link href="/conta" className="rounded px-2 py-1 hover:bg-brand-800">
+            Minha conta
+          </Link>
+          <form action={signOutAction}>
+            <button type="submit" className="rounded px-2 py-1 text-left hover:bg-brand-800">
+              Sair
+            </button>
+          </form>
+        </>
+      ) : (
+        <>
+          <Link href="/entrar" className="rounded px-2 py-1 hover:bg-brand-800">
+            Entrar
+          </Link>
+          <Link
+            href="/cadastrar"
+            className="rounded bg-star-400 px-3 py-1 font-semibold text-brand-900 hover:bg-star-500"
+          >
+            Criar conta
+          </Link>
+        </>
+      )}
+    </>
+  );
+
+  return (
+    <header className="bg-brand-900 text-white">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+        <Link href="/" className="flex items-center gap-2 font-bold tracking-tight">
+          <Image src="/logo-centauri.png" alt="" width={36} height={36} priority />
+          Comunidade Centauri
+        </Link>
+        <nav aria-label="Principal" className="hidden items-center gap-2 text-sm md:flex">
+          {links}
+        </nav>
+        <details className="relative md:hidden">
+          <summary className="cursor-pointer list-none rounded border border-white/40 px-3 py-1 text-sm">Menu</summary>
+          <nav
+            aria-label="Principal (celular)"
+            className="absolute right-0 z-10 mt-2 flex w-56 flex-col gap-1 rounded-lg bg-brand-900 p-2 text-sm shadow-lg ring-1 ring-white/20"
+          >
+            {links}
+          </nav>
+        </details>
+      </div>
+    </header>
+  );
+}

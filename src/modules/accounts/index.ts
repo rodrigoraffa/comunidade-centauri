@@ -1,0 +1,119 @@
+import { and, eq, ne } from "drizzle-orm";
+import { z } from "zod";
+import type { Db } from "@/lib/db";
+import { memberships, platformRoles, profiles } from "@/lib/db/schema";
+import { parseInput } from "@/lib/validation";
+import { recordAudit } from "@/modules/audit";
+import { loadAncestors } from "@/modules/organizations";
+import { ANONYMOUS, type Actor } from "@/modules/permissions";
+
+/**
+ * Monta o Actor (papéis globais, participações e direitos) de um usuário a partir
+ * do banco. Conta inexistente vira visitante; conta bloqueada mantém status
+ * "blocked" e a camada de permissões nega tudo menos leitura pública.
+ */
+export async function loadActor(db: Db, userId: string | null): Promise<Actor> {
+  if (!userId) return ANONYMOUS;
+  const [profile] = await db.select({ status: profiles.status }).from(profiles).where(eq(profiles.id, userId)).limit(1);
+  if (!profile) return ANONYMOUS;
+
+  const [roles, mships] = await Promise.all([
+    db.select({ role: platformRoles.role }).from(platformRoles).where(eq(platformRoles.userId, userId)),
+    db
+      .select({ organizationId: memberships.organizationId, role: memberships.role, status: memberships.status })
+      .from(memberships)
+      .where(and(eq(memberships.userId, userId), ne(memberships.status, "removed"))),
+  ]);
+  const ancestors = await loadAncestors(db, [...new Set(mships.map((m) => m.organizationId))]);
+
+  return {
+    userId,
+    status: profile.status,
+    platformRoles: roles.map((r) => r.role),
+    memberships: mships.map((m) => ({
+      organizationId: m.organizationId,
+      organizationAncestorIds: ancestors.get(m.organizationId) ?? [],
+      role: m.role,
+      status: m.status,
+    })),
+    // Filiações chegam na Fase 5.
+    entitlements: { exclusiveMaterials: false },
+    // Designação de avaliadores do Selo chega na Fase 6.
+    isSealEvaluator: false,
+  };
+}
+
+export async function getOwnProfile(db: Db, actor: Actor) {
+  if (!actor.userId) return null;
+  const [row] = await db.select().from(profiles).where(eq(profiles.id, actor.userId)).limit(1);
+  return row ?? null;
+}
+
+export const profileUpdateSchema = z.object({
+  displayName: z.string().trim().min(2, "Informe pelo menos 2 caracteres.").max(80, "Use no máximo 80 caracteres."),
+  municipalityIbge: z
+    .string()
+    .trim()
+    .regex(/^\d{7}$/, "O código IBGE do município tem 7 dígitos.")
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
+  bio: z.string().trim().max(500, "Use no máximo 500 caracteres.").optional(),
+});
+export type ProfileUpdateInput = z.input<typeof profileUpdateSchema>;
+
+/** O próprio usuário atualiza seu perfil básico. */
+export async function updateOwnProfile(db: Db, actor: Actor, input: ProfileUpdateInput): Promise<void> {
+  await db.transaction((tx) => updateOwnProfileInTx(tx, actor, input));
+}
+
+async function updateOwnProfileInTx(db: Db, actor: Actor, input: ProfileUpdateInput) {
+  if (!actor.userId || actor.status !== "active") throw new Error("Acesso negado");
+  const data = parseInput(profileUpdateSchema, input);
+  await db
+    .update(profiles)
+    .set({
+      displayName: data.displayName,
+      municipalityIbge: data.municipalityIbge ?? null,
+      bio: data.bio ? data.bio : null,
+    })
+    .where(eq(profiles.id, actor.userId));
+  await recordAudit(db, {
+    actorId: actor.userId,
+    action: "profile.update",
+    targetType: "user",
+    targetId: actor.userId,
+    details: { fields: Object.keys(data) },
+  });
+}
+
+/** Versão provisória dos termos aceitos no cadastro (documentos jurídicos pendentes). */
+export const TERMS_VERSION = "rascunho-2026-12-07";
+
+export const signUpSchema = z.object({
+  displayName: z.string().trim().min(2, "Informe seu nome.").max(80, "Use no máximo 80 caracteres."),
+  email: z.string().trim().toLowerCase().email("Informe um e-mail válido."),
+  password: z
+    .string()
+    .min(8, "A senha precisa de pelo menos 8 caracteres.")
+    .max(72, "Use no máximo 72 caracteres.")
+    .regex(/[A-Za-z]/, "Use pelo menos uma letra.")
+    .regex(/\d/, "Use pelo menos um número."),
+  ageDeclaration: z.literal("on", { error: "O cadastro está aberto apenas para maiores de 18 anos nesta fase." }),
+  acceptTerms: z.literal("on", { error: "É preciso aceitar os termos para continuar." }),
+});
+
+export const signInSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Informe um e-mail válido."),
+  password: z.string().min(1, "Informe a senha."),
+});
+
+export const emailSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Informe um e-mail válido."),
+});
+
+export const newPasswordSchema = z
+  .object({
+    password: signUpSchema.shape.password,
+    confirm: z.string(),
+  })
+  .refine((v) => v.password === v.confirm, { message: "As senhas não conferem.", path: ["confirm"] });

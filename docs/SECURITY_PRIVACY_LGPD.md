@@ -26,3 +26,11 @@ Regras para menores ainda **pendentes de análise jurídica**. Até lá, o beta 
 
 ## Documentos jurídicos (revisão jurídica obrigatória antes do lançamento)
 Termos de uso, política de privacidade, política de cookies, regras de convivência, política de moderação, política de imagens, procedimento de solicitação e exclusão de dados.
+
+## Implementado na Fase 2
+- 2FA (TOTP) obrigatório para o painel; confirmação de e-mail; senha mín. 8 com letras e números; respostas que não revelam se um e-mail tem conta.
+- Autorização no servidor em toda página e ação do painel; RLS ligada em todas as tabelas, sem escrita pela API pública.
+- Cabeçalhos: CSP, HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
+- Redirecionamento pós-login só para caminhos internos.
+- Limites de requisição: por enquanto os do Supabase Auth (cadastro, login, e-mails). Limite próprio para denúncia e upload fica para as fases 3 e 4.
+- Auditoria: login, troca de senha, ativação de 2FA, edição de perfil, bloqueio/desbloqueio, papéis globais.

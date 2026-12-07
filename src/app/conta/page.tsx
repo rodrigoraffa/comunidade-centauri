@@ -1,0 +1,70 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ActionForm, Field } from "@/components/form";
+import { getDb } from "@/lib/db";
+import { getOwnProfile } from "@/modules/accounts";
+import { requireUser } from "@/modules/accounts/session";
+import { updateProfileAction } from "./actions";
+
+export const metadata: Metadata = { title: "Minha conta" };
+
+const ROLE_LABELS: Record<string, string> = {
+  moderator: "Moderador",
+  centauri_admin: "Administrador Centauri",
+  super_admin: "Superadministrador",
+};
+
+export default async function AccountPage() {
+  const actor = await requireUser("/conta");
+  const profile = await getOwnProfile(getDb(), actor);
+  if (!profile) return null;
+  return (
+    <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+      <section className="card space-y-4" aria-labelledby="perfil">
+        <h1 id="perfil" className="text-2xl font-bold">
+          Meu perfil
+        </h1>
+        <ActionForm action={updateProfileAction} submitLabel="Salvar">
+          <Field
+            name="displayName"
+            label="Nome de exibição"
+            defaultValue={profile.displayName}
+            required
+            maxLength={80}
+          />
+          <Field
+            name="municipalityIbge"
+            label="Município (código IBGE)"
+            inputMode="numeric"
+            maxLength={7}
+            defaultValue={profile.municipalityIbge ?? ""}
+            hint="Opcional. Usado para o calendário astronômico local. Em breve você poderá buscar pelo nome da cidade."
+          />
+          <Field name="bio" label="Sobre você" type="textarea" maxLength={500} defaultValue={profile.bio ?? ""} />
+        </ActionForm>
+      </section>
+      <aside className="space-y-4">
+        <div className="card space-y-2">
+          <h2 className="font-semibold">Segurança</h2>
+          <Link href="/conta/seguranca" className="link text-sm">
+            Verificação em duas etapas
+          </Link>
+          <br />
+          <Link href="/redefinir-senha" className="link text-sm">
+            Trocar senha
+          </Link>
+        </div>
+        {actor.platformRoles.length > 0 ? (
+          <div className="card">
+            <h2 className="font-semibold">Papéis na plataforma</h2>
+            <ul className="mt-2 list-inside list-disc text-sm">
+              {actor.platformRoles.map((r) => (
+                <li key={r}>{ROLE_LABELS[r] ?? r}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </aside>
+    </div>
+  );
+}

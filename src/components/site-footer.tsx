@@ -1,0 +1,19 @@
+import Link from "next/link";
+
+export function SiteFooter() {
+  return (
+    <footer className="mt-auto border-t border-slate-200 bg-slate-50 text-sm text-slate-700">
+      <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 sm:flex-row sm:items-center sm:justify-between">
+        <p>Comunidade Centauri · uma iniciativa do Clube de Astronomia Centauri</p>
+        <nav aria-label="Rodapé" className="flex gap-4">
+          <Link href="/termos" className="link">
+            Termos de uso
+          </Link>
+          <Link href="/privacidade" className="link">
+            Privacidade
+          </Link>
+        </nav>
+      </div>
+    </footer>
+  );
+}
