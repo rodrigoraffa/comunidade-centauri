@@ -6,6 +6,7 @@ export {
   authorize,
   can,
   decide,
+  isPostingSuspended,
   participatesIn,
   rolesInOrganization,
   type Action,

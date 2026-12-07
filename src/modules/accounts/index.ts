@@ -14,7 +14,7 @@ import { ANONYMOUS, type Actor } from "@/modules/permissions";
  */
 export async function loadActor(db: Db, userId: string | null): Promise<Actor> {
   if (!userId) return ANONYMOUS;
-  const [profile] = await db.select({ status: profiles.status }).from(profiles).where(eq(profiles.id, userId)).limit(1);
+  const [profile] = await db.select({ status: profiles.status, postingSuspendedUntil: profiles.postingSuspendedUntil }).from(profiles).where(eq(profiles.id, userId)).limit(1);
   if (!profile) return ANONYMOUS;
 
   const [roles, mships] = await Promise.all([
@@ -40,6 +40,7 @@ export async function loadActor(db: Db, userId: string | null): Promise<Actor> {
     entitlements: { exclusiveMaterials: false },
     // Designação de avaliadores do Selo chega na Fase 6.
     isSealEvaluator: false,
+    postingSuspendedUntil: profile.postingSuspendedUntil,
   };
 }
 

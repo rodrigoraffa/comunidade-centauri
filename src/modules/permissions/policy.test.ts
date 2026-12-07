@@ -445,6 +445,94 @@ describe("matriz de permissões", () => {
   });
 });
 
+describe("matriz de permissões — Fase 3", () => {
+  const S9 = (v: Code) => Object.fromEntries(PERSONA_NAMES.map((p) => [p, v])) as Record<Persona, Code>;
+  row("school.request", none, { ...S9("S"), visitante: "-" });
+  row("organization.review", none, { ...S9("-"), admCentauri: "S", superadm: "S" });
+  row("organization.members.view", orgResource, {
+    ...S9("-"),
+    admGrupo: "P",
+    coordClube: "P",
+    admInst: "P",
+    professor: "P",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("forum.public.create", none, { ...S9("-"), admCentauri: "S", superadm: "S" });
+  const privateForum: ResourceFor = (p, ctx) => ({
+    kind: "forum",
+    organization: ctx === "own" ? ownOrg(p) : otherOrg(p),
+    access: "organization",
+  });
+  row("forum.private.read", privateForum, {
+    ...S9("-"),
+    admGrupo: "P",
+    coordClube: "P",
+    admInst: "P",
+    professor: "P",
+    moderador: "S",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("forum.private.post", privateForum, {
+    ...S9("-"),
+    admGrupo: "P",
+    coordClube: "P",
+    admInst: "P",
+    professor: "P",
+    moderador: "S",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("report.create", none, { ...S9("S"), visitante: "-" });
+  row("moderation.queue", orgResource, {
+    ...S9("-"),
+    admGrupo: "P",
+    admInst: "P",
+    moderador: "S",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("user.warn", none, { ...S9("-"), moderador: "S", admCentauri: "S", superadm: "S" });
+  row("user.suspend", none, { ...S9("-"), admCentauri: "S", superadm: "S" });
+});
+
+describe("fórum privado com acesso selecionado", () => {
+  const res = (onAccessList: boolean): Resource => ({
+    kind: "forum",
+    organization: club,
+    access: "selected",
+    onAccessList,
+  });
+  it("participante comum só entra se estiver na lista", () => {
+    const m = actor("u", { memberships: [member(club, "member")] });
+    expect(decide(m, "forum.private.read", res(false)).allowed).toBe(false);
+    expect(decide(m, "forum.private.read", res(true)).allowed).toBe(true);
+  });
+  it("estar na lista sem participar da organização não basta", () => {
+    expect(decide(PERSONAS.cadastrado, "forum.private.read", res(true)).allowed).toBe(false);
+  });
+  it("gestores da organização e de cima sempre entram", () => {
+    expect(decide(PERSONAS.coordClube, "forum.private.read", res(false)).allowed).toBe(true);
+    expect(decide(PERSONAS.admInst, "forum.private.read", res(false)).allowed).toBe(true);
+  });
+});
+
+describe("suspensão de publicação", () => {
+  const future = new Date(Date.now() + 86_400_000);
+  const past = new Date(Date.now() - 1000);
+  it("impede publicar em fórum público e privado, mas não ler", () => {
+    const a: Actor = { ...PERSONAS.professor, postingSuspendedUntil: future };
+    const res: Resource = { kind: "forum", organization: club, access: "organization" };
+    expect(decide(a, "forum.public.post").allowed).toBe(false);
+    expect(decide(a, "forum.private.post", res).allowed).toBe(false);
+    expect(decide(a, "forum.private.read", res).allowed).toBe(true);
+  });
+  it("suspensão vencida não vale mais", () => {
+    expect(decide({ ...PERSONAS.cadastrado, postingSuspendedUntil: past }, "forum.public.post").allowed).toBe(true);
+  });
+});
+
 describe("regras adicionais", () => {
   it("administrador Centauri gerencia planos só com aprovação registrada", () => {
     expect(decide(PERSONAS.admCentauri, "plans.manage").requiresApproval).toBe(true);

@@ -36,7 +36,23 @@ async function asApiRole<T>(role: "anon" | "authenticated", userId: string | nul
   return result as T;
 }
 
-const TABLES = ["profiles", "consents", "platform_roles", "organizations", "memberships", "invitations", "audit_log"];
+const TABLES = [
+  "profiles",
+  "consents",
+  "platform_roles",
+  "organizations",
+  "memberships",
+  "invitations",
+  "audit_log",
+  "forum_categories",
+  "forums",
+  "forum_access_list",
+  "topics",
+  "posts",
+  "reports",
+  "moderation_actions",
+  "notifications",
+];
 
 describe("RLS e privilégios da API pública", () => {
   it("todas as tabelas públicas têm RLS ligada", async () => {
@@ -51,7 +67,7 @@ describe("RLS e privilégios da API pública", () => {
 
   it("visitante (anon) não lê perfis, papéis, participações, convites nem auditoria", async () => {
     await createAuthUser(db);
-    for (const table of ["profiles", "consents", "platform_roles", "memberships", "invitations", "audit_log"]) {
+    for (const table of TABLES.filter((t) => t !== "organizations")) {
       await expect(
         asApiRole("anon", null, (tx) => tx.execute(sql.raw(`select * from public.${table} limit 1`))),
       ).rejects.toThrow();

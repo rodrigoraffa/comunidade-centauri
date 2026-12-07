@@ -8,6 +8,7 @@
  */
 import {
   bigint,
+  integer,
   boolean,
   char,
   customType,
@@ -40,6 +41,34 @@ export const organizationRoleEnum = pgEnum("organization_role", ORGANIZATION_ROL
 export const membershipStatusEnum = pgEnum("membership_status", ["invited", "pending", "active", "removed"]);
 export const accountStatusEnum = pgEnum("account_status", ["active", "blocked"]);
 export const visibilityEnum = pgEnum("visibility", ["public", "members", "private"]);
+export const organizationStatusEnum = pgEnum("organization_status", ["pending", "active", "rejected"]);
+export const forumAccessEnum = pgEnum("forum_access", ["organization", "selected"]);
+export const reportTargetEnum = pgEnum("report_target", ["post", "topic", "organization"]);
+export const REPORT_REASONS = [
+  "minor_risk",
+  "threat",
+  "personal_data",
+  "harassment",
+  "inappropriate",
+  "misinformation",
+  "copyright",
+  "spam",
+  "other",
+] as const;
+export const reportReasonEnum = pgEnum("report_reason", REPORT_REASONS);
+export const reportStatusEnum = pgEnum("report_status", ["open", "resolved", "dismissed"]);
+export const reportPriorityEnum = pgEnum("report_priority", ["urgent", "high", "normal"]);
+export const moderationKindEnum = pgEnum("moderation_kind", [
+  "hide",
+  "unhide",
+  "auto_hide",
+  "warning",
+  "suspension",
+  "block_proposal",
+  "block",
+  "unblock",
+  "remove_member",
+]);
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -54,6 +83,8 @@ export const profiles = pgTable("profiles", {
   status: accountStatusEnum("status").notNull().default("active"),
   blockedReason: text("blocked_reason"),
   blockedAt: timestamp("blocked_at", { withTimezone: true }),
+  postingSuspendedUntil: timestamp("posting_suspended_until", { withTimezone: true }),
+  profilePublic: boolean("profile_public").notNull().default(false),
   ...timestamps,
 });
 
@@ -89,6 +120,12 @@ export const organizations = pgTable("organizations", {
   createdBy: uuid("created_by"),
   ...timestamps,
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  status: organizationStatusEnum("status").notNull().default("active"),
+  inepCode: char("inep_code", { length: 8 }),
+  area: text("area"),
+  reviewNote: text("review_note"),
+  reviewedBy: uuid("reviewed_by"),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
 });
 
 export const memberships = pgTable("memberships", {
@@ -124,4 +161,101 @@ export const auditLog = pgTable("audit_log", {
   organizationId: uuid("organization_id"),
   details: jsonb("details").$type<Record<string, unknown>>().notNull().default({}),
   sensitivity: text("sensitivity").$type<"partial" | "restricted">().notNull().default("partial"),
+});
+
+export const forumCategories = pgTable("forum_categories", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: citext("slug").notNull(),
+  name: text("name").notNull(),
+  position: integer("position").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const forums = pgTable("forums", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  organizationId: uuid("organization_id"),
+  categoryId: uuid("category_id"),
+  name: text("name").notNull(),
+  description: text("description"),
+  access: forumAccessEnum("access").notNull().default("organization"),
+  createdBy: uuid("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+});
+
+export const forumAccessList = pgTable(
+  "forum_access_list",
+  {
+    forumId: uuid("forum_id").notNull(),
+    userId: uuid("user_id").notNull(),
+    addedBy: uuid("added_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.forumId, t.userId] })],
+);
+
+export const topics = pgTable("topics", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  forumId: uuid("forum_id").notNull(),
+  authorId: uuid("author_id"),
+  title: text("title").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastPostAt: timestamp("last_post_at", { withTimezone: true }).notNull().defaultNow(),
+  lockedAt: timestamp("locked_at", { withTimezone: true }),
+  hiddenAt: timestamp("hidden_at", { withTimezone: true }),
+  hiddenReason: text("hidden_reason"),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+});
+
+export const posts = pgTable("posts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  topicId: uuid("topic_id").notNull(),
+  authorId: uuid("author_id"),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  editedAt: timestamp("edited_at", { withTimezone: true }),
+  hiddenAt: timestamp("hidden_at", { withTimezone: true }),
+  hiddenReason: text("hidden_reason"),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+});
+
+export const reports = pgTable("reports", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  targetType: reportTargetEnum("target_type").notNull(),
+  targetId: uuid("target_id").notNull(),
+  organizationId: uuid("organization_id"),
+  reporterId: uuid("reporter_id"),
+  reason: reportReasonEnum("reason").notNull(),
+  details: text("details"),
+  priority: reportPriorityEnum("priority").notNull(),
+  dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+  status: reportStatusEnum("status").notNull().default("open"),
+  resolvedBy: uuid("resolved_by"),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  resolution: text("resolution"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const moderationActions = pgTable("moderation_actions", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  kind: moderationKindEnum("kind").notNull(),
+  actorId: uuid("actor_id"),
+  targetUserId: uuid("target_user_id"),
+  targetType: reportTargetEnum("target_type"),
+  targetId: uuid("target_id"),
+  reportId: uuid("report_id"),
+  reason: text("reason").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const notifications = pgTable("notifications", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  kind: text("kind").notNull(),
+  title: text("title").notNull(),
+  body: text("body"),
+  link: text("link"),
+  readAt: timestamp("read_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
