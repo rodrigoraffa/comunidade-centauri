@@ -51,6 +51,8 @@ export interface Actor {
   entitlements: ActorEntitlements;
   /** Designado pela administração como avaliador do Selo (Fase 6). */
   isSealEvaluator: boolean;
+  /** Suspensão de publicar (política de moderação, nível 3). */
+  postingSuspendedUntil?: Date | null;
 }
 
 export interface OrganizationRef {
@@ -70,7 +72,14 @@ export type Resource =
       kind: "affiliation";
       holder: { kind: "user"; userId: string } | { kind: "organization"; organization: OrganizationRef };
     }
-  | { kind: "forum"; organization: OrganizationRef | null }
+  | {
+      kind: "forum";
+      /** null = fórum público da plataforma. */
+      organization: OrganizationRef | null;
+      /** Só para fóruns privados: modo de acesso e se o ator está na lista. */
+      access?: "organization" | "selected";
+      onAccessList?: boolean;
+    }
   | { kind: "ticket"; ownerUserId: string }
   | { kind: "seal_application"; school: OrganizationRef };
 

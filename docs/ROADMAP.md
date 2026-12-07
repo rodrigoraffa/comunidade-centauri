@@ -3,8 +3,8 @@
 | Fase | Escopo | Situação |
 | --- | --- | --- |
 | 1. Descoberta | Requisitos, arquitetura, modelo de dados, permissões, custos, riscos | Concluída (arquitetura aprovada em 07/12/2026) |
-| 2. Fundação | Estrutura do projeto, autenticação, banco, permissões, layout, painel inicial, CI, testes básicos | Implementada, em revisão (PR da Fase 2) |
-| 3. Comunidade | Perfis, organizações, clubes, grupos, participantes, fóruns, moderação, notificações | Não iniciada |
+| 2. Fundação | Estrutura do projeto, autenticação, banco, permissões, layout, painel inicial, CI, testes básicos | Concluída |
+| 3. Comunidade | Perfis, organizações, clubes, grupos, participantes, fóruns, moderação, notificações | Implementada, em revisão (PR da Fase 3) |
 | 4. Conteúdo | Biblioteca, Makers, páginas públicas, blog, CentauriCast, calendário | Não iniciada |
 | 5. Filiações | Planos, contratação, pagamentos (sandbox), validade, renovação, painel financeiro, chamados | Não iniciada |
 | 6. Formação | Assistente de clubes, PDF, Selo, cursos, certificados | Não iniciada |
@@ -18,14 +18,15 @@
 - **G3** (antes do beta): domínio, termos de uso e política de privacidade revisados juridicamente.
 - **G4** (antes do lançamento): resultados do beta aprovados e problemas críticos corrigidos.
 
-## Fase 2 — situação
+## Fase 3 — situação
 
-Feito: projeto Next.js 16 + TypeScript estrito; migração inicial (perfis, consentimentos, papéis globais, organizações, participações, convites, auditoria) com RLS; camada de permissões com teste para cada linha da matriz; cadastro, confirmação de e-mail, login, recuperação de senha e 2FA; layout responsivo; painel inicial (indicadores, usuários com bloqueio e papéis, organizações, auditoria); CI.
+Feito: organizações (grupos, escolas com aprovação, clubes), participantes e convites por link, fóruns públicos e internos, denúncias e moderação conforme a política aprovada, notificações internas, perfis reservados, telas do painel para escolas e fóruns.
 
 Depende do Rodrigo:
-1. Revisar e aprovar o PR da Fase 2 (e as decisões D-009 e D-012).
-2. Criar o projeto Supabase Free (região São Paulo) para homologação, quando quiser testar fora da máquina local (ver `DEPLOYMENT.md`).
+Nada: D-015 aprovada, Rodrigo modera no beta e autorizou mesclar o PR da Fase 3 com o CI verde.
 
-## Próximos passos (Fase 3)
+Fica para depois: envio de e-mails (provedor pendente), recurso pela Central de Suporte (Fase 5), fóruns internos para organizações filiadas (dependem das filiações, Fase 5), relatório semestral de transparência.
 
-Perfis completos, cadastro e páginas de escolas, clubes e grupos, convites e aprovação de participantes, fóruns, denúncias e moderação, notificações. Exige antes: política de moderação (pendência 2) e decisão sobre fóruns privados de grupos independentes.
+## Próximos passos (Fase 4)
+
+Biblioteca, Makers, páginas públicas de conteúdo, blog e CentauriCast, calendário astronômico. Exige antes: limites de armazenamento e regra de publicação de materiais por usuários.

@@ -14,7 +14,11 @@ import { ANONYMOUS, type Actor } from "@/modules/permissions";
  */
 export async function loadActor(db: Db, userId: string | null): Promise<Actor> {
   if (!userId) return ANONYMOUS;
-  const [profile] = await db.select({ status: profiles.status }).from(profiles).where(eq(profiles.id, userId)).limit(1);
+  const [profile] = await db
+    .select({ status: profiles.status, postingSuspendedUntil: profiles.postingSuspendedUntil })
+    .from(profiles)
+    .where(eq(profiles.id, userId))
+    .limit(1);
   if (!profile) return ANONYMOUS;
 
   const [roles, mships] = await Promise.all([
@@ -40,6 +44,7 @@ export async function loadActor(db: Db, userId: string | null): Promise<Actor> {
     entitlements: { exclusiveMaterials: false },
     // Designação de avaliadores do Selo chega na Fase 6.
     isSealEvaluator: false,
+    postingSuspendedUntil: profile.postingSuspendedUntil,
   };
 }
 
@@ -58,6 +63,8 @@ export const profileUpdateSchema = z.object({
     .optional()
     .or(z.literal("").transform(() => undefined)),
   bio: z.string().trim().max(500, "Use no máximo 500 caracteres.").optional(),
+  /** Mostrar biografia e participações para outros usuários cadastrados (oculto por padrão). */
+  profilePublic: z.boolean().optional(),
 });
 export type ProfileUpdateInput = z.input<typeof profileUpdateSchema>;
 
@@ -75,6 +82,7 @@ async function updateOwnProfileInTx(db: Db, actor: Actor, input: ProfileUpdateIn
       displayName: data.displayName,
       municipalityIbge: data.municipalityIbge ?? null,
       bio: data.bio ? data.bio : null,
+      ...(data.profilePublic === undefined ? {} : { profilePublic: data.profilePublic }),
     })
     .where(eq(profiles.id, actor.userId));
   await recordAudit(db, {
@@ -117,3 +125,35 @@ export const newPasswordSchema = z
     confirm: z.string(),
   })
   .refine((v) => v.password === v.confirm, { message: "As senhas não conferem.", path: ["confirm"] });
+
+/**
+ * Perfil visto por outro usuário cadastrado. Perfis são ocultos por padrão:
+ * sem a opção "perfil visível", aparece só o nome. Visitantes não veem perfis.
+ */
+export async function getPublicProfile(db: Db, viewer: Actor, userId: string) {
+  if (!viewer.userId) return null;
+  if (!z.string().uuid().safeParse(userId).success) return null;
+  const [row] = await db
+    .select({
+      id: profiles.id,
+      displayName: profiles.displayName,
+      bio: profiles.bio,
+      profilePublic: profiles.profilePublic,
+      status: profiles.status,
+      createdAt: profiles.createdAt,
+    })
+    .from(profiles)
+    .where(eq(profiles.id, userId))
+    .limit(1);
+  if (!row) return null;
+  const isSelf = viewer.userId === userId;
+  const full = row.profilePublic || isSelf;
+  return {
+    id: row.id,
+    displayName: row.displayName,
+    isSelf,
+    full,
+    bio: full ? row.bio : null,
+    createdAt: full ? row.createdAt : null,
+  };
+}

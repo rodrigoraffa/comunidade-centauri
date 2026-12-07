@@ -172,7 +172,17 @@ export function Field({
   );
 }
 
-export function Checkbox({ name, children, required }: { name: string; children: ReactNode; required?: boolean }) {
+export function Checkbox({
+  name,
+  children,
+  required,
+  defaultChecked,
+}: {
+  name: string;
+  children: ReactNode;
+  required?: boolean;
+  defaultChecked?: boolean;
+}) {
   const id = useId();
   const state = useContext(FormStateContext);
   const errors = state.fieldErrors?.[name];
@@ -181,7 +191,7 @@ export function Checkbox({ name, children, required }: { name: string; children:
       <div className="flex items-start gap-2">
         <input
           key={`${name}-${state.attempt ?? 0}`}
-          defaultChecked={state.values?.[name] === "on"}
+          defaultChecked={state.values ? state.values[name] === "on" : defaultChecked}
           id={id}
           name={name}
           type="checkbox"
@@ -200,5 +210,72 @@ export function Checkbox({ name, children, required }: { name: string; children:
         </p>
       ) : null}
     </div>
+  );
+}
+
+export function Select({
+  name,
+  label,
+  options,
+  defaultValue,
+  hint,
+  required,
+}: {
+  name: string;
+  label: string;
+  options: readonly { value: string; label: string }[];
+  defaultValue?: string;
+  hint?: string;
+  required?: boolean;
+}) {
+  const id = useId();
+  const state = useContext(FormStateContext);
+  const errors = state.fieldErrors?.[name];
+  const describedBy =
+    [hint ? `${id}-hint` : null, errors ? `${id}-error` : null].filter(Boolean).join(" ") || undefined;
+  return (
+    <div className="space-y-1">
+      <label htmlFor={id} className="block text-sm font-medium">
+        {label}
+        {required ? <span aria-hidden="true"> *</span> : null}
+      </label>
+      <select
+        key={`${name}-${state.attempt ?? 0}`}
+        id={id}
+        name={name}
+        required={required}
+        defaultValue={state.values?.[name] ?? defaultValue}
+        aria-invalid={errors ? true : undefined}
+        aria-describedby={describedBy}
+        className="input"
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      {hint ? (
+        <p id={`${id}-hint`} className="text-sm text-slate-600">
+          {hint}
+        </p>
+      ) : null}
+      {errors ? (
+        <p id={`${id}-error`} className="text-sm text-red-700">
+          {errors.join(" ")}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Campos ocultos (ids etc.) dentro de um ActionForm. */
+export function Hidden({ values }: { values: Record<string, string> }) {
+  return (
+    <>
+      {Object.entries(values).map(([k, v]) => (
+        <input key={k} type="hidden" name={k} value={v} />
+      ))}
+    </>
   );
 }

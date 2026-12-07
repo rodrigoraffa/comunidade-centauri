@@ -5,6 +5,8 @@ import { getDb } from "@/lib/db";
 import { errorToFormState, type FormState } from "@/lib/form-state";
 import { requireAdmin } from "@/modules/accounts/session";
 import { setPlatformRole, setUserBlocked } from "@/modules/admin";
+import { createPublicForum } from "@/modules/forums";
+import { reviewSchool } from "@/modules/organizations";
 
 export async function setUserBlockedAction(_prev: FormState, formData: FormData): Promise<FormState> {
   try {
@@ -33,6 +35,38 @@ export async function setPlatformRoleAction(_prev: FormState, formData: FormData
     });
     revalidatePath("/admin/usuarios");
     return { status: "success", message: grant ? "Papel concedido." : "Papel removido." };
+  } catch (e) {
+    return errorToFormState(e);
+  }
+}
+
+export async function reviewSchoolAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  try {
+    const actor = await requireAdmin("organization.review");
+    const approve = formData.get("approve") === "true";
+    await reviewSchool(getDb(), actor, {
+      organizationId: String(formData.get("organizationId") ?? ""),
+      approve,
+      note: String(formData.get("note") ?? "") || undefined,
+    });
+    revalidatePath("/admin/organizacoes");
+    return { status: "success", message: approve ? "Escola aprovada." : "Cadastro recusado." };
+  } catch (e) {
+    return errorToFormState(e);
+  }
+}
+
+export async function createPublicForumAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  try {
+    const actor = await requireAdmin("forum.public.create");
+    await createPublicForum(getDb(), actor, {
+      name: String(formData.get("name") ?? ""),
+      description: String(formData.get("description") ?? "") || undefined,
+      categoryId: String(formData.get("categoryId") ?? ""),
+    });
+    revalidatePath("/admin/foruns");
+    revalidatePath("/forum");
+    return { status: "success", message: "Fórum criado." };
   } catch (e) {
     return errorToFormState(e);
   }

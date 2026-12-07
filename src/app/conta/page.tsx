@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ActionForm, Field } from "@/components/form";
+import { ActionForm, Checkbox, Field } from "@/components/form";
 import { getDb } from "@/lib/db";
 import { getOwnProfile } from "@/modules/accounts";
 import { requireUser } from "@/modules/accounts/session";
@@ -41,9 +41,26 @@ export default async function AccountPage() {
             hint="Opcional. Usado para o calendário astronômico local. Em breve você poderá buscar pelo nome da cidade."
           />
           <Field name="bio" label="Sobre você" type="textarea" maxLength={500} defaultValue={profile.bio ?? ""} />
+          <Checkbox name="profilePublic" defaultChecked={profile.profilePublic}>
+            Mostrar minha apresentação para outras pessoas cadastradas. Sem esta opção, os outros veem só o seu nome.
+          </Checkbox>
         </ActionForm>
       </section>
       <aside className="space-y-4">
+        <div className="card space-y-2">
+          <h2 className="font-semibold">Comunidade</h2>
+          <Link href="/organizacoes/minhas" className="link text-sm">
+            Minhas organizações
+          </Link>
+          <br />
+          <Link href={`/u/${actor.userId}`} className="link text-sm">
+            Ver meu perfil como os outros veem
+          </Link>
+          <br />
+          <Link href="/notificacoes" className="link text-sm">
+            Notificações
+          </Link>
+        </div>
         <div className="card space-y-2">
           <h2 className="font-semibold">Segurança</h2>
           <Link href="/conta/seguranca" className="link text-sm">

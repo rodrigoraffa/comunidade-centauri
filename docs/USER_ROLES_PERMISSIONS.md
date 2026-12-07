@@ -41,3 +41,19 @@ Regras adicionais: avaliador do Selo não avalia escola da qual participa; no m�
 - "Gerenciar planos e preços" para administrador Centauri devolve `requiresApproval`: a mudança precisará de aprovação registrada (Fase 5).
 - "Ler auditoria parcial": administrador Centauri não vê registros marcados como restritos (mudanças de papéis globais).
 - "Criar fórum privado": administrador de grupo só em grupo independente, administrador institucional só em escola; os dois exigem filiação ativa da organização (D-013).
+
+## Ações da Fase 3 (fora da matriz original)
+
+| Ação | Quem pode |
+| --- | --- |
+| `school.request` — pedir cadastro de escola | Cadastrado |
+| `organization.review` — aprovar ou recusar escola | Adm. Centauri, superadm. |
+| `organization.members.view` — ver lista de participantes | Participantes ativos da organização (ou de organização acima), adm. Centauri |
+| `forum.public.create` — criar fórum público | Adm. Centauri, superadm. |
+| `forum.private.read` / `forum.private.post` — ler e publicar em fórum interno | Moderação da plataforma; gestores da organização; participantes ativos (todos, ou só os escolhidos quando o fórum é restrito). Publicar exige não estar suspenso |
+| `report.create` — denunciar | Cadastrado (só o que consegue ver; não o próprio conteúdo) |
+| `moderation.queue` — fila de denúncias | Moderador, adm. Centauri, superadm. (tudo); adm. de grupo e adm. institucional (fóruns internos da própria organização) |
+| `user.warn` — advertência formal | Moderador, adm. Centauri, superadm. |
+| `user.suspend` — suspensão de publicar por 7 dias | Adm. Centauri, superadm. |
+
+Suspensão de publicar também nega "Publicar em fóruns públicos". Quem é autor ou denunciante não decide o caso. Todas têm teste em `policy.test.ts` e nos testes de integração (`tests/integration/comunidade.test.ts`).

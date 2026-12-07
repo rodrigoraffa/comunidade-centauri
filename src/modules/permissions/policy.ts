@@ -34,6 +34,17 @@ export const ACTIONS = [
   // Fora da matriz (painel administrativo):
   "admin.panel.access",
   "users.list",
+  // Fase 3:
+  "school.request",
+  "organization.review",
+  "organization.members.view",
+  "forum.public.create",
+  "forum.private.read",
+  "forum.private.post",
+  "report.create",
+  "moderation.queue",
+  "user.warn",
+  "user.suspend",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -51,6 +62,12 @@ function hasPlatformRole(actor: Actor, ...roles: PlatformRole[]): boolean {
 const isCentauriAdmin = (a: Actor) => hasPlatformRole(a, "centauri_admin", "super_admin");
 const isSuperAdmin = (a: Actor) => hasPlatformRole(a, "super_admin");
 const isRegistered = (a: Actor) => a.userId !== null;
+const isModerationTeam = (a: Actor) => hasPlatformRole(a, "moderator", "centauri_admin", "super_admin");
+
+/** Suspensão de publicar em vigor (política de moderação, nível 3). */
+export function isPostingSuspended(actor: Actor, now: Date = new Date()): boolean {
+  return Boolean(actor.postingSuspendedUntil && actor.postingSuspendedUntil.getTime() > now.getTime());
+}
 
 /**
  * Papéis ativos do ator que valem para a organização: os da própria organização
@@ -82,6 +99,26 @@ const MANAGERS: OrganizationRole[] = ["group_admin", "club_coordinator", "instit
 
 type Rule = (actor: Actor, resource: Resource) => Decision;
 
+/**
+ * Acesso a fórum privado: equipe de moderação e administração; administradores
+ * da organização (e de organizações acima); participantes ativos quando o acesso
+ * é da organização inteira; ou quem está na lista quando o acesso é selecionado.
+ */
+function privateForumAccess(a: Actor, r: Resource): Decision {
+  if (r.kind !== "forum" || !r.organization) return deny("recurso inválido");
+  if (hasPlatformRole(a, "moderator", "centauri_admin", "super_admin")) return allow("moderação da plataforma");
+  const roles = rolesInOrganization(a, r.organization);
+  if (["institutional_admin", "group_admin", "club_coordinator"].some((x) => roles.has(x as OrganizationRole))) {
+    return allow("gestor da organização");
+  }
+  if (r.access === "selected") {
+    return r.onAccessList && roles.size > 0
+      ? allow("participante autorizado")
+      : deny("fórum restrito a participantes autorizados");
+  }
+  return roles.size > 0 ? allow("participante da organização") : deny("só participantes da organização");
+}
+
 function requireOrg(resource: Resource): OrganizationRef | null {
   if (resource.kind === "organization") return resource.organization;
   if (resource.kind === "forum") return resource.organization;
@@ -92,7 +129,11 @@ const RULES: Record<Action, Rule> = {
   "public.view": () => allow("conteúdo público"),
   "forum.public.read": () => allow("fórum público"),
 
-  "forum.public.post": (a) => (isRegistered(a) ? allow("usuário cadastrado") : deny("exige cadastro")),
+  "forum.public.post": (a) => {
+    if (!isRegistered(a)) return deny("exige cadastro");
+    if (isPostingSuspended(a)) return deny("publicação suspensa");
+    return allow("usuário cadastrado");
+  },
   "group.create": (a) => (isRegistered(a) ? allow("usuário cadastrado") : deny("exige cadastro")),
   "membership.request": (a) => (isRegistered(a) ? allow("usuário cadastrado") : deny("exige cadastro")),
 
@@ -239,6 +280,46 @@ const RULES: Record<Action, Rule> = {
     if (r.kind === "ticket" && a.userId !== null && r.ownerUserId === a.userId) return allow("próprio chamado");
     return deny("só os próprios chamados");
   },
+
+  "school.request": (a) => (isRegistered(a) ? allow("usuário cadastrado") : deny("exige cadastro")),
+
+  "organization.review": (a) =>
+    isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri"),
+
+  "organization.members.view": (a, r) => {
+    if (isCentauriAdmin(a)) return allow("administração Centauri");
+    const org = requireOrg(r);
+    if (org && rolesInOrganization(a, org).size > 0) return allow("participante da organização");
+    return deny("só participantes da organização");
+  },
+
+  "forum.public.create": (a) =>
+    isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri"),
+
+  "forum.private.read": (a, r) => privateForumAccess(a, r),
+
+  "forum.private.post": (a, r) => {
+    const d = privateForumAccess(a, r);
+    if (!d.allowed) return d;
+    if (isPostingSuspended(a)) return deny("publicação suspensa");
+    return d;
+  },
+
+  "report.create": (a) => (isRegistered(a) ? allow("usuário cadastrado") : deny("exige cadastro")),
+
+  // Fila de moderação: equipe da plataforma vê tudo; administradores de grupo e
+  // institucional veem a fila da própria organização.
+  "moderation.queue": (a, r) => {
+    if (isModerationTeam(a)) return allow("moderação da plataforma", { scope: "full" });
+    const org = requireOrg(r);
+    if (org && hasOrgRole(a, org, "group_admin", "institutional_admin")) {
+      return allow("administrador da organização", { scope: "partial" });
+    }
+    return deny("só moderação ou administradores da organização");
+  },
+
+  "user.warn": (a) => (isModerationTeam(a) ? allow("moderação") : deny("só moderação")),
+  "user.suspend": (a) => (isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri")),
 
   "admin.panel.access": (a) =>
     isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri"),

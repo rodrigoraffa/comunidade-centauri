@@ -15,6 +15,7 @@ export async function updateProfileAction(_prev: FormState, formData: FormData):
       displayName: String(formData.get("displayName") ?? ""),
       municipalityIbge: String(formData.get("municipalityIbge") ?? ""),
       bio: String(formData.get("bio") ?? ""),
+      profilePublic: formData.get("profilePublic") === "on",
     });
     revalidatePath("/conta");
     return { status: "success", message: "Perfil atualizado." };
