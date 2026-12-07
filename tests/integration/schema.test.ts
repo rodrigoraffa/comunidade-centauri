@@ -26,6 +26,12 @@ const tables = [
   schema.reports,
   schema.moderationActions,
   schema.notifications,
+  schema.materialCategories,
+  schema.materials,
+  schema.materialFiles,
+  schema.contentItems,
+  schema.contentImportRuns,
+  schema.calendarEvents,
 ] as PgTable[];
 
 describe("esquema Drizzle x banco", () => {
