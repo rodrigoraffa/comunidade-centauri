@@ -40,3 +40,20 @@ Detalhamento campo a campo é feito por migração, módulo a módulo.
 | `audit_log` | Somente inserção (gatilhos bloqueiam update/delete/truncate); exclusão de conta zera só o autor |
 
 Não há data de nascimento: enquanto as regras para menores não forem aprovadas, o cadastro exige declaração de maioridade (D-009). `roles`/`role_permissions` do rascunho foram substituídos por enums + política em código, mais simples de testar.
+
+## Implementado na Fase 3 (`supabase/migrations/20261207000200_comunidade.sql`)
+
+| Tabela ou mudança | Notas |
+| --- | --- |
+| `organizations` | + `status` (pending/active/rejected), `inep_code` (único entre não recusadas), `area`, dados da análise |
+| `memberships` | Uma linha por pessoa e organização (o papel muda na mesma linha) |
+| `profiles` | + `posting_suspended_until` (suspensão), `profile_public` (perfil reservado por padrão) |
+| `forum_categories` | 11 categorias iniciais |
+| `forums` | Sem organização = público; com organização = interno, acesso da organização ou só de escolhidos |
+| `forum_access_list` | Quem acessa fóruns internos restritos |
+| `topics`, `posts` | Ocultação pela moderação (`hidden_at`, motivo) e exclusão lógica pelo autor |
+| `reports` | Alvo (mensagem, tópico, organização), motivo, prioridade, prazo, situação; uma denúncia por pessoa e alvo |
+| `moderation_actions` | Somente inserção; base da gradação de sanções |
+| `notifications` | Notificações internas; link só para caminhos internos |
+
+Todas as tabelas novas têm RLS ligada e nenhum acesso pela API pública; organizações pendentes ou recusadas não aparecem pela API.

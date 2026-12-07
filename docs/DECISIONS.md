@@ -81,13 +81,40 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Decisão:** o administrador de um grupo independente com filiação ativa pode criar fórum privado do grupo, como o administrador institucional faz na escola.
 - **Impactos:** matriz e camada de permissões atualizadas; fóruns em si chegam na Fase 3.
 
+## Fase 3 — comunidade
+
+### D-014 — Política de moderação
+- **Data:** 07/12/2026 · **Situação:** aprovada pelo Rodrigo
+- **Documento:** https://claude.ai/artifact/Bfq6matUhMV1LPQYksRVbT (resumo público em `/moderacao/politica`).
+- **Regras aplicadas no código:** motivos urgentes (risco a menor, ameaça, dado pessoal) ocultam o conteúdo na hora e têm prazo de 24 h; ofensa, conteúdo impróprio, desinformação e direitos autorais, 48 h; spam e demais, 5 dias úteis. Três denúncias de pessoas diferentes ocultam até a análise. Gradação: orientação, advertência (vale 12 meses), suspensão de publicar por 7 dias (só administração Centauri), proposta de bloqueio (moderação propõe, administração decide). Ninguém decide caso do qual é parte (autor ou denunciante). Autor é avisado da ocultação com o motivo e o prazo de recurso (15 dias).
+- **Pendente:** lista de moderadores do beta; revisão jurídica sobre menores; recurso pela Central de Suporte chega na Fase 5.
+
+### D-015 — Verificação de escolas (proposta)
+- **Data:** 07/12/2026 · **Situação:** implementada como proposta, aguardando aprovação do Rodrigo no PR da Fase 3
+- **Problema:** qualquer pessoa poderia criar uma página em nome de uma escola.
+- **Solução proposta:** pedido de cadastro de escola fica "em análise" até a administração Centauri aprovar. O pedido aceita código INEP (8 dígitos, único entre escolas não recusadas). A administração confere no Catálogo de Escolas do INEP e, se possível, confirma com a escola. Recusa exige motivo. Quem pediu vira administrador institucional e é avisado do resultado. Escola pendente não aparece para o público e não cria clubes.
+- **Alternativas:** e-mail institucional da escola (muitas escolas públicas não têm domínio próprio); declaração assinada (burocrático para o beta).
+- **Também nesta proposta:** papéis por tipo (escola: administrador institucional, professor, participante; clube: coordenador, professor, participante; grupos: administrador do grupo, professor, participante); o último gestor não pode sair nem deixar a gestão sem indicar outro.
+
+### D-016 — Convites por link, sem envio de e-mail
+- **Data:** 07/12/2026 · **Situação:** implementada (decisão técnica, revisável)
+- **Contexto:** o provedor de e-mail ainda está pendente.
+- **Solução:** o gestor cria o convite e recebe um link para enviar pelo canal que preferir. O link vale 14 dias, uma única vez, e só para a conta com o e-mail convidado. O banco guarda apenas o hash do token.
+
+### D-017 — Fóruns: texto simples, limites antispam e perfis reservados
+- **Data:** 07/12/2026 · **Situação:** implementada (decisão técnica, revisável)
+- **Solução:** mensagens em texto simples (sem HTML nem Markdown, evitando injeção de código); até 5 tópicos e 30 mensagens por hora por pessoa; até 20 denúncias por hora. Autor edita e apaga a própria mensagem (apagar a primeira remove o tópico). Fóruns públicos criados pela administração, em 11 categorias iniciais do Documento Mestre. Fórum interno pode ser da organização inteira ou só de pessoas escolhidas.
+- **Perfis:** só pessoas cadastradas veem perfis; por padrão aparece só o nome. A pessoa pode optar por mostrar a apresentação e as participações em fóruns públicos. A página pública da organização mostra só os responsáveis adultos e o número de participantes.
+- **Notificações:** só dentro da plataforma nesta fase (resposta em tópico, pedidos de entrada, decisões, moderação).
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |
 | --- | --- | --- | --- |
 | 2 | Provedor de e-mail | Homologação com usuários reais (o e-mail embutido do Supabase tem limite baixo por hora) | Resend, plano gratuito |
 | 2 | Regras para menores | Entrada de estudantes | Beta só com maiores de 18; análise jurídica |
-| 2 | Política de moderação | Fase 3 | Rascunho do Claude em revisão pelo Rodrigo |
+| 2 | Quem modera no beta | Beta | Indicar 2 ou 3 moderadores voluntários |
+| 2 | Verificação de escolas (D-015) | Beta com escolas | INEP + confirmação manual |
 | 3 | Publicação de materiais por usuários | Fase 4 | Revisão editorial obrigatória |
 | 3 | Limites de armazenamento | Fase 4 | 50 MB por arquivo; vídeos via YouTube |
 | 3 | Fontes de dados astronômicos | Fase 4 | Astronomy Engine (MIT), cálculo local |
