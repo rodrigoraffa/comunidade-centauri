@@ -57,3 +57,16 @@ Não há data de nascimento: enquanto as regras para menores não forem aprovada
 | `notifications` | Notificações internas; link só para caminhos internos |
 
 Todas as tabelas novas têm RLS ligada e nenhum acesso pela API pública; organizações pendentes ou recusadas não aparecem pela API.
+
+## Implementado na Fase 4 (`supabase/migrations/20261207000300_conteudo.sql`)
+
+| Tabela | Notas |
+| --- | --- |
+| `material_categories` | 11 áreas iniciais |
+| `materials` | Biblioteca e Makers (`kind`); acesso (público, cadastrados, filiados); situação (rascunho, em revisão, publicado, devolvido, arquivado); autoria e licença obrigatórias; vídeo só do YouTube |
+| `material_files` | Caminho no balde privado, tipo da lista permitida, até 50 MB, SHA-256 |
+| `content_items` | Itens do blog e do podcast; único por fonte e `guid`; ocultar, destacar, ajuste da administração preservado |
+| `content_import_runs` | Histórico das importações |
+| `calendar_events` | Eventos próprios da administração (o restante é calculado) |
+
+Todas com RLS ligada e sem acesso pela API pública; o balde `materials` é privado.

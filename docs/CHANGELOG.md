@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-07 — Fase 4 (conteúdo)
+- Migração `20261207000300_conteudo.sql`: categorias, materiais, arquivos, itens do blog e do podcast, registro de importações, eventos do calendário; balde privado `materials` (50 MB por arquivo); RLS em todas as tabelas novas.
+- Biblioteca Centauri e Centauri Makers: catálogo com busca e filtros, página do material (vídeo do YouTube, lista de materiais, ficha com autoria e licença), envio pela comunidade com revisão da equipe (D-018), arquivos com conferência de conteúdo e download por link temporário (D-019), níveis de acesso.
+- Blog e CentauriCast importados dos feeds, com tocador de áudio e curadoria no painel (D-020).
+- Calendário astronômico por cidade, céu de hoje e eventos próprios da administração (D-021).
+- Página inicial com próximos eventos do céu, materiais e episódios; novos links no menu e no rodapé.
+- Correção: quem enviou um material em revisão volta para a página do material em vez de ver "página não encontrada".
+- Testes: matriz de permissões da Fase 4, conferência de arquivos, leitura de feeds, cálculos astronômicos, integração dos serviços e fluxos no navegador (envio, arquivo falso recusado, download, calendário, celular).
+
 ## 2026-12-07 — Fase 3 (comunidade)
 - Migração `20261207000200_comunidade.sql`: situação e INEP de organizações, uma participação por pessoa e organização, fóruns, tópicos, mensagens, denúncias, medidas de moderação (somente inserção), notificações internas; RLS em todas as tabelas novas.
 - Organizações: criar grupo independente, equipe ou grupo de estudo; pedir cadastro de escola (aprovação pela administração, D-015); criar clube da escola; página pública com responsáveis; gestão de participantes (pedidos, papéis, remoção, saída); convites por link (D-016).

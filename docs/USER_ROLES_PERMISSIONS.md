@@ -57,3 +57,14 @@ Regras adicionais: avaliador do Selo não avalia escola da qual participa; no m�
 | `user.suspend` — suspensão de publicar por 7 dias | Adm. Centauri, superadm. |
 
 Suspensão de publicar também nega "Publicar em fóruns públicos". Quem é autor ou denunciante não decide o caso. Todas têm teste em `policy.test.ts` e nos testes de integração (`tests/integration/comunidade.test.ts`).
+
+## Ações da Fase 4
+
+| Ação | Quem pode |
+| --- | --- |
+| `material.download` — baixar arquivo de material | Público: qualquer pessoa. Cadastrados: quem está logado. Filiados: segue "Baixar material exclusivo" |
+| `material.submit` / `material.approve` | Conforme a matriz; quem enviou edita só em rascunho ou devolvido e não revisa o próprio envio. Revisar exige a conta administrativa com 2FA |
+| `content.manage` — importar e organizar blog e podcast | Adm. Centauri, superadm. |
+| `calendar.manage` — eventos próprios do calendário | Adm. Centauri, superadm. |
+
+Testes em `policy.test.ts` ("matriz de permissões — Fase 4"), `tests/integration/biblioteca.test.ts` e `tests/e2e/conteudo.spec.ts`.
