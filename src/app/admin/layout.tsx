@@ -6,6 +6,7 @@ const LINKS = [
   { href: "/admin", label: "Visão geral" },
   { href: "/admin/usuarios", label: "Usuários" },
   { href: "/admin/organizacoes", label: "Organizações" },
+  { href: "/admin/foruns", label: "Fóruns" },
 ];
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {

@@ -190,6 +190,7 @@ export async function listOrganizationsForAdmin(db: Db, actor: Actor, opts: { li
       slug: organizations.slug,
       parentId: organizations.parentId,
       visibility: organizations.visibility,
+      status: organizations.status,
       createdAt: organizations.createdAt,
     })
     .from(organizations)

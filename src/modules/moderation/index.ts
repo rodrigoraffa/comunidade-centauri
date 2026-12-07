@@ -145,7 +145,10 @@ async function orgModeratorIds(db: Db, organizationId: string) {
   const rows = await db.execute<{ user_id: string }>(sql`
     select user_id from public.memberships
     where status = 'active' and role in ('group_admin', 'institutional_admin')
-      and organization_id in (${sql.join([organizationId, ...ancestors].map((id) => sql`${id}::uuid`), sql`, `)})
+      and organization_id in (${sql.join(
+        [organizationId, ...ancestors].map((id) => sql`${id}::uuid`),
+        sql`, `,
+      )})
   `);
   return rows.map((r) => r.user_id);
 }
@@ -172,6 +175,7 @@ export interface QueueItem {
   targetId: string;
   priority: "urgent" | "high" | "normal";
   dueAt: Date;
+  overdue: boolean;
   reasons: ReportReason[];
   reportCount: number;
   organizationId: string | null;
@@ -193,12 +197,7 @@ export async function listQueue(db: Db, actor: Actor): Promise<QueueItem[]> {
   const local = locallyModeratedOrgIds(actor);
   if (!full && local.size === 0) authorize(actor, "moderation.queue");
 
-  const open = await db
-    .select()
-    .from(reports)
-    .where(eq(reports.status, "open"))
-    .orderBy(asc(reports.dueAt))
-    .limit(500);
+  const open = await db.select().from(reports).where(eq(reports.status, "open")).orderBy(asc(reports.dueAt)).limit(500);
 
   let visible = open;
   if (!full) {
@@ -246,11 +245,13 @@ export async function listQueue(db: Db, actor: Actor): Promise<QueueItem[]> {
     const [author] = authorId
       ? await db.select({ name: profiles.displayName }).from(profiles).where(eq(profiles.id, authorId))
       : [];
+    const dueAt = group.reduce((d, r) => (r.dueAt < d ? r.dueAt : d), first.dueAt);
     items.push({
       targetType: first.targetType,
       targetId: first.targetId,
       priority,
-      dueAt: group.reduce((d, r) => (r.dueAt < d ? r.dueAt : d), first.dueAt),
+      dueAt,
+      overdue: dueAt.getTime() < Date.now(),
       reasons: [...new Set(group.map((r) => r.reason))],
       reportCount: group.length,
       organizationId: first.organizationId,
@@ -338,7 +339,12 @@ export async function resolveReports(db: Db, actor: Actor, input: z.input<typeof
         resolvedAt: now,
         resolution: data.note,
       })
-      .where(inArray(reports.id, open.map((r) => r.id)));
+      .where(
+        inArray(
+          reports.id,
+          open.map((r) => r.id),
+        ),
+      );
 
     if (data.targetType !== "organization") {
       const target = { type: data.targetType, id: data.targetId };
@@ -507,7 +513,12 @@ export async function proposeBlock(db: Db, actor: Actor, input: z.input<typeof s
     await notify(
       tx,
       await platformTeamIds(tx, ["centauri_admin", "super_admin"]),
-      { kind: "moderation.block_proposal", title: "Nova proposta de bloqueio de conta", body: data.reason, link: "/admin/usuarios" },
+      {
+        kind: "moderation.block_proposal",
+        title: "Nova proposta de bloqueio de conta",
+        body: data.reason,
+        link: "/admin/usuarios",
+      },
       actor.userId,
     );
   });
@@ -530,4 +541,3 @@ export async function recentModerationActions(db: Db, actor: Actor, limit = 30) 
     .orderBy(desc(moderationActions.id))
     .limit(limit);
 }
-

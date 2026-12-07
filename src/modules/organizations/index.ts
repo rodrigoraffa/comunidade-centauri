@@ -126,7 +126,11 @@ async function uniqueSlug(db: Db, name: string): Promise<string> {
   const base = slugify(name);
   for (let i = 0; i < 20; i++) {
     const candidate = i === 0 ? base : `${base}-${i + 1}`;
-    const [row] = await db.select({ id: organizations.id }).from(organizations).where(eq(organizations.slug, candidate)).limit(1);
+    const [row] = await db
+      .select({ id: organizations.id })
+      .from(organizations)
+      .where(eq(organizations.slug, candidate))
+      .limit(1);
     if (!row) return candidate;
   }
   return `${base}-${randomBytes(3).toString("hex")}`;
@@ -282,7 +286,12 @@ export async function reviewSchool(db: Db, actor: Actor, input: z.input<typeof r
         reviewedAt: new Date(),
       })
       .where(and(eq(organizations.id, data.organizationId), eq(organizations.status, "pending")))
-      .returning({ id: organizations.id, name: organizations.name, slug: organizations.slug, createdBy: organizations.createdBy });
+      .returning({
+        id: organizations.id,
+        name: organizations.name,
+        slug: organizations.slug,
+        createdBy: organizations.createdBy,
+      });
     if (!org) throw new DomainError("not_found", "Pedido não encontrado ou já analisado.");
     await recordAudit(tx, {
       actorId: actor.userId,
@@ -442,7 +451,13 @@ export async function listMyOrganizations(db: Db, actor: Actor) {
     })
     .from(memberships)
     .innerJoin(organizations, eq(organizations.id, memberships.organizationId))
-    .where(and(eq(memberships.userId, actor.userId), sql`${memberships.status} <> 'removed'`, isNull(organizations.deletedAt)))
+    .where(
+      and(
+        eq(memberships.userId, actor.userId),
+        sql`${memberships.status} <> 'removed'`,
+        isNull(organizations.deletedAt),
+      ),
+    )
     .orderBy(asc(organizations.name));
 }
 
@@ -487,7 +502,9 @@ export async function getOrganizationPage(db: Db, actor: Actor, slug: string) {
     db
       .select({ name: organizations.name, slug: organizations.slug, type: organizations.type })
       .from(organizations)
-      .where(and(eq(organizations.parentId, org.id), eq(organizations.status, "active"), isNull(organizations.deletedAt)))
+      .where(
+        and(eq(organizations.parentId, org.id), eq(organizations.status, "active"), isNull(organizations.deletedAt)),
+      )
       .orderBy(asc(organizations.name)),
     actor.userId
       ? db
@@ -555,15 +572,17 @@ export async function requestMembership(db: Db, actor: Actor, organizationId: st
       .from(memberships)
       .where(and(eq(memberships.organizationId, ref.id), eq(memberships.userId, actor.userId!)));
     if (existing && existing.status !== "removed") {
-      throw new DomainError("exists", existing.status === "pending" ? "Seu pedido já está em análise." : "Você já participa.");
+      throw new DomainError(
+        "exists",
+        existing.status === "pending" ? "Seu pedido já está em análise." : "Você já participa.",
+      );
     }
     if (existing) {
-      await tx
-        .update(memberships)
-        .set({ status: "pending", role: "member" })
-        .where(eq(memberships.id, existing.id));
+      await tx.update(memberships).set({ status: "pending", role: "member" }).where(eq(memberships.id, existing.id));
     } else {
-      await tx.insert(memberships).values({ organizationId: ref.id, userId: actor.userId!, role: "member", status: "pending" });
+      await tx
+        .insert(memberships)
+        .values({ organizationId: ref.id, userId: actor.userId!, role: "member", status: "pending" });
     }
     await notify(
       tx,
@@ -630,7 +649,11 @@ export async function removeMember(db: Db, actor: Actor, input: z.input<typeof r
       organizationId: ref.id,
       details: data.reason ? { reason: data.reason } : {},
     });
-    await notify(tx, [m.userId], { kind: "membership.removed", title: `Você foi removido de ${org.name}`, body: data.reason });
+    await notify(tx, [m.userId], {
+      kind: "membership.removed",
+      title: `Você foi removido de ${org.name}`,
+      body: data.reason,
+    });
   });
 }
 
@@ -649,7 +672,8 @@ export async function setMemberRole(db: Db, actor: Actor, input: z.input<typeof 
   if (m.status !== "active") throw new DomainError("not_active", "Só participantes ativos recebem papel.");
   if (m.userId === actor.userId && MANAGER_ROLES.includes(m.role) && !MANAGER_ROLES.includes(data.role)) {
     const others = (await managerIds(db, { ...ref, ancestorIds: [] })).filter((id) => id !== actor.userId);
-    if (others.length === 0) throw new DomainError("last_manager", "Indique outro responsável antes de deixar a gestão.");
+    if (others.length === 0)
+      throw new DomainError("last_manager", "Indique outro responsável antes de deixar a gestão.");
   }
   await db.transaction(async (tx) => {
     await tx.update(memberships).set({ role: data.role }).where(eq(memberships.id, m.id));
@@ -792,7 +816,7 @@ export async function revokeInvitation(db: Db, actor: Actor, invitationId: strin
 export async function listInvitations(db: Db, actor: Actor, organizationId: string) {
   const ref = await requireOrganizationRef(db, organizationId);
   authorize(actor, "membership.manage", { kind: "organization", organization: ref });
-  return db
+  const rows = await db
     .select({
       id: invitations.id,
       email: invitations.email,
@@ -806,6 +830,17 @@ export async function listInvitations(db: Db, actor: Actor, organizationId: stri
     .where(eq(invitations.organizationId, ref.id))
     .orderBy(desc(invitations.createdAt))
     .limit(100);
+  const now = Date.now();
+  return rows.map((i) => ({
+    ...i,
+    state: i.acceptedAt
+      ? ("accepted" as const)
+      : i.revokedAt
+        ? ("revoked" as const)
+        : i.expiresAt.getTime() < now
+          ? ("expired" as const)
+          : ("open" as const),
+  }));
 }
 
 /** Dados do convite para a página de aceite (sem revelar o e-mail completo a terceiros). */

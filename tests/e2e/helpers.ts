@@ -48,3 +48,32 @@ export async function sql<T extends Record<string, unknown>[]>(query: string, pa
     await client.end();
   }
 }
+
+/** Chave secreta do Supabase local (só para testes; nunca de produção). */
+function localSecretKey(): string {
+  if (process.env.SUPABASE_SECRET_KEY) return process.env.SUPABASE_SECRET_KEY;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { execSync } = require("node:child_process") as typeof import("node:child_process");
+  const out = execSync("npx supabase status -o env", { encoding: "utf8" });
+  const match = out.match(/^SECRET_KEY="?([^"\n]+)"?/m);
+  if (!match?.[1]) throw new Error("SECRET_KEY do Supabase local não encontrada.");
+  return match[1];
+}
+
+/** Cria usuário já confirmado pela API administrativa do Supabase local. */
+export async function createConfirmedUser(email: string, password: string, displayName: string): Promise<string> {
+  const apiUrl = process.env.SUPABASE_API_URL ?? "http://127.0.0.1:54321";
+  const key = localSecretKey();
+  const res = await fetch(`${apiUrl}/auth/v1/admin/users`, {
+    method: "POST",
+    headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { display_name: displayName, age_18_plus_declaration: true, terms_version: "teste" },
+    }),
+  });
+  if (!res.ok) throw new Error(`Falha ao criar usuário: ${res.status} ${await res.text()}`);
+  return ((await res.json()) as { id: string }).id;
+}

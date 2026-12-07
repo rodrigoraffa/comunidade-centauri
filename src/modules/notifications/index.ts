@@ -12,7 +12,12 @@ export interface NotificationInput {
 }
 
 /** Cria notificações internas para os usuários indicados (sem repetir, sem o próprio autor). */
-export async function notify(db: Db, userIds: Iterable<string | null | undefined>, input: NotificationInput, exceptUserId?: string | null) {
+export async function notify(
+  db: Db,
+  userIds: Iterable<string | null | undefined>,
+  input: NotificationInput,
+  exceptUserId?: string | null,
+) {
   const unique = [...new Set([...userIds].filter((id): id is string => Boolean(id) && id !== exceptUserId))];
   if (unique.length === 0) return;
   await db.insert(notifications).values(

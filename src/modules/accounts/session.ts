@@ -15,6 +15,15 @@ export const getSessionUserId = cache(async (): Promise<string | null> => {
   return data.claims.sub;
 });
 
+/** E-mail da sessão atual (do JWT verificado), ou null. */
+export const getSessionEmail = cache(async (): Promise<string | null> => {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.getClaims();
+  const email = data?.claims?.email;
+  if (error || typeof email !== "string") return null;
+  return email;
+});
+
 /** Ator da requisição atual (visitante se não houver sessão). */
 export const getCurrentActor = cache(async (): Promise<Actor> => {
   const userId = await getSessionUserId();

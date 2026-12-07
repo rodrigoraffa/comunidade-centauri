@@ -86,17 +86,17 @@ describe("organizações", () => {
     expect(row?.status).toBe("pending");
     // Pendente: não aparece para visitantes.
     expect(await getOrganizationPage(db, ANONYMOUS, school.slug)).toBeNull();
-    await expect(
-      requestSchool(db, await actorOf(await user()), { name: "Outra", inepCode: inep }),
-    ).rejects.toThrow(/INEP/);
+    await expect(requestSchool(db, await actorOf(await user()), { name: "Outra", inepCode: inep })).rejects.toThrow(
+      /INEP/,
+    );
     // Clube só depois da aprovação.
     await expect(createClub(db, await actorOf(requester), { schoolId: school.id, name: "Clube Cedo" })).rejects.toThrow(
       /aprovada/,
     );
     // Só administração Centauri aprova.
-    await expect(reviewSchool(db, await actorOf(requester), { organizationId: school.id, approve: true })).rejects.toBeInstanceOf(
-      ForbiddenError,
-    );
+    await expect(
+      reviewSchool(db, await actorOf(requester), { organizationId: school.id, approve: true }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
     const admin = await actorOf(await user("centauri_admin"));
     await expect(reviewSchool(db, admin, { organizationId: school.id, approve: false })).rejects.toThrow(/motivo/);
     await reviewSchool(db, admin, { organizationId: school.id, approve: true });
@@ -164,7 +164,11 @@ describe("organizações", () => {
     const org = await createIndependentGroup(db, await actorOf(adminId), { name: "Grupo Convites" });
     const admin = await actorOf(adminId);
     const invited = await user();
-    const { path } = await createInvitation(db, admin, { organizationId: org.id, email: emailOf(invited), role: "teacher" });
+    const { path } = await createInvitation(db, admin, {
+      organizationId: org.id,
+      email: emailOf(invited),
+      role: "teacher",
+    });
     const token = path.split("/").pop()!;
     const other = await user();
     await expect(acceptInvitation(db, await actorOf(other), token, emailOf(other))).rejects.toThrow(/outro e-mail/);
@@ -182,9 +186,9 @@ describe("fóruns", () => {
     const forum = await publicForum();
     const authorId = await user();
     const author = await actorOf(authorId);
-    await expect(createTopic(db, ANONYMOUS, { forumId: forum.id, title: "Olá a todos", body: "x" })).rejects.toBeInstanceOf(
-      ForbiddenError,
-    );
+    await expect(
+      createTopic(db, ANONYMOUS, { forumId: forum.id, title: "Olá a todos", body: "x" }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
     const topic = await createTopic(db, author, { forumId: forum.id, title: "Como observar Saturno?", body: "Dicas?" });
     const replier = await user();
     const reply = await replyToTopic(db, await actorOf(replier), { topicId: topic.id, body: "Use um telescópio." });
@@ -222,7 +226,11 @@ describe("fóruns", () => {
     const outsider = await actorOf(await user());
     await expect(listTopics(db, outsider, forum.id)).rejects.toBeInstanceOf(ForbiddenError);
     await expect(listTopics(db, ANONYMOUS, forum.id)).rejects.toBeInstanceOf(ForbiddenError);
-    const topic = await createTopic(db, await actorOf(ownerId), { forumId: forum.id, title: "Reunião", body: "Sexta." });
+    const topic = await createTopic(db, await actorOf(ownerId), {
+      forumId: forum.id,
+      title: "Reunião",
+      body: "Sexta.",
+    });
     expect(await getTopic(db, outsider, topic.id)).toBeNull();
     const selected = await createPrivateForum(db, await actorOf(adminId), {
       organizationId: org.id,
@@ -244,7 +252,11 @@ describe("moderação", () => {
   async function setup() {
     const forum = await publicForum();
     const authorId = await user();
-    const topic = await createTopic(db, await actorOf(authorId), { forumId: forum.id, title: "Tópico denunciado", body: "Corpo" });
+    const topic = await createTopic(db, await actorOf(authorId), {
+      forumId: forum.id,
+      title: "Tópico denunciado",
+      body: "Corpo",
+    });
     const [first] = await db.select().from(posts).where(eq(posts.topicId, topic.id));
     return { forum, authorId, topic, postId: first!.id };
   }
@@ -284,9 +296,19 @@ describe("moderação", () => {
     const conflictedId = await user("moderator");
     await createReport(db, await actorOf(conflictedId), { targetType: "post", targetId: postId, reason: "spam" });
     await expect(
-      resolveReports(db, await actorOf(conflictedId), { targetType: "post", targetId: postId, decision: "hide", note: "spam" }),
+      resolveReports(db, await actorOf(conflictedId), {
+        targetType: "post",
+        targetId: postId,
+        decision: "hide",
+        note: "spam",
+      }),
     ).rejects.toThrow(/parte/);
-    await resolveReports(db, mod, { targetType: "post", targetId: postId, decision: "hide", note: "Propaganda comercial." });
+    await resolveReports(db, mod, {
+      targetType: "post",
+      targetId: postId,
+      decision: "hide",
+      note: "Propaganda comercial.",
+    });
     const statuses = await db.select({ s: reports.status }).from(reports).where(eq(reports.targetId, postId));
     expect(statuses.every((s) => s.s === "resolved")).toBe(true);
     const authorNotes = await db.select().from(notifications).where(eq(notifications.userId, authorId));
@@ -334,7 +356,11 @@ describe("moderação", () => {
       membershipId: (await membershipOf(org.id, memberId))!.id,
       approve: true,
     });
-    const topic = await createTopic(db, await actorOf(memberId), { forumId: forum.id, title: "Assunto", body: "Texto" });
+    const topic = await createTopic(db, await actorOf(memberId), {
+      forumId: forum.id,
+      title: "Assunto",
+      body: "Texto",
+    });
     const [post] = await db.select().from(topics).where(eq(topics.id, topic.id));
     const reporterId = await user();
     // Quem não vê o fórum não denuncia.

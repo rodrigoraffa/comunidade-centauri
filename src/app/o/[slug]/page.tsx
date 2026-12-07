@@ -1,0 +1,215 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ActionForm, Field, Hidden, Select } from "@/components/form";
+import { InlineAction } from "@/components/inline-action";
+import { getDb } from "@/lib/db";
+import { getCurrentActor } from "@/modules/accounts/session";
+import { listOrganizationForums } from "@/modules/forums";
+import { getOrganizationPage, ORGANIZATION_TYPE_LABELS, ROLE_LABELS } from "@/modules/organizations";
+import { ReportForm } from "@/app/forum/report-form";
+import { createClubAction, leaveOrganizationAction, requestMembershipAction } from "../actions";
+
+export async function generateMetadata({ params }: PageProps<"/o/[slug]">): Promise<Metadata> {
+  const { slug } = await params;
+  const page = await getOrganizationPage(getDb(), await getCurrentActor(), slug);
+  return { title: page?.org.name ?? "Organização" };
+}
+
+export default async function OrganizationPage({ params }: PageProps<"/o/[slug]">) {
+  const { slug } = await params;
+  const actor = await getCurrentActor();
+  const db = getDb();
+  const page = await getOrganizationPage(db, actor, slug);
+  if (!page) notFound();
+  const { org, can } = page;
+  const forums = can.seeMembers ? await listOrganizationForums(db, actor, org.id) : [];
+  const mine = page.myMembership;
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+      <div className="space-y-6">
+        <header className="space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">
+            {ORGANIZATION_TYPE_LABELS[org.type]}
+            {page.parent ? (
+              <>
+                {" "}
+                de{" "}
+                <Link href={`/o/${page.parent.slug}`} className="link">
+                  {page.parent.name}
+                </Link>
+              </>
+            ) : null}
+          </p>
+          <h1 className="text-3xl font-bold">{org.name}</h1>
+          {org.area ? <p className="text-slate-700">{org.area}</p> : null}
+          {org.status === "pending" ? (
+            <p
+              role="status"
+              className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950"
+            >
+              Cadastro em análise pela equipe Centauri. A escola ainda não aparece para o público.
+            </p>
+          ) : null}
+          {org.status === "rejected" ? (
+            <p role="status" className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900">
+              Cadastro recusado{org.reviewNote ? `: ${org.reviewNote}` : "."}
+            </p>
+          ) : null}
+        </header>
+
+        {org.description ? (
+          <section className="card">
+            <h2 className="sr-only">Apresentação</h2>
+            <p className="whitespace-pre-line">{org.description}</p>
+          </section>
+        ) : null}
+
+        {page.children.length > 0 ? (
+          <section className="card space-y-2" aria-labelledby="vinculados">
+            <h2 id="vinculados" className="font-semibold">
+              Clubes e grupos vinculados
+            </h2>
+            <ul className="list-inside list-disc">
+              {page.children.map((c) => (
+                <li key={c.slug}>
+                  <Link href={`/o/${c.slug}`} className="link">
+                    {c.name}
+                  </Link>{" "}
+                  <span className="text-sm text-slate-600">({ORGANIZATION_TYPE_LABELS[c.type]})</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {can.seeMembers ? (
+          <section className="card space-y-2" aria-labelledby="foruns">
+            <h2 id="foruns" className="font-semibold">
+              Fóruns internos
+            </h2>
+            {forums.length === 0 ? (
+              <p className="text-sm text-slate-700">
+                Nenhum fórum interno ainda.{" "}
+                {can.manage && !can.createPrivateForum
+                  ? "Fóruns privados ficam disponíveis com a filiação da organização (em breve)."
+                  : null}
+              </p>
+            ) : (
+              <ul className="list-inside list-disc">
+                {forums.map((f) => (
+                  <li key={f.id}>
+                    <Link href={`/forum/${f.id}`} className="link">
+                      {f.name}
+                    </Link>
+                    {f.access === "selected" ? (
+                      <span className="text-sm text-slate-600"> (acesso restrito)</span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : null}
+
+        {can.createClub ? (
+          <section className="card space-y-3" aria-labelledby="novo-clube">
+            <h2 id="novo-clube" className="font-semibold">
+              Criar clube, equipe ou grupo de estudo da escola
+            </h2>
+            <ActionForm action={createClubAction} submitLabel="Criar">
+              <Hidden values={{ schoolId: org.id }} />
+              <Select
+                name="type"
+                label="Tipo"
+                options={[
+                  { value: "club", label: "Clube" },
+                  { value: "team", label: "Equipe" },
+                  { value: "study_group", label: "Grupo de estudo" },
+                ]}
+              />
+              <Field name="name" label="Nome" required maxLength={160} />
+              <Field name="area" label="Área principal" maxLength={120} />
+            </ActionForm>
+          </section>
+        ) : null}
+      </div>
+
+      <aside className="space-y-4">
+        <section className="card space-y-3" aria-labelledby="participar">
+          <h2 id="participar" className="font-semibold">
+            Participação
+          </h2>
+          <p className="text-sm">
+            {page.memberCount} {page.memberCount === 1 ? "participante" : "participantes"}
+          </p>
+          {mine && mine.status === "active" ? (
+            <>
+              <p className="text-sm">
+                Você participa como <strong>{ROLE_LABELS[mine.role]}</strong>.
+              </p>
+              <InlineAction
+                action={leaveOrganizationAction}
+                fields={{ organizationId: org.id }}
+                label="Sair da organização"
+                variant="danger"
+              />
+            </>
+          ) : mine && mine.status === "pending" ? (
+            <p className="text-sm">Seu pedido de entrada está em análise.</p>
+          ) : can.join ? (
+            <InlineAction
+              action={requestMembershipAction}
+              fields={{ organizationId: org.id }}
+              label="Pedir para participar"
+              variant="primary"
+            />
+          ) : !actor.userId && org.status === "active" ? (
+            <Link href={`/entrar?next=/o/${org.slug}`} className="link text-sm">
+              Entre para pedir participação
+            </Link>
+          ) : null}
+          {can.manage ? (
+            <Link href={`/o/${org.slug}/gerenciar`} className="btn-secondary w-full">
+              Gerenciar
+            </Link>
+          ) : null}
+          {can.seeMembers ? (
+            <Link href={`/o/${org.slug}/gerenciar`} className="link block text-sm">
+              Ver participantes
+            </Link>
+          ) : null}
+        </section>
+
+        <section className="card space-y-2" aria-labelledby="responsaveis">
+          <h2 id="responsaveis" className="font-semibold">
+            Responsáveis
+          </h2>
+          {page.responsible.length === 0 ? (
+            <p className="text-sm text-slate-700">Nenhum responsável indicado.</p>
+          ) : (
+            <ul className="space-y-1 text-sm">
+              {page.responsible.map((r) => (
+                <li key={`${r.userId}-${r.role}`}>
+                  {actor.userId ? (
+                    <Link href={`/u/${r.userId}`} className="link">
+                      {r.name}
+                    </Link>
+                  ) : (
+                    r.name
+                  )}{" "}
+                  <span className="text-slate-600">· {ROLE_LABELS[r.role]}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {actor.userId && org.status === "active" ? (
+          <ReportForm targetType="organization" targetId={org.id} label="Denunciar esta página" />
+        ) : null}
+      </aside>
+    </div>
+  );
+}

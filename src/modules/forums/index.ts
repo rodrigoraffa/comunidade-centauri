@@ -1,7 +1,16 @@
 import { and, asc, count, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/lib/db";
-import { forumAccessList, forumCategories, forums, memberships, organizations, posts, profiles, topics } from "@/lib/db/schema";
+import {
+  forumAccessList,
+  forumCategories,
+  forums,
+  memberships,
+  organizations,
+  posts,
+  profiles,
+  topics,
+} from "@/lib/db/schema";
 import { DomainError } from "@/lib/errors";
 import { parseInput } from "@/lib/validation";
 import { recordAudit } from "@/modules/audit";
@@ -135,7 +144,12 @@ export async function createPublicForum(db: Db, actor: Actor, input: z.input<typ
   return db.transaction(async (tx) => {
     const [forum] = await tx
       .insert(forums)
-      .values({ name: data.name, description: data.description || null, categoryId: data.categoryId, createdBy: actor.userId })
+      .values({
+        name: data.name,
+        description: data.description || null,
+        categoryId: data.categoryId,
+        createdBy: actor.userId,
+      })
       .returning({ id: forums.id });
     await recordAudit(tx, { actorId: actor.userId, action: "forum.create", targetType: "forum", targetId: forum!.id });
     return forum!;
@@ -283,7 +297,11 @@ const bodyField = z.string().trim().min(1, "Escreva a mensagem.").max(10000, "Us
 
 const topicSchema = z.object({
   forumId: z.string().uuid(),
-  title: z.string().trim().min(3, "O título precisa de pelo menos 3 caracteres.").max(160, "Use no máximo 160 caracteres."),
+  title: z
+    .string()
+    .trim()
+    .min(3, "O título precisa de pelo menos 3 caracteres.")
+    .max(160, "Use no máximo 160 caracteres."),
   body: bodyField,
 });
 
@@ -304,7 +322,11 @@ export async function createTopic(db: Db, actor: Actor, input: z.input<typeof to
 /** Tópico com mensagens; conteúdo oculto/apagado é substituído conforme quem lê. */
 export async function getTopic(db: Db, actor: Actor, topicId: string) {
   if (!z.string().uuid().safeParse(topicId).success) return null;
-  const [topic] = await db.select().from(topics).where(and(eq(topics.id, topicId), isNull(topics.deletedAt))).limit(1);
+  const [topic] = await db
+    .select()
+    .from(topics)
+    .where(and(eq(topics.id, topicId), isNull(topics.deletedAt)))
+    .limit(1);
   if (!topic) return null;
   const ctx = await loadForumContext(db, actor, topic.forumId);
   if (!ctx?.canRead) return null;
@@ -530,4 +552,3 @@ export async function forumNames(db: Db, ids: string[]) {
   const rows = await db.select({ id: forums.id, name: forums.name }).from(forums).where(inArray(forums.id, ids));
   return new Map(rows.map((r) => [r.id, r.name]));
 }
-

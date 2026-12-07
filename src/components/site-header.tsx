@@ -1,16 +1,25 @@
 import Image from "next/image";
 import Link from "next/link";
 import { signOutAction } from "@/app/(auth)/actions";
+import { getDb } from "@/lib/db";
 import { getCurrentActor } from "@/modules/accounts/session";
+import { canSeeModerationQueue } from "@/modules/moderation";
+import { unreadCount } from "@/modules/notifications";
 import { can } from "@/modules/permissions";
 
-const NAV = [{ href: "/", label: "Início" }];
+const NAV = [
+  { href: "/", label: "Início" },
+  { href: "/forum", label: "Fóruns" },
+  { href: "/organizacoes", label: "Organizações" },
+];
 
 /** Cabeçalho com navegação; no celular o menu abre num <details> (funciona sem JavaScript). */
 export async function SiteHeader() {
   const actor = await getCurrentActor().catch(() => null);
   const loggedIn = Boolean(actor?.userId);
   const isAdmin = actor ? can(actor, "admin.panel.access") : false;
+  const isModerator = actor?.userId ? canSeeModerationQueue(actor) : false;
+  const unread = actor?.userId ? await unreadCount(getDb(), actor).catch(() => 0) : 0;
 
   const links = (
     <>
@@ -19,6 +28,11 @@ export async function SiteHeader() {
           {item.label}
         </Link>
       ))}
+      {isModerator ? (
+        <Link href="/moderacao" className="rounded px-2 py-1 hover:bg-brand-800">
+          Moderação
+        </Link>
+      ) : null}
       {isAdmin ? (
         <Link href="/admin" className="rounded px-2 py-1 hover:bg-brand-800">
           Painel
@@ -26,6 +40,15 @@ export async function SiteHeader() {
       ) : null}
       {loggedIn ? (
         <>
+          <Link href="/notificacoes" className="rounded px-2 py-1 hover:bg-brand-800">
+            Notificações
+            {unread > 0 ? (
+              <span className="ml-1 rounded-full bg-star-400 px-1.5 text-xs font-bold text-brand-900">
+                {unread > 99 ? "99+" : unread}
+                <span className="sr-only"> não lidas</span>
+              </span>
+            ) : null}
+          </Link>
           <Link href="/conta" className="rounded px-2 py-1 hover:bg-brand-800">
             Minha conta
           </Link>

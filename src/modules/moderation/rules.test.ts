@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  addBusinessDays,
-  addMonths,
-  dueDateFor,
-  priorityFor,
-  shouldAutoHide,
-  suggestedSanction,
-} from "./rules";
+import { addBusinessDays, addMonths, dueDateFor, priorityFor, shouldAutoHide, suggestedSanction } from "./rules";
 
 describe("política de moderação — regras puras", () => {
   it("classifica prioridade pelo motivo", () => {
