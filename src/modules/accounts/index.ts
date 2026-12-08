@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Db } from "@/lib/db";
 import { memberships, platformRoles, profiles } from "@/lib/db/schema";
 import { parseInput } from "@/lib/validation";
+import { userEntitlements } from "@/modules/affiliations";
 import { recordAudit } from "@/modules/audit";
 import { loadAncestors } from "@/modules/organizations";
 import { ANONYMOUS, type Actor } from "@/modules/permissions";
@@ -29,6 +30,11 @@ export async function loadActor(db: Db, userId: string | null): Promise<Actor> {
       .where(and(eq(memberships.userId, userId), ne(memberships.status, "removed"))),
   ]);
   const ancestors = await loadAncestors(db, [...new Set(mships.map((m) => m.organizationId))]);
+  // Direitos de filiação: individual ou de organização (ou de uma acima dela) em que participa ativamente.
+  const activeChains = mships
+    .filter((m) => m.status === "active")
+    .map((m) => [m.organizationId, ...(ancestors.get(m.organizationId) ?? [])]);
+  const entitlements = await userEntitlements(db, userId, activeChains);
 
   return {
     userId,
@@ -40,8 +46,7 @@ export async function loadActor(db: Db, userId: string | null): Promise<Actor> {
       role: m.role,
       status: m.status,
     })),
-    // Filiações chegam na Fase 5.
-    entitlements: { exclusiveMaterials: false },
+    entitlements,
     // Designação de avaliadores do Selo chega na Fase 6.
     isSealEvaluator: false,
     postingSuspendedUntil: profile.postingSuspendedUntil,

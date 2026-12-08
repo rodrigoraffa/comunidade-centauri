@@ -17,6 +17,11 @@ const serverSchema = z.object({
   /** Feeds importados (endereços são configuração). Sem valor, a fonte fica desligada. */
   BLOG_FEED_URL: z.string().url().startsWith("https://").optional(),
   PODCAST_FEED_URL: z.string().url().startsWith("https://").optional(),
+  /**
+   * Provedor de pagamento. Só "simulated" existe por enquanto (D-022): nenhum
+   * dinheiro real circula. Sem valor, a contratação de filiações fica desligada.
+   */
+  PAYMENTS_PROVIDER: z.enum(["simulated"]).optional(),
   /** Exige 2FA (TOTP) para entrar no painel administrativo. Desligar só em desenvolvimento. */
   ADMIN_REQUIRE_MFA: z
     .enum(["true", "false"])
