@@ -7,6 +7,7 @@
 - Selo Centauri: versões de critérios com aprovação do superadministrador, pedido da escola com evidências e anexos, avaliação cega com conflito de interesse, desempate, resultado, recurso, vencimento e verificação pública (D-027). Nenhum critério cadastrado: aguardam aprovação.
 - Painel financeiro mostra a receita de cursos; menu, rodapé, conta e página da escola com os novos módulos.
 - Correção: contagem de inscrições e certificados na lista de cursos do painel (coluna ambígua na consulta).
+- Correção do deploy na Vercel: o `next build` tentava pré-renderizar páginas e exigia banco e variáveis no build. Agora todas as páginas são dinâmicas (dependem da sessão) e o build funciona sem segredos.
 - Testes: matriz de permissões da Fase 6, regras do assistente, pontuação do Selo, regras de cursos, integração dos três módulos e fluxos no navegador.
 
 ## 2026-12-08 — Fase 5 (filiações e operação)

@@ -3,6 +3,13 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
+/**
+ * Todas as páginas dependem da sessão (o cabeçalho mostra quem está logado) e do
+ * banco: renderizar sempre na requisição. Assim o `next build` (Vercel) não precisa
+ * de banco nem de segredos.
+ */
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: { default: "Comunidade Centauri", template: "%s · Comunidade Centauri" },
   description:
