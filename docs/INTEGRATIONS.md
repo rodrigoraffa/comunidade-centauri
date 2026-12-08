@@ -9,5 +9,5 @@ Nenhuma integração é considerada disponível antes de verificação técnica.
 | Calendário | Implementado (D-021) | Astronomy Engine (MIT) calcula Lua, estações, eclipses, oposições, elongações, conjunções e perigeu; chuvas de meteoros em lista própria (datas da IMO). Satélites (CelesTrak) e todos os municípios do IBGE ficam para depois. |
 | Armazenamento | Implementado (D-019) | Supabase Storage, balde privado `materials`, adaptador `src/adapters/storage`. |
 | E-mail | Pendente | Recomendado Resend Free (3.000/mês, 100/dia). |
-| Pagamentos | Pendente | Recomendado Asaas (alternativa Efí). Só sandbox até o CNPJ. |
+| Pagamentos | Simulador (D-022) | Adaptador `src/adapters/payments`; só o simulador existe. Provedor real pendente (recomendado Asaas, alternativa Efí); só sandbox até o CNPJ. Ao ligar um provedor: implementar a interface, criar a rota de webhook com validação de assinatura e testar em sandbox. |
 | WhatsApp | Adiado | WhatsApp Business Platform oficial, após lançamento. |

@@ -68,3 +68,18 @@ Suspensão de publicar também nega "Publicar em fóruns públicos". Quem é aut
 | `calendar.manage` — eventos próprios do calendário | Adm. Centauri, superadm. |
 
 Testes em `policy.test.ts` ("matriz de permissões — Fase 4"), `tests/integration/biblioteca.test.ts` e `tests/e2e/conteudo.spec.ts`.
+
+## Ações da Fase 5
+
+| Ação | Quem pode |
+| --- | --- |
+| `affiliation.view` / `affiliation.purchase` | Conforme a matriz ("Ver filiação e pagamentos", "Contratar ou renovar filiação"). Escola precisa estar aprovada |
+| `plans.manage` — cadastrar e editar planos em rascunho | Adm. Centauri (exige aprovação), superadm. |
+| `plans.approve` — pôr à venda, devolver, encerrar | Superadm. |
+| `finance.view` — painel financeiro e relatório | Adm. Centauri, superadm. |
+| `finance.refund` — reembolsar | Superadm. |
+| `ticket.create` — abrir chamado | Cadastrado (inclusive conta bloqueada, para recurso) |
+| `ticket.view` | Quem abriu; adm. Centauri e superadm. (todos) |
+| `ticket.manage` — responder como equipe, notas internas, situação, responsável | Adm. Centauri, superadm. |
+
+"F" da matriz agora é real: depende de filiação ativa cujo plano dê o direito. Testes em `policy.test.ts` ("matriz de permissões — Fase 5"), `tests/integration/filiacoes.test.ts`, `tests/integration/suporte.test.ts` e `tests/e2e/filiacoes.spec.ts`.

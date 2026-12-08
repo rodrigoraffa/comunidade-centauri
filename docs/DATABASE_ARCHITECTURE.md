@@ -70,3 +70,15 @@ Todas as tabelas novas têm RLS ligada e nenhum acesso pela API pública; organi
 | `calendar_events` | Eventos próprios da administração (o restante é calculado) |
 
 Todas com RLS ligada e sem acesso pela API pública; o balde `materials` é privado.
+
+## Implementado na Fase 5 (`supabase/migrations/20261208000100_filiacoes.sql`)
+
+| Tabela | Notas |
+| --- | --- |
+| `plans` | Modalidade, preço em centavos, duração, benefícios, direitos (materiais exclusivos, fóruns privados), situação; aprovado não muda preço nem direitos (gatilho) |
+| `affiliations` | Um período por linha; titular é pessoa (individual) ou organização (escola ou grupo); início e fim definidos na confirmação; renovação automática; avisos já enviados |
+| `payments` | Cobrança no provedor (referência, PIX, link), vencimento, situação, número do comprovante |
+| `payment_events` | Eventos do provedor (idempotência) |
+| `tickets`, `ticket_messages`, `ticket_attachments` | Central de Suporte; número sequencial; notas internas; anexos no balde privado `tickets` |
+
+Todas com RLS ligada e sem acesso pela API pública.

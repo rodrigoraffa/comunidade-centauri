@@ -5,8 +5,8 @@
 | 1. Descoberta | Requisitos, arquitetura, modelo de dados, permissões, custos, riscos | Concluída (arquitetura aprovada em 07/12/2026) |
 | 2. Fundação | Estrutura do projeto, autenticação, banco, permissões, layout, painel inicial, CI, testes básicos | Concluída |
 | 3. Comunidade | Perfis, organizações, clubes, grupos, participantes, fóruns, moderação, notificações | Concluída |
-| 4. Conteúdo | Biblioteca, Makers, páginas públicas, blog, CentauriCast, calendário | Implementada, em revisão (PR da Fase 4) |
-| 5. Filiações | Planos, contratação, pagamentos (sandbox), validade, renovação, painel financeiro, chamados | Não iniciada |
+| 4. Conteúdo | Biblioteca, Makers, páginas públicas, blog, CentauriCast, calendário | Concluída |
+| 5. Filiações | Planos, contratação, pagamentos (sandbox), validade, renovação, painel financeiro, chamados | Implementada, em revisão (PR da Fase 5) |
 | 6. Formação | Assistente de clubes, PDF, Selo, cursos, certificados | Não iniciada |
 | 7. Beta | 5 a 10 escolas convidadas, feedback estruturado | Não iniciada |
 | 8. Lançamento | Revisão de segurança, termos, liberação gradual | Não iniciada |
@@ -35,6 +35,14 @@ Depende do Rodrigo: na homologação, configurar `SUPABASE_SECRET_KEY`, `CRON_SE
 
 Fica para depois: satélites e previsão do tempo no calendário, todos os municípios do IBGE, download de material exclusivo (depende das filiações, Fase 5), histórico antigo do blog.
 
-## Próximos passos (Fase 5)
+## Fase 5 — situação
 
-Filiações, pagamentos em sandbox, chamados. Exige antes: provedor de pagamento, preços e benefícios (G2).
+Feito: planos com aprovação do superadministrador, contratação e renovação com pagamento simulado, validade e avisos, direitos ligados à filiação, painel financeiro com relatório, Central de Suporte (D-022 a D-024).
+
+Depende do Rodrigo: preços e benefícios (cadastrar e aprovar os planos no painel), escolha do provedor de pagamento, CNPJ para cobrança real. Na homologação, configurar `PAYMENTS_PROVIDER=simulated` para testar.
+
+Fica para depois: provedor real e webhook, boleto e nota fiscal para escolas públicas, envio de avisos por e-mail (provedor de e-mail pendente), desconto e cupom.
+
+## Próximos passos (Fase 6)
+
+Assistente de criação de clubes (com PDF), Selo Centauri, cursos e certificados. Exige antes: critérios do Selo.
