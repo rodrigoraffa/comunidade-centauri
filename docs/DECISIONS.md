@@ -128,6 +128,25 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Solução:** Astronomy Engine (MIT) calcula fases da Lua, estações, eclipses (com visibilidade local), oposições, elongações, conjunções Lua–planeta, perigeu ("superlua") e picos das principais chuvas de meteoros, sem API externa. Referência: as 27 capitais ou latitude e longitude informadas. A administração cadastra eventos próprios (observações, lives).
 - **Fica para depois:** passagens de satélites (CelesTrak), previsão do tempo e todos os municípios do IBGE.
 
+## Fase 5 — filiações e operação
+
+### D-022 — Pagamentos por simulador até a escolha do provedor; planos aprovados pelo superadministrador
+- **Data:** 08/12/2026 · **Situação:** simulador aprovado pelo Rodrigo ("decidir depois" no cartão de decisão, 08/12/2026); demais pontos são decisões técnicas revisáveis
+- **Solução:** cobranças passam pelo adaptador `src/adapters/payments`. Hoje só existe o simulador (`PAYMENTS_PROVIDER=simulated`): gera PIX, cartão e boleto falsos e uma tela para simular aprovação ou recusa. Nenhum dinheiro circula; o comprovante diz "simulado". Sem a variável, a contratação fica desligada. Não há rota de webhook enquanto não houver provedor real (o simulador não tem autenticação).
+- **Planos:** nenhum preço está no código. A administração Centauri cadastra o plano como rascunho; só o superadministrador aprova e põe à venda (`plans.approve`). Plano aprovado não muda preço, duração nem direitos (gatilho no banco): para mudar, cria-se outro e encerra-se o antigo.
+- **Reembolso:** só o superadministrador, com motivo; cancela a filiação.
+
+### D-023 — Regras de validade e renovação
+- **Data:** 08/12/2026 · **Situação:** implementada (decisão técnica, revisável)
+- **Solução:** cada contratação ou renovação é um período. A filiação começa na confirmação do pagamento; se já houver uma em vigor, o novo período começa quando ela terminar. Duração vem do plano (institucional: 12 meses, Documento Mestre). Nova cobrança cancela a anterior ainda não paga. Renovação automática só com cartão; a cobrança é criada 7 dias antes do fim. Avisos internos 30, 7 e 1 dia antes. Cobrança não paga após o vencimento vira "vencida" (inadimplência). Rotina diária às 7 h (Vercel Cron).
+- **Direitos:** filiação ativa de escola vale para os clubes da escola; participantes ativos de organização filiada recebem o acesso a materiais exclusivos se o plano incluir. Fórum privado exige plano que inclua fóruns privados. Calculados a cada acesso, nunca guardados.
+- **Comprovante:** número `CC-AAAA-NNNNNN`, página para imprimir ou salvar em PDF. Não substitui nota fiscal (pendente).
+
+### D-024 — Central de Suporte
+- **Data:** 08/12/2026 · **Situação:** implementada (decisão técnica, revisável)
+- **Solução:** chamados com identificador `CC-NNNNN`, as 9 categorias do Documento Mestre, histórico, responsável da administração Centauri, notas internas (invisíveis para quem abriu), registro obrigatório da resolução e notificações internas. Anexos PDF ou imagem até 10 MB, até 5 por chamado, em balde privado, com conferência do conteúdo e link temporário. Até 5 chamados por hora por pessoa.
+- **Conta bloqueada** ainda abre e acompanha chamados: é o caminho de recurso previsto na política de moderação.
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |
@@ -135,13 +154,13 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 | 2 | Provedor de e-mail | Homologação com usuários reais (o e-mail embutido do Supabase tem limite baixo por hora) | Resend, plano gratuito |
 | 2 | Regras para menores | Entrada de estudantes | Beta só com maiores de 18; análise jurídica |
 | 3 | Mais moderadores para o beta | Nada (Rodrigo modera por enquanto) | Indicar 1 ou 2 voluntários |
-| 4 | Provedor de pagamentos | Fase 5 | Asaas; alternativa Efí Bank |
-| 4 | Preços e benefícios das modalidades | Fase 5 | Estudo de preços separado |
+| 4 | Provedor de pagamentos | Cobrança real (hoje: simulador, D-022) | Asaas; alternativa Efí Bank |
+| 4 | Preços e benefícios das modalidades | Pôr planos à venda (cadastro e aprovação já existem no painel) | Estudo de preços separado |
 | 5 | Critérios, níveis e renovação do Selo | Fase 6 | Proposta separada; aprovação institucional |
 | 5 | Domínio | Beta com escolas | .com.br após escolha do nome |
 | 6 | WhatsApp oficial | Nada no beta | Adiar |
 | — | Formalização e CNPJ do Clube | Cobrança real | — |
 | — | Nota fiscal e compra por escolas públicas | Filiação institucional pública | Boleto, nota e proposta para empenho |
-| — | Duração das filiações individual e de grupo | Fase 5 | — |
+| — | Duração das filiações individual e de grupo | Nada (cada plano define a sua) | 12 meses, como a institucional |
 | 2 | Textos de termos de uso e política de privacidade | Homologação com usuários reais | Claude rascunha; revisão jurídica |
 | 3 | Logo em SVG e fonte oficial (se houver) | Nada | Enviar quando possível |

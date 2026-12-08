@@ -49,6 +49,12 @@ export const ACTIONS = [
   "material.download",
   "content.manage",
   "calendar.manage",
+  // Fase 5:
+  "plans.approve",
+  "finance.view",
+  "finance.refund",
+  "ticket.create",
+  "ticket.manage",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -181,6 +187,7 @@ const RULES: Record<Action, Rule> = {
       (org.type === "independent_group" && hasOrgRole(a, org, "group_admin"));
     if (!isManager) return deny("só administrador institucional da escola ou administrador do grupo");
     if (!org.hasActiveAffiliation) return deny("exige filiação ativa da organização");
+    if (org.privateForums === false) return deny("o plano da filiação não inclui fóruns privados");
     return allow("administrador com filiação ativa");
   },
 
@@ -336,13 +343,26 @@ const RULES: Record<Action, Rule> = {
   "content.manage": (a) => (isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri")),
   "calendar.manage": (a) => (isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri")),
 
+  // Fase 5. Aprovar plano (preço) é decisão institucional: só superadministrador (D-022).
+  "plans.approve": (a) => (isSuperAdmin(a) ? allow("superadministrador") : deny("só superadministrador")),
+  "finance.view": (a) => (isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri")),
+  "finance.refund": (a) => (isSuperAdmin(a) ? allow("superadministrador") : deny("só superadministrador")),
+  "ticket.create": (a) => (isRegistered(a) ? allow("usuário cadastrado") : deny("exige cadastro")),
+  "ticket.manage": (a) => (isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri")),
+
   "admin.panel.access": (a) =>
     isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri"),
   "users.list": (a) => (isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri")),
 };
 
 /** Ações que continuam valendo para conta bloqueada (só leitura pública). */
-const ALLOWED_WHEN_BLOCKED: ReadonlySet<Action> = new Set(["public.view", "forum.public.read"]);
+// Conta bloqueada ainda pode abrir e acompanhar chamados (recurso pela Central de Suporte).
+const ALLOWED_WHEN_BLOCKED: ReadonlySet<Action> = new Set([
+  "public.view",
+  "forum.public.read",
+  "ticket.create",
+  "ticket.view",
+]);
 
 /** Decide se o ator pode executar a ação sobre o recurso. Função pura. */
 export function decide(actor: Actor, action: Action, resource: Resource = { kind: "none" }): Decision {

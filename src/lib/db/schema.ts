@@ -12,6 +12,7 @@ import {
   boolean,
   char,
   customType,
+  date,
   jsonb,
   pgEnum,
   pgSchema,
@@ -21,6 +22,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { ORGANIZATION_ROLES, ORGANIZATION_TYPES, PLATFORM_ROLES } from "@/modules/permissions/types";
 
 const citext = customType<{ data: string }>({ dataType: () => "citext" });
@@ -372,5 +374,141 @@ export const calendarEvents = pgTable("calendar_events", {
   organizationId: uuid("organization_id"),
   createdBy: uuid("created_by"),
   hidden: boolean("hidden").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ---------------------------------------------------------------------------
+// Fase 5 — filiações, pagamentos e suporte (migração 20261208000100_filiacoes.sql)
+// ---------------------------------------------------------------------------
+
+export const AFFILIATION_MODALITIES = ["individual", "institutional", "group"] as const;
+export const affiliationModalityEnum = pgEnum("affiliation_modality", AFFILIATION_MODALITIES);
+export const planStatusEnum = pgEnum("plan_status", ["draft", "pending_approval", "active", "retired"]);
+export const affiliationStatusEnum = pgEnum("affiliation_status", [
+  "pending_payment",
+  "active",
+  "expired",
+  "cancelled",
+]);
+export const PAYMENT_METHODS = ["pix", "card", "boleto"] as const;
+export const paymentMethodEnum = pgEnum("payment_method", PAYMENT_METHODS);
+export const PAYMENT_STATUSES = ["pending", "paid", "overdue", "failed", "cancelled", "refunded"] as const;
+export const paymentStatusEnum = pgEnum("payment_status", PAYMENT_STATUSES);
+export const TICKET_CATEGORIES = [
+  "platform",
+  "technical",
+  "affiliation",
+  "library",
+  "clubs",
+  "seal",
+  "courses",
+  "partnership",
+  "other",
+] as const;
+export const ticketCategoryEnum = pgEnum("ticket_category", TICKET_CATEGORIES);
+export const TICKET_STATUSES = ["open", "in_progress", "waiting_user", "resolved", "closed"] as const;
+export const ticketStatusEnum = pgEnum("ticket_status", TICKET_STATUSES);
+
+export const plans = pgTable("plans", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  modality: affiliationModalityEnum("modality").notNull(),
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  benefits: text("benefits").array().notNull().default([]),
+  priceCents: integer("price_cents").notNull(),
+  durationMonths: integer("duration_months").notNull(),
+  grantsExclusiveMaterials: boolean("grants_exclusive_materials").notNull().default(false),
+  grantsPrivateForums: boolean("grants_private_forums").notNull().default(false),
+  status: planStatusEnum("status").notNull().default("draft"),
+  createdBy: uuid("created_by"),
+  submittedBy: uuid("submitted_by"),
+  approvedBy: uuid("approved_by"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const affiliations = pgTable("affiliations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  planId: uuid("plan_id").notNull(),
+  modality: affiliationModalityEnum("modality").notNull(),
+  holderUserId: uuid("holder_user_id"),
+  holderOrganizationId: uuid("holder_organization_id"),
+  status: affiliationStatusEnum("status").notNull().default("pending_payment"),
+  startsAt: timestamp("starts_at", { withTimezone: true }),
+  endsAt: timestamp("ends_at", { withTimezone: true }),
+  autoRenew: boolean("auto_renew").notNull().default(false),
+  renewalOf: uuid("renewal_of"),
+  createdBy: uuid("created_by"),
+  cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  cancelReason: text("cancel_reason"),
+  expiryNotices: integer("expiry_notices").array().notNull().default([]),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const payments = pgTable("payments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  affiliationId: uuid("affiliation_id").notNull(),
+  amountCents: integer("amount_cents").notNull(),
+  method: paymentMethodEnum("method").notNull(),
+  status: paymentStatusEnum("status").notNull().default("pending"),
+  provider: text("provider").notNull(),
+  providerRef: text("provider_ref"),
+  pixCode: text("pix_code"),
+  checkoutUrl: text("checkout_url"),
+  dueDate: date("due_date", { mode: "string" }).notNull(),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+  refundedAt: timestamp("refunded_at", { withTimezone: true }),
+  receiptNumber: text("receipt_number"),
+  createdBy: uuid("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const paymentEvents = pgTable("payment_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  provider: text("provider").notNull(),
+  eventId: text("event_id").notNull(),
+  paymentId: uuid("payment_id"),
+  status: paymentStatusEnum("status"),
+  payload: jsonb("payload").notNull().default({}),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const tickets = pgTable("tickets", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  number: integer("number")
+    .notNull()
+    .default(sql`nextval('public.ticket_number_seq')`),
+  ownerId: uuid("owner_id").notNull(),
+  category: ticketCategoryEnum("category").notNull(),
+  subject: text("subject").notNull(),
+  status: ticketStatusEnum("status").notNull().default("open"),
+  assignedTo: uuid("assigned_to"),
+  resolution: text("resolution"),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const ticketMessages = pgTable("ticket_messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ticketId: uuid("ticket_id").notNull(),
+  authorId: uuid("author_id"),
+  body: text("body").notNull(),
+  internal: boolean("internal").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const TICKET_FILE_TYPES = ["pdf", "png", "jpg", "webp"] as const;
+export const ticketAttachments = pgTable("ticket_attachments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ticketId: uuid("ticket_id").notNull(),
+  storagePath: text("storage_path").notNull(),
+  originalName: text("original_name").notNull(),
+  fileType: text("file_type").$type<(typeof TICKET_FILE_TYPES)[number]>().notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  uploadedBy: uuid("uploaded_by"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

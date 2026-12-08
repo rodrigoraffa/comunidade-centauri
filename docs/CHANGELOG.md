@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-08 — Fase 5 (filiações e operação)
+- Migração `20261208000100_filiacoes.sql`: planos, filiações (períodos), pagamentos, eventos do provedor, chamados, mensagens e anexos; gatilho que congela preço de plano aprovado; balde privado `tickets` (10 MB); RLS em todas as tabelas novas.
+- Filiações individual, institucional e de grupo: página de planos, contratação, pagamento por PIX, cartão ou boleto **simulados** (D-022), comprovante, "Filiações e pagamentos" na conta, renovação manual e automática (cartão), avisos de vencimento, inadimplência e rotina diária (D-023).
+- Direitos ligados à filiação: materiais exclusivos e fóruns privados conforme o plano; clube herda a filiação da escola.
+- Painel: planos (rascunho, aprovação pelo superadministrador, encerramento), financeiro (ativas e receita por modalidade, receita por mês, cobranças em aberto, reembolso, relatório CSV) e chamados.
+- Central de Suporte com chamados, notas internas, responsável, resolução e anexos (D-024).
+- Testes: matriz de permissões da Fase 5, integração de filiações e suporte, fluxos no navegador (contratação, pagamento simulado, comprovante, chamado com anexo, painel).
+
 ## 2026-12-07 — Fase 4 (conteúdo)
 - Migração `20261207000300_conteudo.sql`: categorias, materiais, arquivos, itens do blog e do podcast, registro de importações, eventos do calendário; balde privado `materials` (50 MB por arquivo); RLS em todas as tabelas novas.
 - Biblioteca Centauri e Centauri Makers: catálogo com busca e filtros, página do material (vídeo do YouTube, lista de materiais, ficha com autoria e licença), envio pela comunidade com revisão da equipe (D-018), arquivos com conferência de conteúdo e download por link temporário (D-019), níveis de acesso.

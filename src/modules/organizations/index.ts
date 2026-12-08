@@ -5,6 +5,7 @@ import type { Db } from "@/lib/db";
 import { invitations, memberships, organizations, profiles } from "@/lib/db/schema";
 import { DomainError } from "@/lib/errors";
 import { parseInput } from "@/lib/validation";
+import { mergeFlags, organizationAffiliationFlags } from "@/modules/affiliations";
 import { recordAudit } from "@/modules/audit";
 import { notify, platformTeamIds } from "@/modules/notifications";
 import {
@@ -57,8 +58,17 @@ export async function loadOrganizationRef(db: Db, organizationId: string): Promi
     .limit(1);
   if (!row) return null;
   const ancestors = await loadAncestors(db, [row.id]);
-  // Filiações chegam na Fase 5; até lá nenhuma organização tem filiação ativa.
-  return { id: row.id, type: row.type, ancestorIds: ancestors.get(row.id) ?? [], hasActiveAffiliation: false };
+  const ancestorIds = ancestors.get(row.id) ?? [];
+  // Filiação da própria organização ou de uma acima (o clube herda a da escola).
+  const chain = [row.id, ...ancestorIds];
+  const flags = mergeFlags(await organizationAffiliationFlags(db, chain), chain);
+  return {
+    id: row.id,
+    type: row.type,
+    ancestorIds,
+    hasActiveAffiliation: flags.active,
+    privateForums: flags.privateForums,
+  };
 }
 
 async function requireOrganizationRef(db: Db, id: string): Promise<OrganizationRef> {

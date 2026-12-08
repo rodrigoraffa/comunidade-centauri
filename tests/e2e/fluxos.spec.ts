@@ -96,6 +96,17 @@ test("administrador precisa de 2FA para o painel e vê usuários e auditoria", a
   await page.goto("/admin/auditoria");
   await expect(page.getByText("auth.mfa_enroll").first()).toBeVisible();
 
+  // Fase 5: planos, financeiro e chamados.
+  for (const [path, heading] of [
+    ["/admin/planos", "Planos de filiação"],
+    ["/admin/financeiro", "Financeiro"],
+    ["/admin/suporte", "Chamados"],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    await expectNoSeriousA11yIssues(page);
+  }
+
   // Novo login pede o código do autenticador.
   await page.getByRole("button", { name: "Sair" }).first().click();
   await page.goto("/entrar?next=/admin");

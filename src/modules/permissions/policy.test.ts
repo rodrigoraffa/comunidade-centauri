@@ -645,3 +645,47 @@ describe("matriz de permissões — Fase 4", () => {
     expect(decide(PERSONAS.superadm, "material.download", { kind: "none" }).allowed).toBe(false);
   });
 });
+
+describe("matriz de permissões — Fase 5", () => {
+  const S9 = (v: Code) => Object.fromEntries(PERSONA_NAMES.map((p) => [p, v])) as Record<Persona, Code>;
+  row("plans.approve", none, { ...S9("-"), superadm: "S" });
+  row("finance.view", none, { ...S9("-"), admCentauri: "S", superadm: "S" });
+  row("finance.refund", none, { ...S9("-"), superadm: "S" });
+  row("ticket.create", none, { ...S9("S"), visitante: "-" });
+  row("ticket.manage", none, { ...S9("-"), admCentauri: "S", superadm: "S" });
+
+  it("conta bloqueada ainda abre e vê o próprio chamado (recurso)", () => {
+    const blocked = { ...PERSONAS.cadastrado, status: "blocked" as const };
+    expect(decide(blocked, "ticket.create").allowed).toBe(true);
+    expect(decide(blocked, "ticket.view", { kind: "ticket", ownerUserId: blocked.userId! }).allowed).toBe(true);
+    expect(
+      decide(blocked, "affiliation.purchase", {
+        kind: "affiliation",
+        holder: { kind: "user", userId: blocked.userId! },
+      }).allowed,
+    ).toBe(false);
+  });
+
+  it("fórum privado exige plano com fóruns privados", () => {
+    const org = { id: "11111111-1111-1111-1111-111111111111", type: "independent_group" as const, ancestorIds: [] };
+    const admin = {
+      ...PERSONAS.cadastrado,
+      memberships: [
+        {
+          organizationId: org.id,
+          organizationAncestorIds: [],
+          role: "group_admin" as const,
+          status: "active" as const,
+        },
+      ],
+    };
+    const res = (o: object) => ({ kind: "organization" as const, organization: { ...org, ...o } });
+    expect(decide(admin, "forum.private.create", res({ hasActiveAffiliation: false })).allowed).toBe(false);
+    expect(
+      decide(admin, "forum.private.create", res({ hasActiveAffiliation: true, privateForums: false })).allowed,
+    ).toBe(false);
+    expect(
+      decide(admin, "forum.private.create", res({ hasActiveAffiliation: true, privateForums: true })).allowed,
+    ).toBe(true);
+  });
+});

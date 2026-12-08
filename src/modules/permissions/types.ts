@@ -61,6 +61,8 @@ export interface OrganizationRef {
   ancestorIds: readonly string[];
   /** Organização tem filiação ativa que dá direito ao recurso pedido (Fase 5). */
   hasActiveAffiliation?: boolean;
+  /** O plano ativo da organização (ou de uma acima) inclui fóruns privados. */
+  privateForums?: boolean;
 }
 
 /** Recursos sobre os quais as ações agem. */

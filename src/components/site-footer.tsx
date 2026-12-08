@@ -6,6 +6,12 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 sm:flex-row sm:items-center sm:justify-between">
         <p>Comunidade Centauri · uma iniciativa do Clube de Astronomia Centauri</p>
         <nav aria-label="Rodapé" className="flex flex-wrap gap-4">
+          <Link href="/filiacao" className="link">
+            Filiação
+          </Link>
+          <Link href="/suporte" className="link">
+            Suporte
+          </Link>
           <Link href="/blog" className="link">
             Blog
           </Link>

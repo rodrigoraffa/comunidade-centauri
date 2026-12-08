@@ -20,6 +20,7 @@ test("no celular, fóruns e organizações cabem na tela", async ({ page }) => {
     "/biblioteca",
     "/makers",
     "/calendario",
+    "/filiacao",
     "/blog",
     "/podcast",
   ]) {

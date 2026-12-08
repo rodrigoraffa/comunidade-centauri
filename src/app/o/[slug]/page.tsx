@@ -92,9 +92,15 @@ export default async function OrganizationPage({ params }: PageProps<"/o/[slug]"
             {forums.length === 0 ? (
               <p className="text-sm text-slate-700">
                 Nenhum fórum interno ainda.{" "}
-                {can.manage && !can.createPrivateForum
-                  ? "Fóruns privados ficam disponíveis com a filiação da organização (em breve)."
-                  : null}
+                {can.manage && !can.createPrivateForum ? (
+                  <>
+                    Fóruns privados ficam disponíveis com a{" "}
+                    <Link href="/filiacao" className="link">
+                      filiação da organização
+                    </Link>
+                    .
+                  </>
+                ) : null}
               </p>
             ) : (
               <ul className="list-inside list-disc">

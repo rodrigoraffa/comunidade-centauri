@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { confirmUploadAction, prepareUploadAction } from "@/app/biblioteca/actions";
+import type { FormState } from "@/lib/form-state";
+
+type UploadStep = { ok: true; path: string; signedUrl: string } | { ok: false; message: string };
 
 type Status = { kind: "idle" | "busy" | "ok" | "error"; message?: string };
 
@@ -10,14 +12,27 @@ type Status = { kind: "idle" | "busy" | "ok" | "error"; message?: string };
  * Envio de arquivos: o servidor prepara um link assinado, o navegador envia
  * o arquivo direto ao armazenamento e o servidor confere o conteúdo.
  */
-export function Uploader({ materialId, accept }: { materialId: string; accept: string }) {
+export function Uploader({
+  accept,
+  hint,
+  prepare,
+  confirm,
+  label = "Adicionar arquivo",
+}: {
+  accept: string;
+  hint: string;
+  /** Ações do servidor já ligadas ao item (material, chamado...). */
+  prepare: (fileName: string, size: number) => Promise<UploadStep>;
+  confirm: (path: string, originalName: string) => Promise<FormState>;
+  label?: string;
+}) {
   const id = useId();
   const router = useRouter();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
 
   async function send(file: File) {
     setStatus({ kind: "busy", message: `Enviando ${file.name}…` });
-    const prep = await prepareUploadAction(materialId, file.name, file.size);
+    const prep = await prepare(file.name, file.size);
     if (!prep.ok) return setStatus({ kind: "error", message: prep.message });
     const res = await fetch(prep.signedUrl, {
       method: "PUT",
@@ -27,7 +42,7 @@ export function Uploader({ materialId, accept }: { materialId: string; accept: s
     if (!res || !res.ok)
       return setStatus({ kind: "error", message: "O envio falhou. Verifique a conexão e tente de novo." });
     setStatus({ kind: "busy", message: `Conferindo ${file.name}…` });
-    const done = await confirmUploadAction(materialId, prep.path, file.name);
+    const done = await confirm(prep.path, file.name);
     setStatus({ kind: done.status === "success" ? "ok" : "error", message: done.message });
     if (done.status === "success") router.refresh();
   }
@@ -35,7 +50,7 @@ export function Uploader({ materialId, accept }: { materialId: string; accept: s
   return (
     <div className="space-y-2">
       <label htmlFor={id} className="block text-sm font-medium">
-        Adicionar arquivo
+        {label}
       </label>
       <input
         id={id}
@@ -51,7 +66,7 @@ export function Uploader({ materialId, accept }: { materialId: string; accept: s
         }}
       />
       <p id={`${id}-hint`} className="text-sm text-slate-600">
-        PDF, Word, PowerPoint, Excel, STL, imagens ou ZIP, até 50 MB cada. O conteúdo é conferido depois do envio.
+        {hint}
       </p>
       {status.message ? (
         <p
