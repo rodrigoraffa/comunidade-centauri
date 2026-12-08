@@ -109,7 +109,7 @@ export async function listPublicForums(db: Db) {
       categoryId: forums.categoryId,
       categoryName: forumCategories.name,
       categoryPosition: forumCategories.position,
-      topicCount: sql<number>`(select count(*)::int from public.topics t where t.forum_id = ${forums.id} and t.deleted_at is null and t.hidden_at is null)`,
+      topicCount: sql<number>`(select count(*)::int from public.topics t where t.forum_id = public.forums.id and t.deleted_at is null and t.hidden_at is null)`,
     })
     .from(forums)
     .leftJoin(forumCategories, eq(forumCategories.id, forums.categoryId))
@@ -265,7 +265,7 @@ export async function listTopics(db: Db, actor: Actor, forumId: string) {
       lockedAt: topics.lockedAt,
       hiddenAt: topics.hiddenAt,
       author: profiles.displayName,
-      replies: sql<number>`(select greatest(count(*)::int - 1, 0) from public.posts p where p.topic_id = ${topics.id} and p.deleted_at is null)`,
+      replies: sql<number>`(select greatest(count(*)::int - 1, 0) from public.posts p where p.topic_id = public.topics.id and p.deleted_at is null)`,
     })
     .from(topics)
     .leftJoin(profiles, eq(profiles.id, topics.authorId))

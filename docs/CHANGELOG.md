@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-08 — Fase 6 (formação)
+- Migração `20261208000200_formacao.sql`: relatórios do assistente, ofertas, encontros, inscrições, presença, certificados, versões e critérios do Selo, avaliadores, pedidos, evidências, anexos, avaliações, selos concedidos e histórico; pagamentos agora também servem inscrições; balde privado `seal` (10 MB); RLS em todas as tabelas novas.
+- Assistente de criação de clubes com relatório personalizado e PDF (D-025).
+- Cursos, oficinas, palestras e eventos: painel, aprovação de preço pelo superadministrador, preço para filiados, inscrição gratuita ou paga (simulada), presença, certificados com validação pública e PDF, relatório CSV (D-026).
+- Selo Centauri: versões de critérios com aprovação do superadministrador, pedido da escola com evidências e anexos, avaliação cega com conflito de interesse, desempate, resultado, recurso, vencimento e verificação pública (D-027). Nenhum critério cadastrado: aguardam aprovação.
+- Painel financeiro mostra a receita de cursos; menu, rodapé, conta e página da escola com os novos módulos.
+- Correção: contagem de inscrições e certificados na lista de cursos do painel (coluna ambígua na consulta).
+- Testes: matriz de permissões da Fase 6, regras do assistente, pontuação do Selo, regras de cursos, integração dos três módulos e fluxos no navegador.
+
 ## 2026-12-08 — Fase 5 (filiações e operação)
 - Migração `20261208000100_filiacoes.sql`: planos, filiações (períodos), pagamentos, eventos do provedor, chamados, mensagens e anexos; gatilho que congela preço de plano aprovado; balde privado `tickets` (10 MB); RLS em todas as tabelas novas.
 - Filiações individual, institucional e de grupo: página de planos, contratação, pagamento por PIX, cartão ou boleto **simulados** (D-022), comprovante, "Filiações e pagamentos" na conta, renovação manual e automática (cartão), avisos de vencimento, inadimplência e rotina diária (D-023).

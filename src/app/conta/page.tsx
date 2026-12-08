@@ -72,6 +72,20 @@ export default async function AccountPage() {
           </Link>
         </div>
         <div className="card space-y-2">
+          <h2 className="font-semibold">Formação</h2>
+          <Link href="/conta/cursos" className="link text-sm">
+            Meus cursos, eventos e certificados
+          </Link>
+          <br />
+          <Link href="/assistente" className="link text-sm">
+            Meus planos de clube (assistente)
+          </Link>
+          <br />
+          <Link href="/selo" className="link text-sm">
+            Selo Centauri
+          </Link>
+        </div>
+        <div className="card space-y-2">
           <h2 className="font-semibold">Segurança</h2>
           <Link href="/conta/seguranca" className="link text-sm">
             Verificação em duas etapas

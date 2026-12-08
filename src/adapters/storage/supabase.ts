@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { serverEnv } from "@/lib/env";
 import type { FileStorage } from "./types";
 
-export type Bucket = "materials" | "tickets";
+export type Bucket = "materials" | "tickets" | "seal";
 
 /**
  * Supabase Storage com a chave secreta (só no servidor). O bucket é privado:

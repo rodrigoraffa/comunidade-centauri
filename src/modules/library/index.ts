@@ -608,3 +608,31 @@ export async function libraryStats(db: Db) {
     .groupBy(materials.status);
   return Object.fromEntries(rows.map((r) => [r.status, r.n])) as Partial<Record<"published" | "submitted", number>>;
 }
+
+/**
+ * Materiais publicados para as categorias pedidas (Assistente de Criação de
+ * Clubes). Prioriza os do nível escolar informado e os destacados.
+ */
+export async function recommendMaterials(
+  db: Db,
+  q: { categories: readonly string[]; level: string | null; limit?: number },
+) {
+  if (q.categories.length === 0) return [];
+  const levelMatch = q.level
+    ? sql<number>`case when ${materials.educationLevel} ilike ${`%${escapeLike(q.level)}%`} then 1 else 0 end`
+    : sql<number>`0`;
+  return db
+    .select({
+      kind: materials.kind,
+      slug: materials.slug,
+      title: materials.title,
+      summary: materials.summary,
+      category: materialCategories.name,
+      educationLevel: materials.educationLevel,
+    })
+    .from(materials)
+    .innerJoin(materialCategories, eq(materialCategories.id, materials.categoryId))
+    .where(and(eq(materials.status, "published"), inArray(materialCategories.slug, [...q.categories])))
+    .orderBy(desc(levelMatch), desc(materials.featured), desc(materials.publishedAt))
+    .limit(Math.min(q.limit ?? 8, 20));
+}

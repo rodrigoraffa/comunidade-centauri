@@ -14,6 +14,7 @@ const NAV = [
   { href: "/biblioteca", label: "Biblioteca" },
   { href: "/makers", label: "Makers" },
   { href: "/calendario", label: "Calendário" },
+  { href: "/cursos", label: "Cursos" },
 ];
 
 /** Cabeçalho com navegação; no celular o menu abre num <details> (funciona sem JavaScript). */

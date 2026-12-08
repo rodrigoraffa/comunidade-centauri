@@ -9,6 +9,15 @@ export function SiteFooter() {
           <Link href="/filiacao" className="link">
             Filiação
           </Link>
+          <Link href="/assistente" className="link">
+            Assistente de clubes
+          </Link>
+          <Link href="/selo" className="link">
+            Selo Centauri
+          </Link>
+          <Link href="/certificados" className="link">
+            Validar certificado
+          </Link>
           <Link href="/suporte" className="link">
             Suporte
           </Link>

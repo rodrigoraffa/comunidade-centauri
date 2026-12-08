@@ -147,6 +147,26 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Solução:** chamados com identificador `CC-NNNNN`, as 9 categorias do Documento Mestre, histórico, responsável da administração Centauri, notas internas (invisíveis para quem abriu), registro obrigatório da resolução e notificações internas. Anexos PDF ou imagem até 10 MB, até 5 por chamado, em balde privado, com conferência do conteúdo e link temporário. Até 5 chamados por hora por pessoa.
 - **Conta bloqueada** ainda abre e acompanha chamados: é o caminho de recurso previsto na política de moderação.
 
+## Fase 6 — formação
+
+### D-025 — Assistente de criação de clubes por regras, com login
+- **Data:** 08/12/2026 · **Situação:** implementada (decisão técnica, revisável)
+- **Solução:** questionário de 12 perguntas (público, idade, estrutura, tempo, recursos, interesses, objetivo, olimpíadas). O relatório sai de regras fixas e versionadas (`RULES_VERSION` em `src/modules/wizard/engine.ts`), sem IA e sem custo: diagnóstico, organização sugerida, atividades com o motivo da escolha, materiais da Biblioteca, projetos, roteiro da primeira reunião, cronograma em 4 períodos e plano de implantação. Cada relatório guarda a versão das regras que o gerou.
+- **Acesso:** exige cadastro (para guardar o histórico e evitar abuso); até 30 relatórios por dia por pessoa; só a própria pessoa vê e exclui os seus. Download em PDF gerado no servidor (pdf-lib, MIT).
+
+### D-026 — Cursos e eventos com preço aprovado pelo superadministrador e certificado com código público
+- **Data:** 08/12/2026 · **Situação:** implementada (decisão técnica, revisável)
+- **Solução:** a administração Centauri cadastra cursos, oficinas, palestras e eventos (online, presencial ou híbrido), com encontros, vagas, carga horária e presença mínima. Oferta gratuita é publicada direto. Oferta paga vai para aprovação do superadministrador, como os planos (D-022); preço aprovado não muda (gatilho no banco). Pode haver preço especial para filiados, também aprovado. Nenhum preço está no código.
+- **Inscrição:** gratuita confirma na hora; paga gera cobrança pelo mesmo simulador das filiações e confirma no pagamento. Vagas contadas com trava da oferta no banco. Cancelamento pela própria pessoa antes do início.
+- **Certificados:** emitidos pela administração depois de encerrada a oferta, só para quem atingiu a presença mínima. Código `XXXX-XXXX-XXXX` validado em página pública (mostra nome, curso, carga horária e situação, sem e-mail). Revogação com motivo, registrada na auditoria. PDF gerado no servidor.
+
+### D-027 — Selo Centauri: estrutura pronta, critérios só com aprovação do superadministrador
+- **Data:** 08/12/2026 · **Situação:** estrutura implementada; **critérios aguardando o Rodrigo** (proposta em https://claude.ai/artifact/T6TV1pAZ5uqVxXUoRnFFEh)
+- **Solução:** critérios ficam em versões. A administração Centauri monta a versão (critérios, pontos, obrigatórios, níveis, validade, prazos); só o superadministrador aprova. Versão aprovada não muda (gatilho); aprovar uma nova aposenta a anterior. **Nenhuma versão vem cadastrada**: enquanto o Rodrigo não aprovar, escolas não conseguem pedir o Selo.
+- **Pedido:** a escola (administrador institucional) preenche evidências por critério, anexa PDF ou imagem (balde privado `seal`, 10 MB, conferência de conteúdo) e envia. Equipe confere, designa avaliadores, decide e registra o resultado; a escola pode recorrer no prazo da versão. Histórico somente inserção.
+- **Avaliação:** avaliadores são administradores Centauri marcados pelo superadministrador. Avaliação cega (não vê as notas dos outros). Antes de ver as evidências, declara ausência de conflito; tem conflito quem participa ou participou da escola nos últimos 2 anos. Desempate por terceiro avaliador quando a diferença passa do limite da versão. Zero em critério obrigatório impede o Selo.
+- **Validade:** o Selo vence sozinho no fim da validade (rotina diária das filiações). Página pública de verificação por código e selo na página da escola.
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |
@@ -156,7 +176,9 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 | 3 | Mais moderadores para o beta | Nada (Rodrigo modera por enquanto) | Indicar 1 ou 2 voluntários |
 | 4 | Provedor de pagamentos | Cobrança real (hoje: simulador, D-022) | Asaas; alternativa Efí Bank |
 | 4 | Preços e benefícios das modalidades | Pôr planos à venda (cadastro e aprovação já existem no painel) | Estudo de preços separado |
-| 5 | Critérios, níveis e renovação do Selo | Fase 6 | Proposta separada; aprovação institucional |
+| 1 | Critérios, níveis e renovação do Selo (6 decisões da proposta) | Pedidos de Selo pelas escolas (estrutura pronta, D-027) | Aprovar a proposta https://claude.ai/artifact/T6TV1pAZ5uqVxXUoRnFFEh e cadastrá-la no painel |
+| 3 | Professores convidados como avaliadores do Selo | Nada (hoje só administradores Centauri avaliam) | Decidir junto com os critérios |
+| 4 | Preços de cursos pagos | Cursos pagos (gratuitos já funcionam) | Cadastrar e aprovar no painel, como os planos |
 | 5 | Domínio | Beta com escolas | .com.br após escolha do nome |
 | 6 | WhatsApp oficial | Nada no beta | Adiar |
 | — | Formalização e CNPJ do Clube | Cobrança real | — |

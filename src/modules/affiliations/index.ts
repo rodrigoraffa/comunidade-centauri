@@ -5,11 +5,13 @@ import type { Db } from "@/lib/db";
 import {
   affiliations,
   memberships,
+  offerings,
   organizations,
   paymentEvents,
   payments,
   plans,
   profiles,
+  registrations,
   type AFFILIATION_MODALITIES,
 } from "@/lib/db/schema";
 import { DomainError } from "@/lib/errors";
@@ -571,6 +573,85 @@ async function holderNotifyIds(db: Db, a: { holderUserId: string | null; holderO
   return rows.map((r) => r.userId);
 }
 
+async function nextReceiptNumber(db: Db, now: Date) {
+  const [{ seq }] = (await db.execute<{ seq: string }>(
+    sql`select nextval('public.payment_receipt_seq')::text as seq`,
+  )) as unknown as [{ seq: string }];
+  return `CC-${now.getUTCFullYear()}-${seq.padStart(6, "0")}`;
+}
+
+/** Pagamento de inscrição em curso ou evento: confirmado, a inscrição vale. */
+async function applyRegistrationEvent(
+  tx: Db,
+  providerId: string,
+  event: PaymentEvent,
+  pay: typeof payments.$inferSelect,
+  now: Date,
+) {
+  const [reg] = await tx
+    .select({
+      id: registrations.id,
+      userId: registrations.userId,
+      status: registrations.status,
+      title: offerings.title,
+      slug: offerings.slug,
+    })
+    .from(registrations)
+    .innerJoin(offerings, eq(offerings.id, registrations.offeringId))
+    .where(eq(registrations.id, pay.registrationId!))
+    .limit(1);
+  if (!reg) return { applied: false };
+  if (event.status === "paid") {
+    const receiptNumber = await nextReceiptNumber(tx, now);
+    await tx.update(payments).set({ status: "paid", paidAt: now, receiptNumber }).where(eq(payments.id, pay.id));
+    // Inscrição cancelada antes da confirmação volta a valer: o pagamento chegou.
+    await tx
+      .update(registrations)
+      .set({ status: "confirmed", confirmedAt: now, cancelledAt: null, cancelReason: null })
+      .where(eq(registrations.id, reg.id));
+    await recordAudit(tx, {
+      actorId: null,
+      action: "payment.confirmed",
+      targetType: "payment",
+      targetId: pay.id,
+      details: {
+        provider: providerId,
+        eventId: event.eventId,
+        amountCents: pay.amountCents,
+        receiptNumber,
+        registrationId: reg.id,
+      },
+    });
+    await notify(tx, [reg.userId], {
+      kind: "registration.confirmed",
+      title: `Inscrição confirmada: ${reg.title}`,
+      body: `Comprovante ${receiptNumber}.`,
+      link: `/cursos/${reg.slug}`,
+    });
+    return { applied: true, status: "paid" as const };
+  }
+  if (event.status === "failed" || event.status === "overdue" || event.status === "cancelled") {
+    await tx.update(payments).set({ status: event.status }).where(eq(payments.id, pay.id));
+    await recordAudit(tx, {
+      actorId: null,
+      action: `payment.${event.status}`,
+      targetType: "payment",
+      targetId: pay.id,
+      details: { provider: providerId, eventId: event.eventId, registrationId: reg.id },
+    });
+    if (event.status === "failed") {
+      await notify(tx, [reg.userId], {
+        kind: "payment.failed",
+        title: "Pagamento da inscrição não aprovado",
+        body: "Você pode tentar de novo com outra forma de pagamento.",
+        link: `/cursos/${reg.slug}`,
+      });
+    }
+    return { applied: true, status: event.status };
+  }
+  return { applied: false };
+}
+
 /**
  * Aplica um evento do provedor (webhook ou simulador). Idempotente: o mesmo
  * evento não é aplicado duas vezes e pagamento confirmado não volta atrás.
@@ -597,7 +678,9 @@ export async function applyPaymentEvent(db: Db, providerId: string, event: Payme
     if (inserted.length === 0 || !pay) return { applied: false };
     if (pay.status === "paid" || pay.status === "refunded" || pay.status === "cancelled") return { applied: false };
 
-    const [aff] = await tx.select().from(affiliations).where(eq(affiliations.id, pay.affiliationId)).limit(1);
+    if (pay.registrationId) return applyRegistrationEvent(tx, providerId, event, pay, now);
+
+    const [aff] = await tx.select().from(affiliations).where(eq(affiliations.id, pay.affiliationId!)).limit(1);
     if (!aff) return { applied: false };
 
     if (event.status === "paid") {
@@ -613,10 +696,7 @@ export async function applyPaymentEvent(db: Db, providerId: string, event: Payme
       const current = await currentEnd(tx, holder, aff.modality, now);
       const startsAt = current && current.id !== aff.id && current.endsAt! > now ? current.endsAt! : now;
       const endsAt = addMonths(startsAt, plan!.durationMonths);
-      const [{ seq }] = (await tx.execute<{ seq: string }>(
-        sql`select nextval('public.payment_receipt_seq')::text as seq`,
-      )) as unknown as [{ seq: string }];
-      const receiptNumber = `CC-${now.getUTCFullYear()}-${seq.padStart(6, "0")}`;
+      const receiptNumber = await nextReceiptNumber(tx, now);
       await tx.update(payments).set({ status: "paid", paidAt: now, receiptNumber }).where(eq(payments.id, pay.id));
       await tx
         .update(affiliations)
@@ -673,15 +753,19 @@ async function loadPaymentWithHolder(db: Db, paymentId: string) {
       payment: payments,
       affiliation: affiliations,
       plan: plans,
+      registration: registrations,
+      offering: { id: offerings.id, title: offerings.title, slug: offerings.slug, kind: offerings.kind },
       orgName: organizations.name,
       orgType: organizations.type,
       userName: profiles.displayName,
     })
     .from(payments)
-    .innerJoin(affiliations, eq(affiliations.id, payments.affiliationId))
-    .innerJoin(plans, eq(plans.id, affiliations.planId))
+    .leftJoin(affiliations, eq(affiliations.id, payments.affiliationId))
+    .leftJoin(plans, eq(plans.id, affiliations.planId))
+    .leftJoin(registrations, eq(registrations.id, payments.registrationId))
+    .leftJoin(offerings, eq(offerings.id, registrations.offeringId))
     .leftJoin(organizations, eq(organizations.id, affiliations.holderOrganizationId))
-    .leftJoin(profiles, eq(profiles.id, affiliations.holderUserId))
+    .leftJoin(profiles, eq(profiles.id, sql`coalesce(${affiliations.holderUserId}, ${registrations.userId})`))
     .where(eq(payments.id, paymentId))
     .limit(1);
   if (!row) throw new DomainError("not_found", "Pagamento não encontrado.");
@@ -690,8 +774,11 @@ async function loadPaymentWithHolder(db: Db, paymentId: string) {
 
 type PaymentRow = Awaited<ReturnType<typeof loadPaymentWithHolder>>;
 
+// Inscrição em curso: "própria filiação e pagamentos" da matriz vale para quem se inscreveu.
 const resourceOf = (r: PaymentRow) =>
-  affiliationResource(r.affiliation.holderUserId, r.affiliation.holderOrganizationId, r.orgType);
+  r.registration
+    ? affiliationResource(r.registration.userId, null, null)
+    : affiliationResource(r.affiliation!.holderUserId, r.affiliation!.holderOrganizationId, r.orgType);
 
 /** Pagamento com titular, visível para quem pode ver a filiação. */
 export async function getPayment(db: Db, actor: Actor, paymentId: string) {
@@ -741,21 +828,46 @@ export async function refundPayment(
     throw new DomainError("provider", "O provedor deste pagamento não está configurado.");
   await provider.refund(row.payment.providerRef ?? "");
   const now = new Date();
+  if (row.registration) {
+    const reg = row.registration;
+    await db.transaction(async (tx) => {
+      await tx.update(payments).set({ status: "refunded", refundedAt: now }).where(eq(payments.id, row.payment.id));
+      await tx
+        .update(registrations)
+        .set({ status: "cancelled", cancelledAt: now, cancelReason: reason })
+        .where(eq(registrations.id, reg.id));
+      await recordAudit(tx, {
+        actorId: actor.userId,
+        action: "payment.refund",
+        targetType: "payment",
+        targetId: row.payment.id,
+        details: { amountCents: row.payment.amountCents, reason, registrationId: reg.id },
+      });
+      await notify(tx, [reg.userId], {
+        kind: "payment.refunded",
+        title: "Pagamento reembolsado e inscrição cancelada",
+        body: reason,
+        link: "/conta/cursos",
+      });
+    });
+    return;
+  }
+  const aff = row.affiliation!;
   await db.transaction(async (tx) => {
     await tx.update(payments).set({ status: "refunded", refundedAt: now }).where(eq(payments.id, row.payment.id));
     await tx
       .update(affiliations)
       .set({ status: "cancelled", cancelledAt: now, cancelReason: reason, autoRenew: false })
-      .where(eq(affiliations.id, row.affiliation.id));
+      .where(eq(affiliations.id, aff.id));
     await recordAudit(tx, {
       actorId: actor.userId,
       action: "payment.refund",
       targetType: "payment",
       targetId: row.payment.id,
-      organizationId: row.affiliation.holderOrganizationId ?? undefined,
+      organizationId: aff.holderOrganizationId ?? undefined,
       details: { amountCents: row.payment.amountCents, reason },
     });
-    await notify(tx, await holderNotifyIds(tx, row.affiliation), {
+    await notify(tx, await holderNotifyIds(tx, aff), {
       kind: "payment.refunded",
       title: "Pagamento reembolsado e filiação cancelada",
       body: reason,
@@ -984,7 +1096,7 @@ export async function runDailyAffiliationJobs(db: Db, provider: PaymentProvider 
 
 export async function financeOverview(db: Db, actor: Actor, now = new Date()) {
   authorize(actor, "finance.view");
-  const [activeByModality, revenueByMonth, revenueByModality, open, recent] = await Promise.all([
+  const [activeByModality, revenueByMonth, revenueByModality, open, recent, courses] = await Promise.all([
     db
       .select({ modality: affiliations.modality, n: sql<number>`count(*)::int` })
       .from(affiliations)
@@ -1005,6 +1117,10 @@ export async function financeOverview(db: Db, actor: Actor, now = new Date()) {
       .groupBy(affiliations.modality),
     listPayments(db, actor, { status: ["pending", "overdue"], limit: 100 }),
     listPayments(db, actor, { limit: 50 }),
+    db
+      .select({ total: sql<number>`coalesce(sum(${payments.amountCents}), 0)::int` })
+      .from(payments)
+      .where(and(eq(payments.status, "paid"), isNotNull(payments.registrationId))),
   ]);
   return {
     activeByModality: Object.fromEntries(activeByModality.map((r) => [r.modality, r.n])) as Partial<
@@ -1014,6 +1130,7 @@ export async function financeOverview(db: Db, actor: Actor, now = new Date()) {
     revenueByModality: Object.fromEntries(revenueByModality.map((r) => [r.modality, r.total])) as Partial<
       Record<Modality, number>
     >,
+    coursesRevenue: courses[0]?.total ?? 0,
     open,
     recent,
   };
@@ -1037,14 +1154,16 @@ export async function listPayments(
       receiptNumber: payments.receiptNumber,
       createdAt: payments.createdAt,
       modality: affiliations.modality,
-      planName: plans.name,
+      planName: sql<string>`coalesce(${plans.name}, ${offerings.title}, '—')`,
       holderName: sql<string>`coalesce(${organizations.name}, ${profiles.displayName}, '—')`,
     })
     .from(payments)
-    .innerJoin(affiliations, eq(affiliations.id, payments.affiliationId))
-    .innerJoin(plans, eq(plans.id, affiliations.planId))
+    .leftJoin(affiliations, eq(affiliations.id, payments.affiliationId))
+    .leftJoin(plans, eq(plans.id, affiliations.planId))
+    .leftJoin(registrations, eq(registrations.id, payments.registrationId))
+    .leftJoin(offerings, eq(offerings.id, registrations.offeringId))
     .leftJoin(organizations, eq(organizations.id, affiliations.holderOrganizationId))
-    .leftJoin(profiles, eq(profiles.id, affiliations.holderUserId))
+    .leftJoin(profiles, eq(profiles.id, sql`coalesce(${affiliations.holderUserId}, ${registrations.userId})`))
     .where(f.status ? inArray(payments.status, f.status) : isNotNull(payments.id))
     .orderBy(desc(payments.createdAt))
     .limit(Math.min(f.limit ?? 200, 5000));
@@ -1070,7 +1189,7 @@ export async function paymentsCsv(db: Db, actor: Actor) {
     [
       r.createdAt.toISOString(),
       r.holderName,
-      MODALITY_LABELS[r.modality],
+      r.modality ? MODALITY_LABELS[r.modality] : "Curso ou evento",
       r.planName,
       (r.amountCents / 100).toFixed(2).replace(".", ","),
       METHOD_LABELS[r.method],
@@ -1083,4 +1202,104 @@ export async function paymentsCsv(db: Db, actor: Actor) {
       .join(";"),
   );
   return "﻿" + [header.join(";"), ...lines].join("\r\n");
+}
+
+// ---------------------------------------------------------------------------
+// Serviços usados por outros módulos (cursos e eventos)
+// ---------------------------------------------------------------------------
+
+/**
+ * A pessoa tem alguma filiação ativa: individual, ou de organização (ou de uma
+ * acima dela) em que participa. Base das condições especiais para filiados.
+ */
+export async function isAffiliated(db: Db, actor: Actor, now = new Date()): Promise<boolean> {
+  if (!actor.userId) return false;
+  const [individual] = await db
+    .select({ id: affiliations.id })
+    .from(affiliations)
+    .where(
+      and(
+        eq(affiliations.holderUserId, actor.userId),
+        eq(affiliations.status, "active"),
+        lt(affiliations.startsAt, now),
+        gt(affiliations.endsAt, now),
+      ),
+    )
+    .limit(1);
+  if (individual) return true;
+  const chains = actor.memberships
+    .filter((m) => m.status === "active")
+    .map((m) => [m.organizationId, ...m.organizationAncestorIds]);
+  if (chains.length === 0) return false;
+  const flags = await organizationAffiliationFlags(db, [...new Set(chains.flat())], now);
+  return chains.some((c) => mergeFlags(flags, c).active);
+}
+
+/** Cria (dentro da transação de quem chama) a cobrança de uma inscrição paga. */
+export async function insertRegistrationPayment(
+  tx: Db,
+  p: {
+    registrationId: string;
+    amountCents: number;
+    method: PaymentMethod;
+    providerId: string;
+    actorId: string;
+    now: Date;
+  },
+) {
+  const dueDate = isoDate(new Date(p.now.getTime() + (p.method === "card" ? 0 : 3 * DAY)));
+  const [pay] = await tx
+    .insert(payments)
+    .values({
+      registrationId: p.registrationId,
+      amountCents: p.amountCents,
+      method: p.method,
+      provider: p.providerId,
+      dueDate,
+      createdBy: p.actorId,
+    })
+    .returning({ id: payments.id, dueDate: payments.dueDate });
+  return pay!;
+}
+
+/** Pede a cobrança ao provedor; se falhar, o pagamento fica como recusado. */
+export async function requestCharge(
+  db: Db,
+  provider: PaymentProvider,
+  req: Parameters<PaymentProvider["createCharge"]>[0],
+) {
+  try {
+    const charge = await provider.createCharge(req);
+    await db
+      .update(payments)
+      .set({
+        providerRef: charge.providerRef,
+        pixCode: charge.pixCode ?? null,
+        checkoutUrl: charge.checkoutUrl ?? null,
+      })
+      .where(eq(payments.id, req.paymentId));
+  } catch (e) {
+    await db.update(payments).set({ status: "failed" }).where(eq(payments.id, req.paymentId));
+    console.error("Falha ao criar cobrança", e);
+    throw new DomainError("provider", "Não foi possível gerar a cobrança. Tente de novo em alguns minutos.");
+  }
+}
+
+/** Cancela cobranças em aberto de uma inscrição (desistência ou cancelamento da oferta). */
+export async function cancelOpenRegistrationPayments(tx: Db, registrationIds: string[]) {
+  if (registrationIds.length === 0) return;
+  await tx
+    .update(payments)
+    .set({ status: "cancelled" })
+    .where(and(inArray(payments.registrationId, registrationIds), inArray(payments.status, ["pending", "overdue"])));
+}
+
+/** Pagamentos de uma inscrição (para a página do curso e o histórico). */
+export async function registrationPayments(db: Db, registrationIds: string[]) {
+  if (registrationIds.length === 0) return [];
+  return db
+    .select()
+    .from(payments)
+    .where(inArray(payments.registrationId, registrationIds))
+    .orderBy(desc(payments.createdAt));
 }

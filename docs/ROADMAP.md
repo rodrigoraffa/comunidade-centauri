@@ -6,8 +6,8 @@
 | 2. Fundação | Estrutura do projeto, autenticação, banco, permissões, layout, painel inicial, CI, testes básicos | Concluída |
 | 3. Comunidade | Perfis, organizações, clubes, grupos, participantes, fóruns, moderação, notificações | Concluída |
 | 4. Conteúdo | Biblioteca, Makers, páginas públicas, blog, CentauriCast, calendário | Concluída |
-| 5. Filiações | Planos, contratação, pagamentos (sandbox), validade, renovação, painel financeiro, chamados | Implementada, em revisão (PR da Fase 5) |
-| 6. Formação | Assistente de clubes, PDF, Selo, cursos, certificados | Não iniciada |
+| 5. Filiações | Planos, contratação, pagamentos (sandbox), validade, renovação, painel financeiro, chamados | Concluída |
+| 6. Formação | Assistente de clubes, PDF, Selo, cursos, certificados | Implementada, em revisão (PR da Fase 6) |
 | 7. Beta | 5 a 10 escolas convidadas, feedback estruturado | Não iniciada |
 | 8. Lançamento | Revisão de segurança, termos, liberação gradual | Não iniciada |
 
@@ -43,6 +43,14 @@ Depende do Rodrigo: preços e benefícios (cadastrar e aprovar os planos no pain
 
 Fica para depois: provedor real e webhook, boleto e nota fiscal para escolas públicas, envio de avisos por e-mail (provedor de e-mail pendente), desconto e cupom.
 
-## Próximos passos (Fase 6)
+## Fase 6 — situação
 
-Assistente de criação de clubes (com PDF), Selo Centauri, cursos e certificados. Exige antes: critérios do Selo.
+Feito: assistente de criação de clubes com PDF (D-025), cursos e eventos com inscrição, presença e certificados validáveis (D-026), estrutura completa do Selo Centauri (D-027).
+
+Depende do Rodrigo: aprovar os critérios do Selo (proposta https://claude.ai/artifact/T6TV1pAZ5uqVxXUoRnFFEh) e cadastrá-los no painel em /admin/selo/criterios; marcar avaliadores; aprovar preços de cursos pagos, se houver.
+
+Fica para depois: avaliadores externos (professores convidados), certificados com assinatura digital, cursos com aulas gravadas dentro da plataforma, envio de certificados por e-mail.
+
+## Próximos passos (Fase 7)
+
+Beta com 5 a 10 escolas convidadas. Exige antes: critérios do Selo aprovados, provedor de e-mail, termos e política revisados, domínio.

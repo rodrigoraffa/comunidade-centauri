@@ -101,6 +101,10 @@ test("administrador precisa de 2FA para o painel e vê usuários e auditoria", a
     ["/admin/planos", "Planos de filiação"],
     ["/admin/financeiro", "Financeiro"],
     ["/admin/suporte", "Chamados"],
+    // Fase 6: cursos, Selo e critérios.
+    ["/admin/cursos", "Cursos e eventos"],
+    ["/admin/selo", "Selo Centauri"],
+    ["/admin/selo/criterios", "Critérios do Selo"],
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();

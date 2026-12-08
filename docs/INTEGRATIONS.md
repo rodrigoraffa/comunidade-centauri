@@ -7,7 +7,8 @@ Nenhuma integração é considerada disponível antes de verificação técnica.
 | Blog do Clube Centauri | Verificada | Site em Wix; feed RSS 2.0 em `https://www.clubecentauri.com.br/blog-feed.xml` (20 itens mais recentes; título, link, data, resumo, imagem; sem categoria/autor). Importação diária (Vercel Cron) e manual pelo painel; guardar resumo + link, não o texto completo; dedupe por `guid`. Histórico antigo: importação única pelo sitemap, com autorização. |
 | CentauriCast | Verificada | Spotify for Creators (Anchor); feed `https://anchor.fm/s/f84e6800/podcast/rss` (≥ 34 episódios; áudio, imagem, descrição, duração; sem temporada/número). Tocar áudio direto do host. Dedupe por `guid`, não por título (há títulos repetidos). |
 | Calendário | Implementado (D-021) | Astronomy Engine (MIT) calcula Lua, estações, eclipses, oposições, elongações, conjunções e perigeu; chuvas de meteoros em lista própria (datas da IMO). Satélites (CelesTrak) e todos os municípios do IBGE ficam para depois. |
-| Armazenamento | Implementado (D-019) | Supabase Storage, balde privado `materials`, adaptador `src/adapters/storage`. |
+| Armazenamento | Implementado (D-019) | Supabase Storage, baldes privados `materials`, `tickets` e `seal`, adaptador `src/adapters/storage`. |
+| PDF | Implementado (Fase 6) | Biblioteca pdf-lib (MIT, gratuita), gerada no servidor em `src/lib/pdf.ts`: relatório do assistente e certificados. Sem serviço externo. |
 | E-mail | Pendente | Recomendado Resend Free (3.000/mês, 100/dia). |
 | Pagamentos | Simulador (D-022) | Adaptador `src/adapters/payments`; só o simulador existe. Provedor real pendente (recomendado Asaas, alternativa Efí); só sandbox até o CNPJ. Ao ligar um provedor: implementar a interface, criar a rota de webhook com validação de assinatura e testar em sandbox. |
 | WhatsApp | Adiado | WhatsApp Business Platform oficial, após lançamento. |

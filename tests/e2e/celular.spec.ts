@@ -23,6 +23,10 @@ test("no celular, fóruns e organizações cabem na tela", async ({ page }) => {
     "/filiacao",
     "/blog",
     "/podcast",
+    "/cursos",
+    "/assistente",
+    "/selo",
+    "/certificados",
   ]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

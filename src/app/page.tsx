@@ -22,7 +22,13 @@ const MODULES: { title: string; text: string; href?: string }[] = [
     text: "Individual, para escolas e para grupos: mais acesso e apoio ao Clube.",
     href: "/filiacao",
   },
-  { title: "Cursos e eventos", text: "Formações, oficinas e certificados." },
+  { title: "Cursos e eventos", text: "Formações, oficinas e certificados validáveis.", href: "/cursos" },
+  {
+    title: "Assistente de clubes",
+    text: "Responda algumas perguntas e receba um plano para criar o clube científico.",
+    href: "/assistente",
+  },
+  { title: "Selo Centauri", text: "Reconhecimento para escolas com clubes científicos de qualidade.", href: "/selo" },
 ];
 
 const fmtDay = (d: Date, tz: string) => d.toLocaleDateString("pt-BR", { timeZone: tz, day: "numeric", month: "short" });

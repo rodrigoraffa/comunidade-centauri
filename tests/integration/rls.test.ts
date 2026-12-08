@@ -65,6 +65,21 @@ const TABLES = [
   "tickets",
   "ticket_messages",
   "ticket_attachments",
+  "wizard_sessions",
+  "offerings",
+  "offering_sessions",
+  "registrations",
+  "attendance",
+  "certificates",
+  "seal_criteria_versions",
+  "seal_criteria",
+  "seal_evaluators",
+  "seal_applications",
+  "seal_evidence",
+  "seal_attachments",
+  "seal_reviews",
+  "seal_awards",
+  "seal_history",
 ];
 
 describe("RLS e privilégios da API pública", () => {
