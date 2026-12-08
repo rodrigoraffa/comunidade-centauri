@@ -4,8 +4,8 @@
 | --- | --- | --- |
 | 1. Descoberta | Requisitos, arquitetura, modelo de dados, permissões, custos, riscos | Concluída (arquitetura aprovada em 07/12/2026) |
 | 2. Fundação | Estrutura do projeto, autenticação, banco, permissões, layout, painel inicial, CI, testes básicos | Concluída |
-| 3. Comunidade | Perfis, organizações, clubes, grupos, participantes, fóruns, moderação, notificações | Implementada, em revisão (PR da Fase 3) |
-| 4. Conteúdo | Biblioteca, Makers, páginas públicas, blog, CentauriCast, calendário | Não iniciada |
+| 3. Comunidade | Perfis, organizações, clubes, grupos, participantes, fóruns, moderação, notificações | Concluída |
+| 4. Conteúdo | Biblioteca, Makers, páginas públicas, blog, CentauriCast, calendário | Implementada, em revisão (PR da Fase 4) |
 | 5. Filiações | Planos, contratação, pagamentos (sandbox), validade, renovação, painel financeiro, chamados | Não iniciada |
 | 6. Formação | Assistente de clubes, PDF, Selo, cursos, certificados | Não iniciada |
 | 7. Beta | 5 a 10 escolas convidadas, feedback estruturado | Não iniciada |
@@ -27,6 +27,14 @@ Nada: D-015 aprovada, Rodrigo modera no beta e autorizou mesclar o PR da Fase 3 
 
 Fica para depois: envio de e-mails (provedor pendente), recurso pela Central de Suporte (Fase 5), fóruns internos para organizações filiadas (dependem das filiações, Fase 5), relatório semestral de transparência.
 
-## Próximos passos (Fase 4)
+## Fase 4 — situação
 
-Biblioteca, Makers, páginas públicas de conteúdo, blog e CentauriCast, calendário astronômico. Exige antes: limites de armazenamento e regra de publicação de materiais por usuários.
+Feito: Biblioteca e Makers com envio e revisão (D-018), arquivos privados com conferência e link temporário (D-019), blog e CentauriCast por feed (D-020), calendário astronômico (D-021), página inicial com conteúdo.
+
+Depende do Rodrigo: na homologação, configurar `SUPABASE_SECRET_KEY`, `CRON_SECRET`, `BLOG_FEED_URL` e `PODCAST_FEED_URL` (ver DEPLOYMENT.md).
+
+Fica para depois: satélites e previsão do tempo no calendário, todos os municípios do IBGE, download de material exclusivo (depende das filiações, Fase 5), histórico antigo do blog.
+
+## Próximos passos (Fase 5)
+
+Filiações, pagamentos em sandbox, chamados. Exige antes: provedor de pagamento, preços e benefícios (G2).

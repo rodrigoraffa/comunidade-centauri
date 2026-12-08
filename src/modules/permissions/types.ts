@@ -81,6 +81,8 @@ export type Resource =
       onAccessList?: boolean;
     }
   | { kind: "ticket"; ownerUserId: string }
+  /** Material da Biblioteca ou dos Makers: nível de acesso ao download. */
+  | { kind: "material"; access: "public" | "registered" | "affiliates" }
   | { kind: "seal_application"; school: OrganizationRef };
 
 export const NO_RESOURCE: Resource = { kind: "none" };

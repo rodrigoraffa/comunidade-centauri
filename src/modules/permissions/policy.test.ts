@@ -624,3 +624,24 @@ describe("regras adicionais", () => {
     expect(authorize(PERSONAS.superadm, "admin.panel.access").allowed).toBe(true);
   });
 });
+
+describe("matriz de permissões — Fase 4", () => {
+  const S9 = (v: Code) => Object.fromEntries(PERSONA_NAMES.map((p) => [p, v])) as Record<Persona, Code>;
+  const material =
+    (access: "public" | "registered" | "affiliates"): ResourceFor =>
+    () => ({ kind: "material", access });
+  row("material.download", material("public"), S9("S"));
+  row("material.download", material("registered"), { ...S9("S"), visitante: "-" });
+  row("material.download", material("affiliates"), {
+    ...S9("F"),
+    visitante: "-",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("content.manage", none, { ...S9("-"), admCentauri: "S", superadm: "S" });
+  row("calendar.manage", none, { ...S9("-"), admCentauri: "S", superadm: "S" });
+
+  it("download de material com recurso inválido é negado", () => {
+    expect(decide(PERSONAS.superadm, "material.download", { kind: "none" }).allowed).toBe(false);
+  });
+});

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+<channel>
+  <title>CentauriCast (fixture de teste)</title>
+  <itunes:image href="https://d3t3ozftmdmh3i.cloudfront.net/capa-canal.jpg"/>
+  <item>
+    <title><![CDATA[Ep. 12 - Buracos negros]]></title>
+    <description><![CDATA[<p>Conversa sobre buracos negros.</p>]]></description>
+    <link>https://podcasters.spotify.com/pod/show/centauricast/episodes/ep12</link>
+    <guid isPermaLink="false">fixture-ep12</guid>
+    <pubDate>Mon, 30 Nov 2026 10:00:00 GMT</pubDate>
+    <enclosure url="https://anchor.fm/s/f84e6800/podcast/play/123/audio.m4a" length="1000" type="audio/x-m4a"/>
+    <itunes:duration>01:05:30</itunes:duration>
+  </item>
+  <item>
+    <title>Ep. 11 - Constelações indígenas</title>
+    <description>Astronomia cultural brasileira.</description>
+    <link>https://podcasters.spotify.com/pod/show/centauricast/episodes/ep11</link>
+    <guid>fixture-ep11</guid>
+    <pubDate>Mon, 16 Nov 2026 10:00:00 GMT</pubDate>
+    <enclosure url="https://anchor.fm/s/f84e6800/podcast/play/122/audio.m4a" type="audio/mpeg"/>
+    <itunes:duration>2730</itunes:duration>
+  </item>
+</channel></rss>

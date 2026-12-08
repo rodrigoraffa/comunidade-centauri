@@ -107,6 +107,27 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Perfis:** só pessoas cadastradas veem perfis; por padrão aparece só o nome. A pessoa pode optar por mostrar a apresentação e as participações em fóruns públicos. A página pública da organização mostra só os responsáveis adultos e o número de participantes.
 - **Notificações:** só dentro da plataforma nesta fase (resposta em tópico, pedidos de entrada, decisões, moderação).
 
+## Fase 4 — conteúdo
+
+### D-018 — Regras de publicação e armazenamento da Biblioteca e Makers
+- **Data:** 07/12/2026 · **Situação:** aprovada pelo Rodrigo (07/12/2026)
+- **Decisão:** até 50 MB por arquivo; vídeos só como link do YouTube (sem envio de vídeo); materiais enviados por usuários só são publicados depois da revisão da equipe Centauri.
+- **Como ficou:** podem enviar professores, coordenadores de clube e administradores institucionais (matriz da seção 7). Fluxo rascunho → em revisão → publicado ou devolvido com orientação. Quem enviou não revisa o próprio material. A administração publica direto e define o nível de acesso (público, cadastrados, filiados).
+
+### D-019 — Arquivos no Supabase Storage, com envio direto
+- **Data:** 07/12/2026 · **Situação:** implementada (decisão técnica, revisável)
+- **Solução:** balde privado `materials` no Supabase Storage (já incluído no plano gratuito: 1 GB, sem conta nova), atrás do adaptador `src/adapters/storage`. O navegador envia o arquivo direto ao armazenamento por link assinado (a Vercel limita o corpo das requisições a 4,5 MB); depois o servidor confere tipo, tamanho e assinatura do conteúdo (bytes iniciais) e apaga o que não confere. Download só por rota que verifica a permissão e devolve link temporário de 60 s.
+- **Consequência:** a política de segurança de conteúdo libera conexão ao endereço do Supabase. Se o 1 GB acabar, avaliar Cloudflare R2 (gratuito até 10 GB) trocando só o adaptador.
+
+### D-020 — Blog e CentauriCast importados por feed
+- **Data:** 07/12/2026 · **Situação:** implementada (decisão técnica, revisável)
+- **Solução:** importação diária às 6 h (Vercel Cron, limite do plano Hobby) e botão "Importar agora" no painel. Guardamos título, resumo, imagem e link (blog) e o endereço do áudio (podcast); o texto completo fica no site do Clube. Sem duplicar por `guid`; ajustes feitos pela administração não são sobrescritos. Itens podem ser ocultados ou destacados.
+
+### D-021 — Calendário astronômico calculado na própria plataforma
+- **Data:** 07/12/2026 · **Situação:** implementada (decisão técnica, revisável)
+- **Solução:** Astronomy Engine (MIT) calcula fases da Lua, estações, eclipses (com visibilidade local), oposições, elongações, conjunções Lua–planeta, perigeu ("superlua") e picos das principais chuvas de meteoros, sem API externa. Referência: as 27 capitais ou latitude e longitude informadas. A administração cadastra eventos próprios (observações, lives).
+- **Fica para depois:** passagens de satélites (CelesTrak), previsão do tempo e todos os municípios do IBGE.
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |
@@ -114,9 +135,6 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 | 2 | Provedor de e-mail | Homologação com usuários reais (o e-mail embutido do Supabase tem limite baixo por hora) | Resend, plano gratuito |
 | 2 | Regras para menores | Entrada de estudantes | Beta só com maiores de 18; análise jurídica |
 | 3 | Mais moderadores para o beta | Nada (Rodrigo modera por enquanto) | Indicar 1 ou 2 voluntários |
-| 3 | Publicação de materiais por usuários | Fase 4 | Revisão editorial obrigatória |
-| 3 | Limites de armazenamento | Fase 4 | 50 MB por arquivo; vídeos via YouTube |
-| 3 | Fontes de dados astronômicos | Fase 4 | Astronomy Engine (MIT), cálculo local |
 | 4 | Provedor de pagamentos | Fase 5 | Asaas; alternativa Efí Bank |
 | 4 | Preços e benefícios das modalidades | Fase 5 | Estudo de preços separado |
 | 5 | Critérios, níveis e renovação do Selo | Fase 6 | Proposta separada; aprovação institucional |

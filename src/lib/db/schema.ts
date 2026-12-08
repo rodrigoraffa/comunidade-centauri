@@ -259,3 +259,118 @@ export const notifications = pgTable("notifications", {
   readAt: timestamp("read_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// ---------------------------------------------------------------------------
+// Fase 4 — conteúdo
+// ---------------------------------------------------------------------------
+
+export const materialKindEnum = pgEnum("material_kind", ["library", "maker"]);
+export const materialAccessEnum = pgEnum("material_access", ["public", "registered", "affiliates"]);
+export const materialStatusEnum = pgEnum("material_status", [
+  "draft",
+  "submitted",
+  "published",
+  "rejected",
+  "archived",
+]);
+export const contentSourceEnum = pgEnum("content_source", ["blog", "podcast"]);
+export const calendarEventKindEnum = pgEnum("calendar_event_kind", [
+  "meteor_shower",
+  "observation",
+  "community",
+  "other",
+]);
+
+export const FILE_TYPES = ["pdf", "docx", "pptx", "xlsx", "stl", "png", "jpeg", "webp", "gif", "zip"] as const;
+export type FileType = (typeof FILE_TYPES)[number];
+
+export const materialCategories = pgTable("material_categories", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: citext("slug").notNull(),
+  name: text("name").notNull(),
+  position: integer("position").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const materials = pgTable("materials", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  kind: materialKindEnum("kind").notNull().default("library"),
+  slug: citext("slug").notNull(),
+  title: text("title").notNull(),
+  summary: text("summary").notNull(),
+  body: text("body"),
+  billOfMaterials: text("bill_of_materials"),
+  categoryId: uuid("category_id"),
+  educationLevel: text("education_level"),
+  olympiad: text("olympiad"),
+  tags: text("tags").array().notNull().default([]),
+  access: materialAccessEnum("access").notNull().default("public"),
+  authorCredit: text("author_credit").notNull(),
+  license: text("license").notNull(),
+  videoUrl: text("video_url"),
+  status: materialStatusEnum("status").notNull().default("draft"),
+  featured: boolean("featured").notNull().default(false),
+  submittedBy: uuid("submitted_by"),
+  organizationId: uuid("organization_id"),
+  reviewNote: text("review_note"),
+  reviewedBy: uuid("reviewed_by"),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const materialFiles = pgTable("material_files", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  materialId: uuid("material_id").notNull(),
+  storagePath: text("storage_path").notNull(),
+  originalName: text("original_name").notNull(),
+  fileType: text("file_type").$type<FileType>().notNull(),
+  sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
+  sha256: char("sha256", { length: 64 }).notNull(),
+  uploadedBy: uuid("uploaded_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const contentItems = pgTable("content_items", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  source: contentSourceEnum("source").notNull(),
+  guid: text("guid").notNull(),
+  title: text("title").notNull(),
+  link: text("link").notNull(),
+  summary: text("summary"),
+  imageUrl: text("image_url"),
+  audioUrl: text("audio_url"),
+  durationSeconds: integer("duration_seconds"),
+  publishedAt: timestamp("published_at", { withTimezone: true }).notNull(),
+  hidden: boolean("hidden").notNull().default(false),
+  featured: boolean("featured").notNull().default(false),
+  editedByAdmin: boolean("edited_by_admin").notNull().default(false),
+  importedAt: timestamp("imported_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const contentImportRuns = pgTable("content_import_runs", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  source: contentSourceEnum("source").notNull(),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+  ok: boolean("ok"),
+  itemsNew: integer("items_new").notNull().default(0),
+  itemsUpdated: integer("items_updated").notNull().default(0),
+  error: text("error"),
+});
+
+export const calendarEvents = pgTable("calendar_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  kind: calendarEventKindEnum("kind").notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }),
+  locationNote: text("location_note"),
+  organizationId: uuid("organization_id"),
+  createdBy: uuid("created_by"),
+  hidden: boolean("hidden").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

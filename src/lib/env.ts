@@ -10,6 +10,13 @@ const serverSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.string().url(),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(10),
   NEXT_PUBLIC_SITE_URL: z.string().url(),
+  /** Chave secreta do Supabase (sb_secret_...), só no servidor: armazenamento de arquivos. Opcional. */
+  SUPABASE_SECRET_KEY: z.string().min(10).optional(),
+  /** Segredo das rotinas agendadas (importação do blog e do podcast). Opcional. */
+  CRON_SECRET: z.string().min(16).optional(),
+  /** Feeds importados (endereços são configuração). Sem valor, a fonte fica desligada. */
+  BLOG_FEED_URL: z.string().url().startsWith("https://").optional(),
+  PODCAST_FEED_URL: z.string().url().startsWith("https://").optional(),
   /** Exige 2FA (TOTP) para entrar no painel administrativo. Desligar só em desenvolvimento. */
   ADMIN_REQUIRE_MFA: z
     .enum(["true", "false"])

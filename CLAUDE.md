@@ -32,7 +32,7 @@ Conectar escolas, professores, estudantes e grupos independentes; apoiar a cria�
 
 ## Organização do código
 
-Monólito modular. Cada módulo em `src/modules/<modulo>/` com suas regras, consultas, validações e testes. Módulos: `accounts`, `organizations`, `permissions`, `forums`, `moderation`, `library`, `makers`, `content`, `calendar`, `affiliations`, `payments`, `courses`, `wizard`, `seal`, `support`, `notifications`, `admin`, `audit`.
+Monólito modular. Cada módulo em `src/modules/<modulo>/` com suas regras, consultas, validações e testes. Módulos: `accounts`, `organizations`, `permissions`, `forums`, `moderation`, `library` (inclui Makers), `content`, `calendar`, `affiliations`, `payments`, `courses`, `wizard`, `seal`, `support`, `notifications`, `admin`, `audit`. Arquivos ficam no adaptador `src/adapters/storage`; feeds em `src/adapters/feeds`.
 
 - Módulos conversam por funções exportadas em `index.ts`, nunca importando arquivos internos de outro módulo.
 - Serviços externos (pagamento, e-mail, armazenamento, fontes de conteúdo) ficam atrás de adaptadores em `src/adapters/`.

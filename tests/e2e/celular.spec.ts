@@ -13,7 +13,16 @@ test("no celular, o menu abre e leva ao cadastro", async ({ page }) => {
 });
 
 test("no celular, fóruns e organizações cabem na tela", async ({ page }) => {
-  for (const path of ["/forum", "/organizacoes", "/moderacao/politica"]) {
+  for (const path of [
+    "/forum",
+    "/organizacoes",
+    "/moderacao/politica",
+    "/biblioteca",
+    "/makers",
+    "/calendario",
+    "/blog",
+    "/podcast",
+  ]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);

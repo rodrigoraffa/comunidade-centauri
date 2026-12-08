@@ -52,6 +52,12 @@ const TABLES = [
   "reports",
   "moderation_actions",
   "notifications",
+  "material_categories",
+  "materials",
+  "material_files",
+  "content_items",
+  "content_import_runs",
+  "calendar_events",
 ];
 
 describe("RLS e privilégios da API pública", () => {

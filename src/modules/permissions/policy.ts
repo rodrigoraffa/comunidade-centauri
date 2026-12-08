@@ -45,6 +45,10 @@ export const ACTIONS = [
   "moderation.queue",
   "user.warn",
   "user.suspend",
+  // Fase 4:
+  "material.download",
+  "content.manage",
+  "calendar.manage",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -320,6 +324,17 @@ const RULES: Record<Action, Rule> = {
 
   "user.warn": (a) => (isModerationTeam(a) ? allow("moderação") : deny("só moderação")),
   "user.suspend": (a) => (isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri")),
+
+  // Download conforme o nível do material. "affiliates" segue a regra de material exclusivo.
+  "material.download": (a, r) => {
+    if (r.kind !== "material") return deny("recurso inválido");
+    if (r.access === "public") return allow("material público");
+    if (r.access === "registered") return isRegistered(a) ? allow("usuário cadastrado") : deny("exige cadastro");
+    return RULES["material.exclusive.download"](a, r);
+  },
+
+  "content.manage": (a) => (isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri")),
+  "calendar.manage": (a) => (isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri")),
 
   "admin.panel.access": (a) =>
     isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri"),
