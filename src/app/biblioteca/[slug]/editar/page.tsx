@@ -7,6 +7,8 @@ import { formatBytes } from "@/lib/format";
 import { requireUser } from "@/modules/accounts/session";
 import { ACCEPT_ATTRIBUTE, ACCESS_LABELS, getMaterialPage, listCategories, STATUS_LABELS } from "@/modules/library";
 import {
+  confirmUploadAction,
+  prepareUploadAction,
   removeFileAction,
   reviewMaterialAction,
   setMaterialFeaturedAction,
@@ -15,7 +17,7 @@ import {
   updateMaterialAction,
 } from "../../actions";
 import { MaterialForm } from "../../material-form";
-import { Uploader } from "./uploader";
+import { Uploader } from "@/components/uploader";
 
 export const metadata: Metadata = { title: "Editar material", robots: { index: false } };
 
@@ -91,7 +93,14 @@ export default async function EditMaterialPage({ params }: PageProps<"/bibliotec
                 </li>
               ))}
             </ul>
-            {can.edit ? <Uploader materialId={m.id} accept={ACCEPT_ATTRIBUTE} /> : null}
+            {can.edit ? (
+              <Uploader
+                accept={ACCEPT_ATTRIBUTE}
+                hint="PDF, Word, PowerPoint, Excel, STL, imagens ou ZIP, até 50 MB cada. O conteúdo é conferido depois do envio."
+                prepare={prepareUploadAction.bind(null, m.id)}
+                confirm={confirmUploadAction.bind(null, m.id)}
+              />
+            ) : null}
           </section>
 
           {can.submit ? (

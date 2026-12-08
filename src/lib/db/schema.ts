@@ -22,6 +22,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { ORGANIZATION_ROLES, ORGANIZATION_TYPES, PLATFORM_ROLES } from "@/modules/permissions/types";
 
 const citext = customType<{ data: string }>({ dataType: () => "citext" });
@@ -477,7 +478,9 @@ export const paymentEvents = pgTable("payment_events", {
 
 export const tickets = pgTable("tickets", {
   id: uuid("id").primaryKey().defaultRandom(),
-  number: integer("number").notNull(),
+  number: integer("number")
+    .notNull()
+    .default(sql`nextval('public.ticket_number_seq')`),
   ownerId: uuid("owner_id").notNull(),
   category: ticketCategoryEnum("category").notNull(),
   subject: text("subject").notNull(),

@@ -62,6 +62,16 @@ export default async function AccountPage() {
           </Link>
         </div>
         <div className="card space-y-2">
+          <h2 className="font-semibold">Filiação e atendimento</h2>
+          <Link href="/conta/filiacoes" className="link text-sm">
+            Filiações e pagamentos
+          </Link>
+          <br />
+          <Link href="/suporte" className="link text-sm">
+            Meus chamados
+          </Link>
+        </div>
+        <div className="card space-y-2">
           <h2 className="font-semibold">Segurança</h2>
           <Link href="/conta/seguranca" className="link text-sm">
             Verificação em duas etapas

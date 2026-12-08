@@ -121,7 +121,13 @@ export default async function MaterialPage({ params }: PageProps<"/biblioteca/[s
                   para baixar.
                 </>
               ) : (
-                "Disponível para filiados. As filiações chegam em breve."
+                <>
+                  Disponível para filiados.{" "}
+                  <Link href="/filiacao" className="link">
+                    Conheça a filiação
+                  </Link>
+                  .
+                </>
               )}
             </p>
           )}

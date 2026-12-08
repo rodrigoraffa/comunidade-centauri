@@ -17,6 +17,11 @@ const MODULES: { title: string; text: string; href?: string }[] = [
   { title: "Centauri Makers", text: "Projetos práticos de ciência, tecnologia e construção.", href: "/makers" },
   { title: "Calendário astronômico", text: "Eventos do céu calculados para a sua cidade.", href: "/calendario" },
   { title: "Blog e CentauriCast", text: "Artigos e episódios do Clube Centauri.", href: "/podcast" },
+  {
+    title: "Filiação",
+    text: "Individual, para escolas e para grupos: mais acesso e apoio ao Clube.",
+    href: "/filiacao",
+  },
   { title: "Cursos e eventos", text: "Formações, oficinas e certificados." },
 ];
 

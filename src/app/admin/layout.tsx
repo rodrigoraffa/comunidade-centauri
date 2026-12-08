@@ -10,6 +10,9 @@ const LINKS = [
   { href: "/admin/biblioteca", label: "Biblioteca" },
   { href: "/admin/conteudo", label: "Blog e podcast" },
   { href: "/admin/calendario", label: "Calendário" },
+  { href: "/admin/planos", label: "Planos" },
+  { href: "/admin/financeiro", label: "Financeiro" },
+  { href: "/admin/suporte", label: "Chamados" },
 ];
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
