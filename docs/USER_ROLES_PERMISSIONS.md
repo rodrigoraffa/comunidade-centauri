@@ -83,3 +83,21 @@ Testes em `policy.test.ts` ("matriz de permissões — Fase 4"), `tests/integrat
 | `ticket.manage` — responder como equipe, notas internas, situação, responsável | Adm. Centauri, superadm. |
 
 "F" da matriz agora é real: depende de filiação ativa cujo plano dê o direito. Testes em `policy.test.ts` ("matriz de permissões — Fase 5"), `tests/integration/filiacoes.test.ts`, `tests/integration/suporte.test.ts` e `tests/e2e/filiacoes.spec.ts`.
+
+## Ações da Fase 6
+
+| Ação | Quem pode |
+| --- | --- |
+| `wizard.use` — usar o assistente de criação de clubes | Cadastrado (cada pessoa vê só os próprios relatórios) |
+| `courses.manage` — cadastrar ofertas, encontros, presença, certificados | Adm. Centauri, superadm. |
+| `courses.approve` — aprovar preço de oferta paga | Superadm. |
+| `course.register` — inscrever-se | Cadastrado |
+| `seal.request` — pedir o Selo | Adm. institucional de escola com filiação institucional ativa |
+| `seal.application.view` — ver pedido do Selo | Adm. institucional da escola; adm. Centauri, superadm.; avaliador designado (só depois de declarar ausência de conflito) |
+| `seal.evaluate` — avaliar pedido | Adm. Centauri marcado como avaliador, ou superadm., designado para o pedido e sem conflito (não participa nem participou da escola nos últimos 2 anos) |
+| `seal.manage` — conferir pedidos, designar avaliadores, decidir, recurso | Adm. Centauri, superadm. (avaliador com avaliação pendente não decide o mesmo pedido) |
+| `seal.criteria.manage` — montar versão de critérios | Adm. Centauri (exige aprovação), superadm. |
+| `seal.criteria.approve` — aprovar versão de critérios | Superadm. |
+| `seal.evaluators.manage` — marcar avaliadores | Superadm. (só pode marcar administradores Centauri) |
+
+Testes em `policy.test.ts` ("matriz de permissões — Fase 6"), `tests/integration/formacao.test.ts` e `tests/e2e/formacao.spec.ts`.

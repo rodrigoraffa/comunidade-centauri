@@ -104,7 +104,7 @@ describe("contratação e pagamento simulado", () => {
     );
     const pay = await getPayment(db, actor, paymentId);
     expect(pay.payment.pixCode).toMatch(/^PIX-SIMULADO-/);
-    expect(pay.affiliation.status).toBe("pending_payment");
+    expect(pay.affiliation!.status).toBe("pending_payment");
 
     // Outra pessoa não vê nem simula.
     const other = await loadActor(db, await createAuthUser(db));

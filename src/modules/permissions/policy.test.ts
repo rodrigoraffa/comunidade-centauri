@@ -689,3 +689,33 @@ describe("matriz de permissões — Fase 5", () => {
     ).toBe(true);
   });
 });
+
+describe("matriz de permissões — Fase 6", () => {
+  const S9 = (v: Code) => Object.fromEntries(PERSONA_NAMES.map((p) => [p, v])) as Record<Persona, Code>;
+  // Pedido do Selo: a escola "própria" do adm. institucional; para os demais, a escola S
+  // (onde não são administradores institucionais).
+  const sealApp: ResourceFor = (p, ctx) => ({
+    kind: "seal_application",
+    school: p === "admInst" ? (ctx === "own" ? school : otherSchool) : ctx === "own" ? school : otherSchool,
+  });
+  row("wizard.use", none, { ...S9("S"), visitante: "-" });
+  row("course.register", none, { ...S9("S"), visitante: "-" });
+  row("courses.manage", none, { ...S9("-"), admCentauri: "S", superadm: "S" });
+  row("courses.approve", none, { ...S9("-"), superadm: "S" });
+  row("seal.manage", none, { ...S9("-"), admCentauri: "S", superadm: "S" });
+  row("seal.criteria.manage", none, { ...S9("-"), admCentauri: "S", superadm: "S" });
+  row("seal.criteria.approve", none, { ...S9("-"), superadm: "S" });
+  row("seal.evaluators.manage", none, { ...S9("-"), superadm: "S" });
+  row("seal.application.view", sealApp, { ...S9("-"), admInst: "P", admCentauri: "S", superadm: "S" });
+
+  it("critérios do Selo pelo adm. Centauri exigem aprovação", () => {
+    expect(decide(PERSONAS.admCentauri, "seal.criteria.manage").requiresApproval).toBe(true);
+    expect(decide(PERSONAS.superadm, "seal.criteria.manage").requiresApproval).toBeFalsy();
+  });
+
+  it("conta bloqueada não usa o assistente nem se inscreve", () => {
+    const blocked = { ...PERSONAS.cadastrado, status: "blocked" as const };
+    expect(decide(blocked, "wizard.use").allowed).toBe(false);
+    expect(decide(blocked, "course.register").allowed).toBe(false);
+  });
+});

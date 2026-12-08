@@ -1,7 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/lib/db";
-import { memberships, platformRoles, profiles } from "@/lib/db/schema";
+import { memberships, platformRoles, profiles, sealEvaluators } from "@/lib/db/schema";
 import { parseInput } from "@/lib/validation";
 import { userEntitlements } from "@/modules/affiliations";
 import { recordAudit } from "@/modules/audit";
@@ -22,12 +22,13 @@ export async function loadActor(db: Db, userId: string | null): Promise<Actor> {
     .limit(1);
   if (!profile) return ANONYMOUS;
 
-  const [roles, mships] = await Promise.all([
+  const [roles, mships, evaluator] = await Promise.all([
     db.select({ role: platformRoles.role }).from(platformRoles).where(eq(platformRoles.userId, userId)),
     db
       .select({ organizationId: memberships.organizationId, role: memberships.role, status: memberships.status })
       .from(memberships)
       .where(and(eq(memberships.userId, userId), ne(memberships.status, "removed"))),
+    db.select({ userId: sealEvaluators.userId }).from(sealEvaluators).where(eq(sealEvaluators.userId, userId)).limit(1),
   ]);
   const ancestors = await loadAncestors(db, [...new Set(mships.map((m) => m.organizationId))]);
   // Direitos de filiação: individual ou de organização (ou de uma acima dela) em que participa ativamente.
@@ -47,8 +48,7 @@ export async function loadActor(db: Db, userId: string | null): Promise<Actor> {
       status: m.status,
     })),
     entitlements,
-    // Designação de avaliadores do Selo chega na Fase 6.
-    isSealEvaluator: false,
+    isSealEvaluator: evaluator.length > 0,
     postingSuspendedUntil: profile.postingSuspendedUntil,
   };
 }

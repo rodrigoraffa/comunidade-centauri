@@ -49,7 +49,7 @@ export default async function FinancePage() {
         <h2 id="modalidades" className="sr-only">
           Por modalidade
         </h2>
-        <ul className="grid gap-4 sm:grid-cols-3">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {modalities.map((m) => (
             <li key={m} className="card">
               <p className="text-sm text-slate-600">{MODALITY_LABELS[m]}</p>
@@ -57,6 +57,11 @@ export default async function FinancePage() {
               <p className="text-sm">ativas · receita total {formatBRL(data.revenueByModality[m] ?? 0)}</p>
             </li>
           ))}
+          <li className="card">
+            <p className="text-sm text-slate-600">Cursos e eventos</p>
+            <p className="text-2xl font-bold">{formatBRL(data.coursesRevenue)}</p>
+            <p className="text-sm">receita total de inscrições</p>
+          </li>
         </ul>
       </section>
 

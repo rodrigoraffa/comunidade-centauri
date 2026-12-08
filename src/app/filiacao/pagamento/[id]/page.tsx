@@ -31,7 +31,7 @@ export default async function PaymentPage({ params }: PageProps<"/filiacao/pagam
     if (e instanceof DomainError || e instanceof ForbiddenError) notFound();
     throw e;
   }
-  const { payment: p, affiliation: a, plan } = page;
+  const { payment: p, affiliation: a, plan, offering } = page;
   const provider = getPaymentProvider();
   const simulator = provider?.id === "simulated" && p.provider === "simulated";
   const open = p.status === "pending" || p.status === "overdue";
@@ -39,10 +39,16 @@ export default async function PaymentPage({ params }: PageProps<"/filiacao/pagam
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <Link href="/conta/filiacoes" className="link text-sm">
-          ← Minhas filiações
-        </Link>
-        <h1 className="mt-1 text-2xl font-bold">Pagamento da filiação</h1>
+        {offering ? (
+          <Link href={`/cursos/${offering.slug}`} className="link text-sm">
+            ← {offering.title}
+          </Link>
+        ) : (
+          <Link href="/conta/filiacoes" className="link text-sm">
+            ← Minhas filiações
+          </Link>
+        )}
+        <h1 className="mt-1 text-2xl font-bold">{offering ? "Pagamento da inscrição" : "Pagamento da filiação"}</h1>
       </div>
 
       <section className="card space-y-2" aria-labelledby="resumo">
@@ -50,10 +56,19 @@ export default async function PaymentPage({ params }: PageProps<"/filiacao/pagam
           Resumo
         </h2>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt className="font-medium">Plano</dt>
-          <dd>
-            {plan.name} ({MODALITY_LABELS[a.modality]})
-          </dd>
+          {a && plan ? (
+            <>
+              <dt className="font-medium">Plano</dt>
+              <dd>
+                {plan.name} ({MODALITY_LABELS[a.modality]})
+              </dd>
+            </>
+          ) : (
+            <>
+              <dt className="font-medium">Inscrição em</dt>
+              <dd>{offering?.title}</dd>
+            </>
+          )}
           <dt className="font-medium">Titular</dt>
           <dd>{page.holderName}</dd>
           <dt className="font-medium">Valor</dt>
@@ -66,11 +81,17 @@ export default async function PaymentPage({ params }: PageProps<"/filiacao/pagam
           <dd>
             <strong>{PAYMENT_STATUS_LABELS[p.status]}</strong>
           </dd>
-          <dt className="font-medium">Filiação</dt>
-          <dd>
-            {AFFILIATION_STATUS_LABELS[a.status]}
-            {a.status === "active" && a.startsAt && a.endsAt ? ` de ${fmtDate(a.startsAt)} a ${fmtDate(a.endsAt)}` : ""}
-          </dd>
+          {a ? (
+            <>
+              <dt className="font-medium">Filiação</dt>
+              <dd>
+                {AFFILIATION_STATUS_LABELS[a.status]}
+                {a.status === "active" && a.startsAt && a.endsAt
+                  ? ` de ${fmtDate(a.startsAt)} a ${fmtDate(a.endsAt)}`
+                  : ""}
+              </dd>
+            </>
+          ) : null}
         </dl>
         {p.status === "paid" ? (
           <Link href={`/filiacao/recibo/${p.id}`} className="link inline-block text-sm">
@@ -122,7 +143,7 @@ export default async function PaymentPage({ params }: PageProps<"/filiacao/pagam
 
       {p.status === "failed" || p.status === "overdue" || p.status === "cancelled" ? (
         <p>
-          <Link href={`/filiacao/contratar/${plan.id}`} className="link">
+          <Link href={plan ? `/filiacao/contratar/${plan.id}` : `/cursos/${offering?.slug ?? ""}`} className="link">
             Tentar de novo
           </Link>
         </p>

@@ -14,7 +14,11 @@ const SECRET_FIELDS = /password|confirm|code|token/i;
 /** Valores não secretos enviados, para repor nos campos quando a ação falha. */
 function keepValues(fd: FormData): Record<string, string> {
   const values: Record<string, string> = {};
-  for (const [k, v] of fd.entries()) if (typeof v === "string" && !SECRET_FIELDS.test(k)) values[k] = v;
+  for (const [k, v] of fd.entries()) {
+    if (typeof v !== "string" || SECRET_FIELDS.test(k)) continue;
+    // Grupos de caixas de seleção mandam o mesmo nome várias vezes.
+    values[k] = k in values ? `${values[k]}\n${v}` : v;
+  }
   return values;
 }
 
@@ -277,5 +281,65 @@ export function Hidden({ values }: { values: Record<string, string> }) {
         <input key={k} type="hidden" name={k} value={v} />
       ))}
     </>
+  );
+}
+
+/** Grupo de caixas de seleção (várias respostas) com legenda e erro do grupo. */
+export function CheckboxGroup({
+  name,
+  legend,
+  options,
+  hint,
+  required,
+  defaultValues = [],
+}: {
+  name: string;
+  legend: string;
+  options: readonly { value: string; label: string }[];
+  hint?: string;
+  required?: boolean;
+  defaultValues?: readonly string[];
+}) {
+  const id = useId();
+  const state = useContext(FormStateContext);
+  const errors = Object.entries(state.fieldErrors ?? {})
+    .filter(([k]) => k === name || k.startsWith(`${name}.`))
+    .flatMap(([, v]) => v)
+    .filter(Boolean);
+  const chosen = state.values ? (state.values[name]?.split("\n") ?? []) : defaultValues;
+  const describedBy =
+    [hint ? `${id}-hint` : null, errors.length ? `${id}-error` : null].filter(Boolean).join(" ") || undefined;
+  return (
+    <fieldset className="space-y-2" aria-describedby={describedBy} aria-invalid={errors.length ? true : undefined}>
+      <legend className="text-sm font-medium">
+        {legend}
+        {required ? <span aria-hidden="true"> *</span> : null}
+      </legend>
+      {hint ? (
+        <p id={`${id}-hint`} className="text-sm text-slate-600">
+          {hint}
+        </p>
+      ) : null}
+      <div className="grid gap-2 sm:grid-cols-2">
+        {options.map((o) => (
+          <label key={o.value} className="flex items-start gap-2 text-sm">
+            <input
+              key={`${name}-${o.value}-${state.attempt ?? 0}`}
+              type="checkbox"
+              name={name}
+              value={o.value}
+              defaultChecked={chosen.includes(o.value)}
+              className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-brand-700)]"
+            />
+            <span>{o.label}</span>
+          </label>
+        ))}
+      </div>
+      {errors.length ? (
+        <p id={`${id}-error`} className="text-sm text-red-700">
+          {[...new Set(errors)].join(" ")}
+        </p>
+      ) : null}
+    </fieldset>
   );
 }

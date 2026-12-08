@@ -55,6 +55,16 @@ export const ACTIONS = [
   "finance.refund",
   "ticket.create",
   "ticket.manage",
+  // Fase 6:
+  "wizard.use",
+  "courses.manage",
+  "courses.approve",
+  "course.register",
+  "seal.application.view",
+  "seal.manage",
+  "seal.criteria.manage",
+  "seal.criteria.approve",
+  "seal.evaluators.manage",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -349,6 +359,28 @@ const RULES: Record<Action, Rule> = {
   "finance.refund": (a) => (isSuperAdmin(a) ? allow("superadministrador") : deny("só superadministrador")),
   "ticket.create": (a) => (isRegistered(a) ? allow("usuário cadastrado") : deny("exige cadastro")),
   "ticket.manage": (a) => (isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri")),
+
+  // Fase 6. Preço de curso pago e critérios do Selo são decisões institucionais:
+  // só o superadministrador aprova (mesmo modelo dos planos, D-022).
+  "wizard.use": (a) => (isRegistered(a) ? allow("usuário cadastrado") : deny("exige cadastro")),
+  "courses.manage": (a) => (isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri")),
+  "courses.approve": (a) => (isSuperAdmin(a) ? allow("superadministrador") : deny("só superadministrador")),
+  "course.register": (a) => (isRegistered(a) ? allow("usuário cadastrado") : deny("exige cadastro")),
+  "seal.application.view": (a, r) => {
+    if (isCentauriAdmin(a)) return allow("administração Centauri");
+    if (r.kind !== "seal_application") return deny("recurso inválido");
+    return hasOrgRole(a, r.school, "institutional_admin")
+      ? allow("administrador institucional da escola")
+      : deny("só a escola e a administração Centauri");
+  },
+  "seal.manage": (a) => (isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri")),
+  "seal.criteria.manage": (a) => {
+    if (isSuperAdmin(a)) return allow("superadministrador");
+    if (hasPlatformRole(a, "centauri_admin")) return allow("administração Centauri", { requiresApproval: true });
+    return deny("só administração Centauri");
+  },
+  "seal.criteria.approve": (a) => (isSuperAdmin(a) ? allow("superadministrador") : deny("só superadministrador")),
+  "seal.evaluators.manage": (a) => (isSuperAdmin(a) ? allow("superadministrador") : deny("só superadministrador")),
 
   "admin.panel.access": (a) =>
     isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri"),

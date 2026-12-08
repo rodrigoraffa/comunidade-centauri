@@ -13,6 +13,8 @@ const LINKS = [
   { href: "/admin/planos", label: "Planos" },
   { href: "/admin/financeiro", label: "Financeiro" },
   { href: "/admin/suporte", label: "Chamados" },
+  { href: "/admin/cursos", label: "Cursos e eventos" },
+  { href: "/admin/selo", label: "Selo Centauri" },
 ];
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {

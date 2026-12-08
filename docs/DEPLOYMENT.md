@@ -26,6 +26,12 @@ Nada disso foi feito ainda. Criar contas e projetos fica com o Rodrigo.
 3. **Primeiro superadministrador:** cadastrar-se pelo site e rodar o `insert` em `platform_roles` do README no SQL Editor do Supabase. Depois disso, novos papéis são dados pelo painel (`/admin/usuarios`). Máximo de dois superadministradores (regra do banco).
 4. **E-mail:** o envio embutido do Supabase tem limite baixo por hora e serve só para testes. Antes de convidar usuários, configurar SMTP próprio (Resend, pendente de aprovação).
 
+## Deploy na Vercel: o que esperar
+
+- O build não precisa de variáveis nem de banco (todas as páginas são renderizadas na requisição). Se o deploy falhar no build, é erro de código: ver o log em Vercel > Deployments.
+- Sem as variáveis obrigatórias (`NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL`), o deploy conclui mas as páginas mostram "Algo deu errado". Configure-as em Vercel > Project > Settings > Environment Variables, para *Production* e *Preview*, e faça *Redeploy*.
+- As migrações precisam estar aplicadas no projeto Supabase (`npx supabase db push`) antes de abrir o site.
+
 ## Migrações
 
 - Sempre por arquivo em `supabase/migrations` (nunca alterar o banco à mão).

@@ -24,7 +24,7 @@ export default async function ReceiptPage({ params }: PageProps<"/filiacao/recib
     if (e instanceof DomainError || e instanceof ForbiddenError) notFound();
     throw e;
   }
-  const { payment: p, affiliation: a, plan } = page;
+  const { payment: p, affiliation: a, plan, offering } = page;
   if (!p.receiptNumber || !p.paidAt) notFound();
   return (
     <article className="mx-auto max-w-2xl space-y-4 rounded-xl border border-slate-300 bg-white p-6 print:border-0">
@@ -39,10 +39,8 @@ export default async function ReceiptPage({ params }: PageProps<"/filiacao/recib
         <dt className="font-medium">Titular</dt>
         <dd>{page.holderName}</dd>
         <dt className="font-medium">Referente a</dt>
-        <dd>
-          {plan.name} ({MODALITY_LABELS[a.modality]})
-        </dd>
-        {a.startsAt && a.endsAt ? (
+        <dd>{a && plan ? `${plan.name} (${MODALITY_LABELS[a.modality]})` : `Inscrição: ${offering?.title ?? "—"}`}</dd>
+        {a?.startsAt && a.endsAt ? (
           <>
             <dt className="font-medium">Período</dt>
             <dd>

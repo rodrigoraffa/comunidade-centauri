@@ -7,6 +7,7 @@ import { getDb } from "@/lib/db";
 import { getCurrentActor } from "@/modules/accounts/session";
 import { listOrganizationForums } from "@/modules/forums";
 import { getOrganizationPage, ORGANIZATION_TYPE_LABELS, ROLE_LABELS } from "@/modules/organizations";
+import { schoolSeal } from "@/modules/seal";
 import { ReportForm } from "@/app/forum/report-form";
 import { createClubAction, leaveOrganizationAction, requestMembershipAction } from "../actions";
 
@@ -24,6 +25,7 @@ export default async function OrganizationPage({ params }: PageProps<"/o/[slug]"
   if (!page) notFound();
   const { org, can } = page;
   const forums = can.seeMembers ? await listOrganizationForums(db, actor, org.id) : [];
+  const seal = org.type === "school" ? await schoolSeal(db, org.id) : null;
   const mine = page.myMembership;
 
   return (
@@ -44,6 +46,16 @@ export default async function OrganizationPage({ params }: PageProps<"/o/[slug]"
           </p>
           <h1 className="text-3xl font-bold">{org.name}</h1>
           {org.area ? <p className="text-slate-700">{org.area}</p> : null}
+          {seal ? (
+            <p>
+              <Link
+                href={`/selo/verificar/${seal.code}`}
+                className="inline-block rounded bg-amber-100 px-2 py-0.5 text-sm font-semibold text-amber-950"
+              >
+                Selo Centauri {seal.level}
+              </Link>
+            </p>
+          ) : null}
           {org.status === "pending" ? (
             <p
               role="status"

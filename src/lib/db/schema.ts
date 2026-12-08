@@ -14,6 +14,7 @@ import {
   customType,
   date,
   jsonb,
+  numeric,
   pgEnum,
   pgSchema,
   pgTable,
@@ -449,7 +450,8 @@ export const affiliations = pgTable("affiliations", {
 
 export const payments = pgTable("payments", {
   id: uuid("id").primaryKey().defaultRandom(),
-  affiliationId: uuid("affiliation_id").notNull(),
+  affiliationId: uuid("affiliation_id"),
+  registrationId: uuid("registration_id"),
   amountCents: integer("amount_cents").notNull(),
   method: paymentMethodEnum("method").notNull(),
   status: paymentStatusEnum("status").notNull().default("pending"),
@@ -510,5 +512,241 @@ export const ticketAttachments = pgTable("ticket_attachments", {
   fileType: text("file_type").$type<(typeof TICKET_FILE_TYPES)[number]>().notNull(),
   sizeBytes: integer("size_bytes").notNull(),
   uploadedBy: uuid("uploaded_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ---------------------------------------------------------------------------
+// Fase 6 — Formação
+// ---------------------------------------------------------------------------
+
+export const wizardSessions = pgTable("wizard_sessions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  title: text("title").notNull(),
+  rulesVersion: text("rules_version").notNull(),
+  answers: jsonb("answers").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const OFFERING_KINDS = ["course", "event"] as const;
+export const offeringKindEnum = pgEnum("offering_kind", OFFERING_KINDS);
+export const OFFERING_FORMATS = ["online", "in_person", "hybrid"] as const;
+export const offeringFormatEnum = pgEnum("offering_format", OFFERING_FORMATS);
+export const OFFERING_STATUSES = ["draft", "pending_approval", "published", "cancelled", "finished"] as const;
+export const offeringStatusEnum = pgEnum("offering_status", OFFERING_STATUSES);
+
+export const offerings = pgTable("offerings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  kind: offeringKindEnum("kind").notNull(),
+  slug: citext("slug").notNull(),
+  title: text("title").notNull(),
+  summary: text("summary").notNull(),
+  description: text("description").notNull().default(""),
+  format: offeringFormatEnum("format").notNull(),
+  location: text("location"),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  workloadHours: integer("workload_hours").notNull().default(0),
+  seats: integer("seats"),
+  registrationClosesAt: timestamp("registration_closes_at", { withTimezone: true }),
+  priceCents: integer("price_cents").notNull().default(0),
+  affiliatePriceCents: integer("affiliate_price_cents"),
+  certificate: boolean("certificate").notNull().default(false),
+  minAttendancePct: integer("min_attendance_pct").notNull().default(75),
+  status: offeringStatusEnum("status").notNull().default("draft"),
+  createdBy: uuid("created_by"),
+  submittedBy: uuid("submitted_by"),
+  approvedBy: uuid("approved_by"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+  cancelReason: text("cancel_reason"),
+  ...timestamps,
+});
+
+export const offeringSessions = pgTable("offering_sessions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  offeringId: uuid("offering_id").notNull(),
+  title: text("title").notNull(),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const registrationStatusEnum = pgEnum("registration_status", ["pending_payment", "confirmed", "cancelled"]);
+
+export const registrations = pgTable("registrations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  offeringId: uuid("offering_id").notNull(),
+  userId: uuid("user_id").notNull(),
+  status: registrationStatusEnum("status").notNull().default("pending_payment"),
+  priceCents: integer("price_cents").notNull().default(0),
+  affiliatePrice: boolean("affiliate_price").notNull().default(false),
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+  cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  cancelReason: text("cancel_reason"),
+  ...timestamps,
+});
+
+export const attendance = pgTable(
+  "attendance",
+  {
+    registrationId: uuid("registration_id").notNull(),
+    sessionId: uuid("session_id").notNull(),
+    present: boolean("present").notNull(),
+    recordedBy: uuid("recorded_by"),
+    recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.registrationId, t.sessionId] })],
+);
+
+export const certificates = pgTable("certificates", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  code: text("code").notNull(),
+  registrationId: uuid("registration_id").notNull(),
+  holderName: text("holder_name").notNull(),
+  offeringTitle: text("offering_title").notNull(),
+  offeringKind: offeringKindEnum("offering_kind").notNull(),
+  workloadHours: integer("workload_hours").notNull(),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  issuedBy: uuid("issued_by"),
+  issuedAt: timestamp("issued_at", { withTimezone: true }).notNull().defaultNow(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  revokedReason: text("revoked_reason"),
+});
+
+export const sealVersionStatusEnum = pgEnum("seal_version_status", ["draft", "pending_approval", "active", "retired"]);
+
+export interface SealLevel {
+  name: string;
+  minScore: number;
+}
+
+export const sealCriteriaVersions = pgTable("seal_criteria_versions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  title: text("title").notNull(),
+  levels: jsonb("levels").$type<SealLevel[]>().notNull().default([]),
+  validityMonths: integer("validity_months").notNull(),
+  divergenceThreshold: integer("divergence_threshold").notNull(),
+  appealDays: integer("appeal_days").notNull(),
+  retryMonths: integer("retry_months").notNull(),
+  status: sealVersionStatusEnum("status").notNull().default("draft"),
+  createdBy: uuid("created_by"),
+  submittedBy: uuid("submitted_by"),
+  approvedBy: uuid("approved_by"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  ...timestamps,
+});
+
+export const sealCriteria = pgTable("seal_criteria", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  versionId: uuid("version_id").notNull(),
+  position: integer("position").notNull(),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  evidenceHint: text("evidence_hint").notNull().default(""),
+  points: integer("points").notNull(),
+  mandatory: boolean("mandatory").notNull().default(false),
+});
+
+export const sealEvaluators = pgTable("seal_evaluators", {
+  userId: uuid("user_id").primaryKey(),
+  designatedBy: uuid("designated_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const SEAL_APPLICATION_STATUSES = [
+  "draft",
+  "submitted",
+  "returned",
+  "in_review",
+  "decided",
+  "appealed",
+  "closed",
+  "withdrawn",
+] as const;
+export const sealApplicationStatusEnum = pgEnum("seal_application_status", SEAL_APPLICATION_STATUSES);
+
+export const sealApplications = pgTable("seal_applications", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  schoolId: uuid("school_id").notNull(),
+  versionId: uuid("version_id").notNull(),
+  status: sealApplicationStatusEnum("status").notNull().default("draft"),
+  requestedBy: uuid("requested_by"),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }),
+  returnedNote: text("returned_note"),
+  returnedCount: integer("returned_count").notNull().default(0),
+  score: numeric("score", { precision: 5, scale: 2, mode: "number" }),
+  level: text("level"),
+  opinion: text("opinion"),
+  decidedBy: uuid("decided_by"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  appealText: text("appeal_text"),
+  appealedAt: timestamp("appealed_at", { withTimezone: true }),
+  ...timestamps,
+});
+
+export const sealEvidence = pgTable(
+  "seal_evidence",
+  {
+    applicationId: uuid("application_id").notNull(),
+    criterionId: uuid("criterion_id").notNull(),
+    description: text("description").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.applicationId, t.criterionId] })],
+);
+
+export const sealAttachments = pgTable("seal_attachments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  applicationId: uuid("application_id").notNull(),
+  criterionId: uuid("criterion_id"),
+  storagePath: text("storage_path").notNull(),
+  originalName: text("original_name").notNull(),
+  fileType: text("file_type").$type<(typeof TICKET_FILE_TYPES)[number]>().notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  uploadedBy: uuid("uploaded_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const sealReviewStageEnum = pgEnum("seal_review_stage", ["initial", "tiebreak", "appeal"]);
+
+export const sealReviews = pgTable("seal_reviews", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  applicationId: uuid("application_id").notNull(),
+  evaluatorId: uuid("evaluator_id").notNull(),
+  stage: sealReviewStageEnum("stage").notNull(),
+  assignedBy: uuid("assigned_by"),
+  assignedAt: timestamp("assigned_at", { withTimezone: true }).notNull().defaultNow(),
+  conflictDeclaredAt: timestamp("conflict_declared_at", { withTimezone: true }),
+  scores: jsonb("scores").$type<Record<string, 0 | 1 | 2>>().notNull().default({}),
+  comments: jsonb("comments").$type<Record<string, string>>().notNull().default({}),
+  opinion: text("opinion"),
+  total: numeric("total", { precision: 5, scale: 2, mode: "number" }),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }),
+});
+
+export const sealAwardStatusEnum = pgEnum("seal_award_status", ["active", "suspended", "cancelled", "expired"]);
+
+export const sealAwards = pgTable("seal_awards", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  applicationId: uuid("application_id").notNull(),
+  schoolId: uuid("school_id").notNull(),
+  level: text("level").notNull(),
+  score: numeric("score", { precision: 5, scale: 2, mode: "number" }).notNull(),
+  code: text("code").notNull(),
+  awardedAt: timestamp("awarded_at", { withTimezone: true }).notNull(),
+  validUntil: timestamp("valid_until", { withTimezone: true }).notNull(),
+  status: sealAwardStatusEnum("status").notNull().default("active"),
+  statusReason: text("status_reason"),
+  statusChangedAt: timestamp("status_changed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const sealHistory = pgTable("seal_history", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  applicationId: uuid("application_id").notNull(),
+  actorId: uuid("actor_id"),
+  kind: text("kind").notNull(),
+  note: text("note"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

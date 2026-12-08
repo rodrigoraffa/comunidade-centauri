@@ -82,3 +82,21 @@ Todas com RLS ligada e sem acesso pela API pública; o balde `materials` é priv
 | `tickets`, `ticket_messages`, `ticket_attachments` | Central de Suporte; número sequencial; notas internas; anexos no balde privado `tickets` |
 
 Todas com RLS ligada e sem acesso pela API pública.
+
+## Implementado na Fase 6 (`supabase/migrations/20261208000200_formacao.sql`)
+
+| Tabela | Notas |
+| --- | --- |
+| `wizard_sessions` | Respostas e relatório do assistente, com a versão das regras; só a própria pessoa vê |
+| `offerings` | Curso, oficina, palestra ou evento; formato, vagas, carga horária, presença mínima, preço e preço para filiados; oferta paga exige aprovação e o preço aprovado não muda (gatilho) |
+| `offering_sessions`, `attendance` | Encontros e presença por inscrição |
+| `registrations` | Uma inscrição ativa por pessoa e oferta; situação (aguardando pagamento, confirmada, cancelada) |
+| `certificates` | Código público único, emissão e revogação com motivo |
+| `payments` (alterada) | `affiliation_id` agora opcional e novo `registration_id`; exatamente um dos dois (`payments_one_purpose`) |
+| `seal_criteria_versions`, `seal_criteria` | Versões de critérios com níveis, validade, limite de divergência, prazos de recurso e de nova tentativa; uma versão ativa por vez; aprovada não muda (gatilhos) |
+| `seal_evaluators` | Avaliadores marcados pelo superadministrador |
+| `seal_applications`, `seal_evidence`, `seal_attachments` | Pedido da escola (um em aberto por vez), evidências por critério, anexos no balde privado `seal` |
+| `seal_reviews` | Uma avaliação por avaliador e pedido; etapas inicial, desempate e recurso; declaração de conflito |
+| `seal_awards`, `seal_history` | Selo concedido com nível, validade e código público; histórico somente inserção |
+
+Todas com RLS ligada e sem acesso pela API pública.
