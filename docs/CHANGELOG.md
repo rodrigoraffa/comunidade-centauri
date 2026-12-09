@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-08 — Nova página inicial (inspirada no protótipo da Base44)
+- Página inicial redesenhada: faixa de abertura escura com céu estrelado em CSS, selo, título em duas cores, botões de cadastro e a trajetória do Clube Centauri (desde 2015, 40+ escolas, 50 mil+ seguidores).
+- "Um ecossistema completo": os 10 módulos em cartões com ícones, sobre fundo estrelado, cada cartão inteiro clicável.
+- "Astronomia para todos": conta gratuita, rede de clubes e filiação como sustentação do projeto, com link para os planos.
+- Convite final "Pronto para explorar o cosmos?" (só para quem não entrou). Quem já entrou vê atalhos para fóruns e organizações no topo.
+- Fonte de títulos Barlow Condensed (pacote `@fontsource/barlow-condensed`, servida pelo próprio site) e cabeçalho com o tom mais escuro do tema (D-028).
+- Ficou de fora do protótipo: números inventados de clubes e membros, a promessa de "100% gratuito" (há filiação), textos com pouco contraste e cartões que só aparecem com animação.
+
 ## 2026-12-08 — Fase 6 (formação)
 - Migração `20261208000200_formacao.sql`: relatórios do assistente, ofertas, encontros, inscrições, presença, certificados, versões e critérios do Selo, avaliadores, pedidos, evidências, anexos, avaliações, selos concedidos e histórico; pagamentos agora também servem inscrições; balde privado `seal` (10 MB); RLS em todas as tabelas novas.
 - Assistente de criação de clubes com relatório personalizado e PDF (D-025).

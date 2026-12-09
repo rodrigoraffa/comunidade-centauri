@@ -167,6 +167,12 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Avaliação:** avaliadores são administradores Centauri marcados pelo superadministrador. Avaliação cega (não vê as notas dos outros). Antes de ver as evidências, declara ausência de conflito; tem conflito quem participa ou participou da escola nos últimos 2 anos. Desempate por terceiro avaliador quando a diferença passa do limite da versão. Zero em critério obrigatório impede o Selo.
 - **Validade:** o Selo vence sozinho no fim da validade (rotina diária das filiações). Página pública de verificação por código e selo na página da escola.
 
+### D-028 — Página inicial com faixas escuras e fonte de títulos
+- **Data:** 08/12/2026 · **Situação:** aplicada; revisável no PR
+- **Contexto:** o Rodrigo pediu uma página inicial inspirada no protótipo feito na Base44 (centauriplus.base44.app), aproveitando só os pontos positivos.
+- **Solução:** faixas de largura total com céu estrelado em CSS (`.starfield`), tom `space-950` (#12142e), fonte de títulos Barlow Condensed via `@fontsource` (sem chamadas a serviços externos, custo zero), ícones SVG próprios em `src/components/icons.tsx`. Corpo do site continua claro. Complementa a D-010 enquanto não houver fonte oficial.
+- **Números exibidos:** são do Clube de Astronomia Centauri (fornecidos pelo Rodrigo), rotulados como tal; não são métricas da plataforma. Atualizar em `TRAJECTORY` (`src/app/page.tsx`).
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |
