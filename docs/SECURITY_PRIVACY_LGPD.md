@@ -18,7 +18,7 @@ Regras para menores ainda **pendentes de análise jurídica**. Até lá, o beta 
 - Fotos de estudantes só com autorização de imagem registrada.
 - Sem mensagens privadas na primeira versão. Denúncia em todo conteúdo.
 - Exportação e exclusão de dados pelo próprio usuário; prazos de retenção documentados.
-- Localização: guardar município, não coordenadas.
+- Localização: guardar município, não coordenadas. Na página de passagens da ISS (D-029) a localização do aparelho só é lida quando a pessoa clica, é arredondada a ~1 km e usada só no navegador: não vai ao servidor nem fica guardada.
 
 ## Backup (custo zero)
 - Supabase Free não tem backup: `pg_dump` diário via GitHub Actions, criptografado, enviado ao Cloudflare R2 Free; retenção de 30 dias.

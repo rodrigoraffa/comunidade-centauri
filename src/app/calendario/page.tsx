@@ -81,6 +81,9 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
           Horários de {city.name}
           {city.uf ? ` (${city.uf})` : ""}. Calculados com o Astronomy Engine; chuvas de meteoros com datas aproximadas.
         </p>
+        <p className="text-slate-700">
+          Quer ver a Estação Espacial? Consulte as <Link href="/iss">próximas passagens visíveis da ISS</Link>.
+        </p>
       </div>
 
       <form action="/calendario" className="card flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
