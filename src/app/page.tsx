@@ -125,11 +125,11 @@ export default async function HomePage() {
           </p>
           <h1 id="titulo" className="display mt-5 text-5xl sm:text-7xl">
             <span className="block text-star-400">Comunidade Centauri</span>
-            <span className="mt-1 block">A rede dos clubes científicos</span>
+            <span className="mt-1 block">Conectado com o cosmos</span>
           </h1>
           <p className="mt-6 max-w-2xl text-lg text-brand-100">
-            Escolas, professores, estudantes e grupos de estudo conectados: encontre materiais, acompanhe o céu e receba
-            apoio para criar e manter o seu clube.
+            A Comunidade Centauri é o ponto de encontro da astronomia brasileira. Conecte-se a clubes de astronomia,
+            observadores, grupos de estudos, equipes olímpicas e entusiastas de todo o país.
           </p>
           {actor.userId ? (
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">

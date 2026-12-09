@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-08 — Texto do topo da página inicial
+- Título "Comunidade Centauri / Conectado com o cosmos" e novo texto de apresentação, definidos pelo Rodrigo.
+
 ## 2026-12-08 — Nova página inicial (inspirada no protótipo da Base44)
 - Página inicial redesenhada: faixa de abertura escura com céu estrelado em CSS, selo, título em duas cores, botões de cadastro e a trajetória do Clube Centauri (desde 2015, 40+ escolas, 50 mil+ seguidores).
 - "Um ecossistema completo": os 10 módulos em cartões com ícones, sobre fundo estrelado, cada cartão inteiro clicável.
