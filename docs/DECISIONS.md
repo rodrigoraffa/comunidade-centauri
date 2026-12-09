@@ -61,7 +61,7 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 
 ### D-010 — Identidade visual a partir do logo do Clube
 - **Data:** 07/12/2026 · **Situação:** aplicada; logo enviado pelo Rodrigo
-- **Solução:** cores extraídas do logo oficial: azul-noite `#313464` e laranja `#F49727`, com tons derivados em `src/app/globals.css`. Logo no cabeçalho, na página inicial e como ícone do site (`public/logo-centauri.png`, `src/app/icon.png`). Fonte do sistema até haver fonte oficial.
+- **Solução:** cores extraídas do logo oficial: azul-noite `#313464` (substituído pelo Luminous Blue, ver D-030) e laranja `#F49727`, com tons derivados em `src/app/globals.css`. Logo no cabeçalho, na página inicial e como ícone do site (`public/logo-centauri.png`, `src/app/icon.png`). Fonte do sistema até haver fonte oficial.
 - **Pendente:** versão do logo em arquivo vetorial (SVG) e fonte oficial, se existirem.
 
 ### D-011 — Testes e CI
@@ -179,6 +179,12 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Solução:** página pública `/iss`. O servidor baixa o TLE da ISS do CelesTrak (público, gratuito, sem chave) e guarda por 6 horas (`unstable_cache`, mais cópia em memória se o CelesTrak cair). O navegador calcula as passagens com satellite.js (MIT, SGP4) nos próximos 10 dias. Passagem visível = ISS a 10° ou mais do horizonte, iluminada pelo Sol (fora da sombra da Terra) e Sol a −6° ou menos para o observador; mínimo de 1 minuto. Mostra aparecimento, ponto mais alto, desaparecimento (com direção), duração e magnitude estimada.
 - **Localização (LGPD):** a pessoa escolhe usar a localização do aparelho (só ao clicar), uma capital ou latitude e longitude. As coordenadas são arredondadas a 0,01° e usadas só no navegador: não vão ao servidor, não ficam em cookie nem no aparelho. A página diz isso. `Permissions-Policy` passou de `geolocation=()` para `geolocation=(self)`.
 - **Limites:** horários podem variar alguns minutos depois de manobras da estação; com TLE de mais de 30 dias a página não faz previsão.
+
+### D-030 — Azul da Comunidade: Pantone 19-3952 TCX Luminous Blue
+- **Data:** 09/12/2026 · **Situação:** aprovada pelo Rodrigo (pediu "deixe as cores da comunidade centauri nessa", com a amostra do Pantone)
+- **Solução:** o azul principal passa de `#313464` para `#1F3A7D` (valor medido na amostra enviada). Tons derivados no mesmo matiz em `src/app/globals.css` (`brand-50` a `brand-900` e `space-950`); laranja `#F49727` mantido. Cor do navegador no celular (`themeColor`) em `#142652`.
+- **Acessibilidade (WCAG AA):** branco sobre `brand-700` 10,7:1; `brand-900` sobre o laranja 6,5:1; laranja sobre `brand-700` 4,75:1; `brand-700` sobre `brand-50` 9,6:1.
+- **Observação:** o logo (PNG) continua com o azul antigo; trocar quando houver versão nova do arquivo.
 
 ## Pendentes (por prioridade)
 

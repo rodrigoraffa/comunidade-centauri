@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-09 — Novo azul da Comunidade
+- Azul principal agora é o Pantone 19-3952 TCX Luminous Blue (`#1F3A7D`), com tons derivados; laranja mantido (D-030).
+
 ## 2026-12-09 — Site abre antes da configuração do banco
 - Sem as variáveis do banco, a página inicial e o calendário abrem com o conteúdo calculado (eventos do céu); materiais, blog, podcast e eventos próprios aparecem quando o banco estiver ligado. `/iss` já não dependia do banco. As demais páginas continuam exigindo a configuração (ver DEPLOYMENT.md).
 - Testes no navegador esperam o título da página antes da verificação de acessibilidade (evita falha intermitente).
