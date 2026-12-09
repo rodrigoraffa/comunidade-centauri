@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-09 — Passagens visíveis da ISS
+- Nova página `/iss` ("Observe a ISS"), no menu e no calendário: próximas passagens visíveis da Estação Espacial em 10 dias, pela localização do aparelho, por capital ou por latitude e longitude (D-029).
+- Dados orbitais do CelesTrak (cache de 6 h no servidor); cálculo no navegador com satellite.js. A localização não sai do aparelho.
+- Cabeçalho `Permissions-Policy` libera a geolocalização só para o próprio site.
+
 ## 2026-12-08 — Texto do topo da página inicial
 - Título "Comunidade Centauri / Conectado com o cosmos" e novo texto de apresentação, definidos pelo Rodrigo.
 

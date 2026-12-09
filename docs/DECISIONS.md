@@ -173,6 +173,13 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Solução:** faixas de largura total com céu estrelado em CSS (`.starfield`), tom `space-950` (#12142e), fonte de títulos Barlow Condensed via `@fontsource` (sem chamadas a serviços externos, custo zero), ícones SVG próprios em `src/components/icons.tsx`. Corpo do site continua claro. Complementa a D-010 enquanto não houver fonte oficial.
 - **Números exibidos:** são do Clube de Astronomia Centauri (fornecidos pelo Rodrigo), rotulados como tal; não são métricas da plataforma. Atualizar em `TRAJECTORY` (`src/app/page.tsx`).
 
+### D-029 — Passagens visíveis da ISS calculadas no navegador
+- **Data:** 09/12/2026 · **Situação:** implementada (decisão técnica, revisável no PR)
+- **Contexto:** o Rodrigo pediu uma página com as próximas passagens visíveis da ISS a partir da localização da pessoa, como a página "Observe a ISS" do site do Clube.
+- **Solução:** página pública `/iss`. O servidor baixa o TLE da ISS do CelesTrak (público, gratuito, sem chave) e guarda por 6 horas (`unstable_cache`, mais cópia em memória se o CelesTrak cair). O navegador calcula as passagens com satellite.js (MIT, SGP4) nos próximos 10 dias. Passagem visível = ISS a 10° ou mais do horizonte, iluminada pelo Sol (fora da sombra da Terra) e Sol a −6° ou menos para o observador; mínimo de 1 minuto. Mostra aparecimento, ponto mais alto, desaparecimento (com direção), duração e magnitude estimada.
+- **Localização (LGPD):** a pessoa escolhe usar a localização do aparelho (só ao clicar), uma capital ou latitude e longitude. As coordenadas são arredondadas a 0,01° e usadas só no navegador: não vão ao servidor, não ficam em cookie nem no aparelho. A página diz isso. `Permissions-Policy` passou de `geolocation=()` para `geolocation=(self)`.
+- **Limites:** horários podem variar alguns minutos depois de manobras da estação; com TLE de mais de 30 dias a página não faz previsão.
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |

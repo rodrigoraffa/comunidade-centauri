@@ -38,7 +38,8 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+  // Localização liberada só para o próprio site (página de passagens da ISS; o cálculo é local).
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=()" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
 ];
 
@@ -48,6 +49,11 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   poweredByHeader: false,
   turbopack: {
+    // satellite.js: só a versão JavaScript (ver src/lib/empty-module.ts).
+    resolveAlias: {
+      "#wasm-single-thread": "./src/lib/empty-module.ts",
+      "#wasm-multi-thread": "./src/lib/empty-module.ts",
+    },
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
