@@ -18,7 +18,7 @@ test.describe.configure({ mode: "serial" });
 
 test("página inicial é acessível", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("clubes científicos");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Conectado com o cosmos");
   await expectNoSeriousA11yIssues(page);
 });
 
