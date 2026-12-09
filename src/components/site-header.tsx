@@ -79,9 +79,12 @@ export async function SiteHeader() {
   );
 
   return (
-    <header className="bg-brand-900 text-white">
+    <header className="border-b border-white/10 bg-space-950 text-white">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-        <Link href="/" className="flex items-center gap-2 font-bold tracking-tight">
+        <Link
+          href="/"
+          className="flex items-center gap-2 text-xl font-bold uppercase tracking-wide [font-family:var(--font-display)]"
+        >
           <Image src="/logo-centauri.png" alt="" width={36} height={36} priority />
           Comunidade Centauri
         </Link>

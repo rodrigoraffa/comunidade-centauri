@@ -14,7 +14,14 @@
   --color-brand-900: #1e2045;
   --color-star-400: #f49727;
   --color-star-500: #d97f12;
+  --color-space-950: #12142e;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Faixas de largura total (página inicial) sem criar rolagem horizontal. */
+body {
+  overflow-x: clip;
 }
 
 html {
@@ -49,5 +56,64 @@ body {
   }
   .link {
     @apply font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900;
+  }
+  /* Ocupa a largura toda da janela, mesmo dentro do contêiner central. */
+  .full-bleed {
+    @apply relative left-1/2 w-screen -translate-x-1/2;
+  }
+  .display {
+    font-family: var(--font-display);
+    @apply font-extrabold uppercase leading-[0.95] tracking-tight;
+  }
+  .pill {
+    @apply inline-flex items-center gap-2 rounded-full border border-star-400/50 bg-star-400/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-star-400;
+  }
+  .icon-tile {
+    @apply flex h-11 w-11 items-center justify-center rounded-lg bg-star-400/15 text-star-400;
+  }
+}
+
+/* Céu estrelado em CSS puro, com brilho laranja atrás do título. */
+.starfield {
+  background-color: var(--color-space-950);
+  background-image:
+    radial-gradient(ellipse 60% 45% at 50% 30%, rgb(244 151 39 / 0.16), transparent 70%),
+    radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 41% 62%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 73% 26%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 88% 81%, rgb(255 255 255 / 0.6) 50%, transparent 51%),
+    radial-gradient(1px 1px at 27% 88%, rgb(255 255 255 / 0.6) 50%, transparent 51%),
+    radial-gradient(1px 1px at 58% 8%, rgb(255 255 255 / 0.5) 50%, transparent 51%),
+    radial-gradient(1px 1px at 5% 55%, rgb(255 255 255 / 0.5) 50%, transparent 51%),
+    linear-gradient(180deg, var(--color-space-950), var(--color-brand-900));
+  background-size:
+    100% 100%,
+    220px 220px,
+    310px 310px,
+    270px 270px,
+    190px 190px,
+    350px 350px,
+    240px 240px,
+    290px 290px,
+    100% 100%;
+}
+
+.lift {
+  transition:
+    transform 150ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+.lift:hover,
+.lift:focus-within {
+  transform: translateY(-2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lift {
+    transition: none;
+  }
+  .lift:hover,
+  .lift:focus-within {
+    transform: none;
   }
 }
