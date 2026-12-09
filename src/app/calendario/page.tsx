@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getDb } from "@/lib/db";
+import { tryGetDb } from "@/lib/db";
 import { getOwnProfile } from "@/modules/accounts";
 import { getCurrentActor } from "@/modules/accounts/session";
+import { ANONYMOUS } from "@/modules/permissions";
 import { CAPITALS, compass, getMonth, localParts, resolveCity, skyToday } from "@/modules/calendar";
 
 export const metadata: Metadata = { title: "Calendário astronômico" };
@@ -39,9 +40,10 @@ const KIND_ICON: Record<string, string> = {
 export default async function CalendarPage({ searchParams }: PageProps<"/calendario">) {
   const sp = await searchParams;
   const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
-  const actor = await getCurrentActor();
-  const db = getDb();
-  const profile = actor.userId ? await getOwnProfile(db, actor) : null;
+  // Sem banco configurado, o calendário mostra só os eventos calculados.
+  const actor = await getCurrentActor().catch(() => ANONYMOUS);
+  const db = tryGetDb();
+  const profile = actor.userId && db ? await getOwnProfile(db, actor).catch(() => null) : null;
   const city = resolveCity({ cidade: one("cidade"), lat: one("lat"), lon: one("lon") }, profile?.municipalityIbge);
   const now = new Date();
   const today = localParts(now, city.timeZone);

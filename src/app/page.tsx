@@ -1,8 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons";
-import { getDb } from "@/lib/db";
+import { tryGetDb } from "@/lib/db";
 import { getCurrentActor } from "@/modules/accounts/session";
+import { ANONYMOUS } from "@/modules/permissions";
 import { getMonth, localParts, resolveCity } from "@/modules/calendar";
 import { listContent } from "@/modules/content";
 import { listPublished } from "@/modules/library";
@@ -93,15 +94,18 @@ const VALUES: { title: string; text: string; icon: IconName }[] = [
 const fmtDay = (d: Date, tz: string) => d.toLocaleDateString("pt-BR", { timeZone: tz, day: "numeric", month: "short" });
 
 export default async function HomePage() {
-  const db = getDb();
-  const actor = await getCurrentActor();
+  // Sem banco configurado, a página abre só com o conteúdo calculado (céu) e fixo.
+  const db = tryGetDb();
+  const actor = await getCurrentActor().catch(() => ANONYMOUS);
+  const fromDb = <T,>(load: (d: NonNullable<typeof db>) => Promise<T[]>): Promise<T[]> =>
+    db ? load(db).catch(() => []) : Promise.resolve([]);
   const city = resolveCity({});
   const now = new Date();
   const { year, month } = localParts(now, city.timeZone);
   const [materials, episodes, posts, thisMonth, nextMonth] = await Promise.all([
-    listPublished(db, { limit: 3 }),
-    listContent(db, "podcast", { limit: 3 }),
-    listContent(db, "blog", { limit: 3 }),
+    fromDb((d) => listPublished(d, { limit: 3 })),
+    fromDb((d) => listContent(d, "podcast", { limit: 3 })),
+    fromDb((d) => listContent(d, "blog", { limit: 3 })),
     getMonth(db, year, month, city),
     getMonth(db, month === 12 ? year + 1 : year, month === 12 ? 1 : month + 1, city),
   ]);

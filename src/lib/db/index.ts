@@ -29,3 +29,16 @@ export function getDb(): Database {
   }
   return globalForDb.__centauriDb;
 }
+
+/**
+ * Conexão, ou null quando o banco ainda não está configurado (variáveis ausentes).
+ * Só para páginas públicas que também têm conteúdo sem banco (início, calendário):
+ * assim o site abre, com menos conteúdo, antes da configuração terminar.
+ */
+export function tryGetDb(): Database | null {
+  try {
+    return getDb();
+  } catch {
+    return null;
+  }
+}
