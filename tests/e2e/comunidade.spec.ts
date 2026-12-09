@@ -15,6 +15,8 @@ let topicUrl = "";
 const phone = `11 9${String(stamp).slice(-4)}-${String(stamp).slice(-8, -4)}`;
 
 async function expectNoSeriousA11yIssues(page: Page) {
+  // Next 16 envia o <title> por streaming: esperar por ele antes de analisar.
+  await expect(page).toHaveTitle(/\S/);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(serious.map((v) => `${v.id}: ${v.help}`)).toEqual([]);

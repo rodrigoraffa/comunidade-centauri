@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-09 — Site abre antes da configuração do banco
+- Sem as variáveis do banco, a página inicial e o calendário abrem com o conteúdo calculado (eventos do céu); materiais, blog, podcast e eventos próprios aparecem quando o banco estiver ligado. `/iss` já não dependia do banco. As demais páginas continuam exigindo a configuração (ver DEPLOYMENT.md).
+- Testes no navegador esperam o título da página antes da verificação de acessibilidade (evita falha intermitente).
+
 ## 2026-12-09 — Passagens visíveis da ISS
 - Nova página `/iss` ("Observe a ISS"), no menu e no calendário: próximas passagens visíveis da Estação Espacial em 10 dias, pela localização do aparelho, por capital ou por latitude e longitude (D-029).
 - Dados orbitais do CelesTrak (cache de 6 h no servidor); cálculo no navegador com satellite.js. A localização não sai do aparelho.

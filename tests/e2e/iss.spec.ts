@@ -17,6 +17,8 @@ test("passagens da ISS: escolher capital calcula no navegador", async ({ page })
   // O cálculo é local: nada sai do navegador com a localização.
   expect(requests.filter((u) => /lat|lon|-23\.5/.test(u))).toEqual([]);
 
+  // Next 16 envia o <title> por streaming: esperar por ele antes de analisar.
+  await expect(page).toHaveTitle(/\S/);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(serious.map((v) => `${v.id}: ${v.help}`)).toEqual([]);

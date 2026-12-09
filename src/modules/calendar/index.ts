@@ -41,15 +41,24 @@ export function resolveCity(
 }
 
 /** Eventos do mês: calculados + cadastrados pela administração. */
-export async function getMonth(db: Db, year: number, month: number, city: City): Promise<CalendarEntry[]> {
+/** Eventos do mês. Sem banco (`db` nulo ou fora do ar), mostra só os eventos calculados. */
+export async function getMonth(db: Db | null, year: number, month: number, city: City): Promise<CalendarEntry[]> {
   const start = localMidnight(year, month, 1, city.timeZone);
   const end =
     month === 12 ? localMidnight(year + 1, 1, 1, city.timeZone) : localMidnight(year, month + 1, 1, city.timeZone);
-  const curated = await db
-    .select()
-    .from(calendarEvents)
-    .where(and(eq(calendarEvents.hidden, false), gte(calendarEvents.startsAt, start), lt(calendarEvents.startsAt, end)))
-    .orderBy(asc(calendarEvents.startsAt));
+  const curated = db
+    ? await db
+        .select()
+        .from(calendarEvents)
+        .where(
+          and(eq(calendarEvents.hidden, false), gte(calendarEvents.startsAt, start), lt(calendarEvents.startsAt, end)),
+        )
+        .orderBy(asc(calendarEvents.startsAt))
+        .catch((err: unknown) => {
+          console.error("[calendario] eventos próprios indisponíveis", err);
+          return [];
+        })
+    : [];
   const entries: CalendarEntry[] = [
     ...monthEvents(year, month, city).map((e) => ({ ...e, source: "astro" as const })),
     ...curated.map((c) => ({
