@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 — Login obrigatório
+- Só o calendário astronômico e a passagem da ISS ficam abertos a visitantes, além do início, das telas de conta e dos textos legais (D-035). As demais páginas levam a `/entrar` e voltam à página pedida após o login.
+- Regra no servidor: `isPublicPath` em `src/modules/permissions` aplicada pelo `src/proxy.ts`; `/forum` também exige sessão na própria página.
+- Início: visitantes não veem materiais da Biblioteca nem episódios e artigos; aparece o convite para entrar.
+- Testes: unitários da lista de páginas abertas e fechadas; e2e dos visitantes agora conferem o redirecionamento e repetem a navegação com conta.
+
 ## 2026-12-10 — Superclube
 - Novo tipo exclusivo de organização "Superclube" para o Clube de Astronomia Centauri (D-034): só pode existir um, fica no topo da hierarquia e é atribuído pelo superadministrador em `/admin/organizacoes` (ação `organization.superclub.assign`, auditada).
 - `/organizacoes` mostra o Superclube num cartão de destaque acima da lista.

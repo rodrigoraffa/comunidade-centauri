@@ -44,11 +44,19 @@ test.beforeAll(async () => {
   );
 });
 
-test("visitante navega pela Biblioteca, Makers, calendário, blog e podcast", async ({ page }) => {
+test("visitante só abre o calendário; Biblioteca, Makers, blog e podcast pedem login (D-035)", async ({ page }) => {
+  await page.goto("/calendario");
+  await expect(page.getByRole("heading", { level: 1, name: "Calendário astronômico" })).toBeVisible();
+  await expectNoSeriousA11yIssues(page);
+  for (const path of ["/biblioteca", "/makers", "/blog", "/podcast", "/biblioteca/novo"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(new RegExp(`/entrar\\?next=${encodeURIComponent(path)}`));
+  }
+
+  await login(page, teacher.email, "/biblioteca");
   for (const [path, heading] of [
     ["/biblioteca", "Biblioteca Centauri"],
     ["/makers", "Centauri Makers"],
-    ["/calendario", "Calendário astronômico"],
     ["/blog", "Blog do Clube Centauri"],
     ["/podcast", "CentauriCast"],
   ] as const) {
@@ -56,8 +64,6 @@ test("visitante navega pela Biblioteca, Makers, calendário, blog e podcast", as
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
     await expectNoSeriousA11yIssues(page);
   }
-  await page.goto("/biblioteca/novo");
-  await expect(page).toHaveURL(/\/entrar/);
 });
 
 test("calendário troca de cidade e mostra o céu de hoje", async ({ page }) => {
@@ -101,14 +107,13 @@ test("professora envia material com arquivo e manda para revisão", async ({ pag
   await expect(page.getByRole("link", { name: title })).toHaveCount(0);
 });
 
-test("material publicado pode ser baixado por visitante com link temporário", async ({ page }) => {
+test("material publicado pode ser baixado por quem entrou, com link temporário", async ({ page }) => {
   // A revisão com a conta administrativa (MFA) é coberta nos testes de integração.
   await sql(
     "update public.materials set status = 'published', published_at = now(), access = 'public' where slug = $1",
     [materialSlug],
   );
-  await page.context().clearCookies();
-  await page.goto(`/biblioteca?q=${encodeURIComponent(String(stamp))}`);
+  await login(page, teacher.email, `/biblioteca?q=${encodeURIComponent(String(stamp))}`);
   await page.getByRole("link", { name: title }).click();
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
   await expectNoSeriousA11yIssues(page);
@@ -120,9 +125,9 @@ test("material publicado pode ser baixado por visitante com link temporário", a
   const file = await page.request.get(signed);
   expect((await file.body()).subarray(0, 5).toString()).toBe("%PDF-");
 
-  // Material só para cadastrados: visitante é mandado para entrar.
-  await sql("update public.materials set access = 'registered' where slug = $1", [materialSlug]);
+  // Sem sessão, nem material público baixa: visitante é mandado para entrar (D-035).
+  await page.context().clearCookies();
   const denied = await page.request.get(href!, { maxRedirects: 0 });
-  expect(denied.status()).toBe(303);
+  expect([303, 307]).toContain(denied.status());
   expect(denied.headers()["location"]).toContain("/entrar");
 });

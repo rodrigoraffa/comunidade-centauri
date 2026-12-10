@@ -219,6 +219,12 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Impactos:** sem custo. Duas migrações (`20261210000300_superclube_tipo.sql` acrescenta o valor; `20261210000400_superclube_regras.sql` cria as regras, em arquivo separado porque o Postgres só usa um valor novo de enum depois da transação que o criou). Filiação: o Superclube não tem modalidade de filiação própria (como clubes e equipes).
 - **Depois de publicar:** o superadministrador clica em "Tornar Superclube" na linha do Clube de Astronomia Centauri em `/admin/organizacoes`.
 
+### D-035 — Login obrigatório, exceto calendário e ISS
+- **Data:** 10/12/2026 · **Situação:** aprovada pelo Rodrigo ("vamos deixar apenas o calendario e a passagem da iss como pontos abertos, todo o resto o usuario deve estar logado com sua conta")
+- **Contexto:** fóruns, Biblioteca, Makers, organizações, blog, podcast, cursos, Selo, filiação e validação de certificados abriam para visitantes.
+- **Solução:** lista única de páginas abertas em `src/modules/permissions/public-paths.ts` (`isPublicPath`), aplicada no servidor pelo `src/proxy.ts`: sem sessão, qualquer outra página redireciona para `/entrar?next=<página>`. Continuam abertos, além do calendário e da ISS: o início (porta de entrada, sem materiais nem episódios para visitantes), as telas de conta (entrar, criar, recuperar e redefinir senha, verificação), termos, privacidade e política de moderação (precisam ser lidos antes do cadastro), `/acesso-negado` e as rotas técnicas `/auth/*` e `/api/*`, que fazem a própria verificação (confirmação de e-mail e tarefas agendadas com `CRON_SECRET`). As permissões finas da matriz continuam valendo depois do login.
+- **Impactos:** sem custo. A validação de certificados (`/certificados`) e a vitrine de planos (`/filiacao`) passam a exigir conta; se o Rodrigo quiser que terceiros validem certificados sem conta, basta incluir `/certificados` na lista. Testes e2e dos visitantes passaram a conferir o redirecionamento.
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |

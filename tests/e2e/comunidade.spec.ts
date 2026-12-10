@@ -45,12 +45,19 @@ test.beforeAll(async () => {
   forumId = forum!.id;
 });
 
-test("visitante vê fóruns e organizações, mas não publica", async ({ page }) => {
+test("visitante é levado a entrar antes de ver fóruns e organizações (D-035)", async ({ page }) => {
+  for (const path of ["/forum", `/forum/${forumId}`, "/organizacoes"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/entrar\?next=/);
+  }
+  // Depois do login, volta para a página pedida.
   await page.goto("/forum");
+  await page.getByLabel("E-mail").fill(member.email);
+  await page.getByLabel("Senha").fill(password);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page).toHaveURL(/\/forum$/);
   await expect(page.getByRole("link", { name: forumName })).toBeVisible();
   await expectNoSeriousA11yIssues(page);
-  await page.getByRole("link", { name: forumName }).click();
-  await expect(page.getByRole("button", { name: "Publicar tópico" })).toHaveCount(0);
   await page.goto("/organizacoes");
   await expectNoSeriousA11yIssues(page);
 });

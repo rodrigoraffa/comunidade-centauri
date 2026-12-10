@@ -76,7 +76,7 @@ const TRAJECTORY = [
 const VALUES: { title: string; text: string; icon: IconName }[] = [
   {
     title: "Conta gratuita",
-    text: "Fóruns, calendário, páginas de clubes e boa parte da Biblioteca abertos a quem criar uma conta.",
+    text: "Fóruns, páginas de clubes, Biblioteca, Makers e cursos abertos a quem criar uma conta. Calendário e ISS ficam abertos a todos.",
     icon: "sparkles",
   },
   {
@@ -97,8 +97,9 @@ export default async function HomePage() {
   // Sem banco configurado, a página abre só com o conteúdo calculado (céu) e fixo.
   const db = tryGetDb();
   const actor = await getCurrentActor().catch(() => ANONYMOUS);
+  // Quem não entrou vê só o céu (D-035): materiais, blog e podcast exigem conta.
   const fromDb = <T,>(load: (d: NonNullable<typeof db>) => Promise<T[]>): Promise<T[]> =>
-    db ? load(db).catch(() => []) : Promise.resolve([]);
+    db && actor.userId ? load(db).catch(() => []) : Promise.resolve([]);
   const city = resolveCity({});
   const now = new Date();
   const { year, month } = localParts(now, city.timeZone);
@@ -217,7 +218,9 @@ export default async function HomePage() {
               Na Biblioteca
             </h2>
           </div>
-          {materials.length === 0 ? (
+          {!actor.userId ? (
+            <p className="text-sm text-slate-700">Entre na sua conta para ver os materiais da Biblioteca.</p>
+          ) : materials.length === 0 ? (
             <p className="text-sm text-slate-700">Os primeiros materiais estão sendo preparados.</p>
           ) : (
             <ul className="space-y-2 text-sm">
@@ -243,7 +246,9 @@ export default async function HomePage() {
               Do Clube Centauri
             </h2>
           </div>
-          {episodes.length + posts.length === 0 ? (
+          {!actor.userId ? (
+            <p className="text-sm text-slate-700">Entre na sua conta para ver os episódios e artigos.</p>
+          ) : episodes.length + posts.length === 0 ? (
             <p className="text-sm text-slate-700">Episódios e artigos aparecem aqui após a primeira importação.</p>
           ) : (
             <ul className="space-y-2 text-sm">

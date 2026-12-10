@@ -11,3 +11,4 @@ export {
   rolesInOrganization,
   type Action,
 } from "./policy";
+export { isPublicPath } from "./public-paths";

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getDb } from "@/lib/db";
-import { getCurrentActor } from "@/modules/accounts/session";
+import { requireUser } from "@/modules/accounts/session";
 import { listPublicForums } from "@/modules/forums";
 
 export const metadata: Metadata = { title: "Fóruns" };
 
 export default async function ForumsPage() {
-  const actor = await getCurrentActor();
+  await requireUser("/forum");
   const forums = await listPublicForums(getDb());
   const groups = new Map<string, typeof forums>();
   for (const f of forums) {
@@ -19,17 +19,7 @@ export default async function ForumsPage() {
       <div>
         <h1 className="text-2xl font-bold">Fóruns</h1>
         <p className="text-slate-700">
-          Perguntas, projetos e trocas entre clubes e grupos.{" "}
-          {actor.userId ? null : (
-            <>
-              Qualquer pessoa lê; para publicar,{" "}
-              <Link href="/cadastrar" className="link">
-                crie sua conta
-              </Link>
-              .
-            </>
-          )}{" "}
-          Antes de publicar, leia a{" "}
+          Perguntas, projetos e trocas entre clubes e grupos. Antes de publicar, leia a{" "}
           <Link href="/moderacao/politica" className="link">
             política de moderação
           </Link>

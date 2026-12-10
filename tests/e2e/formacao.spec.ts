@@ -42,13 +42,13 @@ test.afterAll(async () => {
   await sql("update public.offerings set status = 'finished' where slug = $1", [slug]);
 });
 
-test("visitante: assistente pede login; cursos, Selo e validação de certificado abrem", async ({ page }) => {
-  await page.goto("/assistente");
-  await expect(page.getByRole("heading", { level: 1, name: "Assistente de criação de clubes" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Entrar" }).last()).toBeVisible();
-  await expectNoSeriousA11yIssues(page);
+test("visitante é levado a entrar; com conta, cursos, Selo e validação de certificado abrem", async ({ page }) => {
+  for (const path of ["/assistente", "/cursos", "/selo", "/certificados", "/certificados/AAAA-BBBB-CCCC"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/entrar\?next=/);
+  }
 
-  await page.goto("/cursos");
+  await login(page, "/cursos");
   await expect(page.getByRole("link", { name: title })).toBeVisible();
   await expectNoSeriousA11yIssues(page);
 
@@ -103,7 +103,7 @@ test("assistente: questionário gera plano personalizado e PDF", async ({ page }
   await expect(page.getByRole("checkbox", { name: "Química" })).toBeChecked();
 });
 
-test("inscrição gratuita, histórico, certificado com validação pública e PDF", async ({ page }) => {
+test("inscrição gratuita, histórico, certificado com validação e PDF", async ({ page }) => {
   await login(page, `/cursos/${slug}`);
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
   // O título da aba chega junto com os metadados (transmitidos depois do conteúdo).
@@ -131,12 +131,15 @@ test("inscrição gratuita, histórico, certificado com validação pública e P
   expect(res.status()).toBe(200);
   expect((await res.body()).subarray(0, 4).toString()).toBe("%PDF");
 
-  await page.context().clearCookies();
+  // A validação exige conta (D-035).
   await page.goto(`/certificados/${code}`);
   await expect(page.getByRole("heading", { name: "Certificado válido" })).toBeVisible();
   await expect(page.getByText(person.name)).toBeVisible();
   await expectNoSeriousA11yIssues(page);
+  await page.context().clearCookies();
+  await page.goto(`/certificados/${code}`);
+  await expect(page).toHaveURL(/\/entrar\?next=/);
   // Sem login, o PDF não é entregue.
   const anon = await page.request.get(`/certificados/${code}/pdf`, { maxRedirects: 0 });
-  expect(anon.status()).toBe(303);
+  expect([303, 307]).toContain(anon.status());
 });
