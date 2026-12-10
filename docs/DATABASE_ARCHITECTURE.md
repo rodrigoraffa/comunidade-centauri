@@ -108,3 +108,12 @@ Todas com RLS ligada e sem acesso pela API pública.
 | Tabela | Notas |
 | --- | --- |
 | `profiles` (alterada) | + `full_name` (opcional, 3 a 120 caracteres, privado: a política `profiles_select_own` limita a leitura ao dono) e `card_organization_id` (organização mostrada na carteirinha; vira nulo se a organização for apagada) |
+
+### Categorias dos clubes (D-037)
+
+| Tabela | Notas |
+| --- | --- |
+| `organization_scores` | Uma linha por organização (exceto escolas): pontos, categoria, detalhamento por atividade e data do cálculo |
+| `organization_score_history` | Um registro por cálculo diário; não aceita alteração (gatilho) e some em cascata com a organização |
+
+Ambas com RLS ligada e sem acesso pela API pública.

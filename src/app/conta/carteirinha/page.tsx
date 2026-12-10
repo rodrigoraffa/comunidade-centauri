@@ -87,7 +87,9 @@ export default async function MemberPage() {
               </div>
               <div>
                 <dt className="text-xs uppercase tracking-wider text-brand-100">Categoria do clube</dt>
-                <dd className="font-semibold text-star-400">{card.category ?? "Em breve"}</dd>
+                <dd className="font-semibold text-star-400">
+                  {card.category ? card.category.category : org ? "Escola, sem categoria" : "Sem clube"}
+                </dd>
               </div>
               <div>
                 <dt className="text-xs uppercase tracking-wider text-brand-100">Membro desde</dt>

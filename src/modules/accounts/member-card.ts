@@ -4,8 +4,8 @@
  * Reúne o que a própria pessoa vê sobre si: nome completo (privado), nome de
  * exibição, desde quando é membro, papéis na plataforma, organizações e
  * filiação. A carteirinha mostra uma organização escolhida pela pessoa entre as
- * que participa. A categoria do clube vem da gamificação por pontos, cuja
- * proposta ainda aguarda aprovação do Rodrigo: até lá, fica vazia.
+ * que participa. A categoria do clube vem da gamificação por pontos (D-037);
+ * escolas não têm categoria própria.
  */
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -15,6 +15,7 @@ import { ValidationError } from "@/lib/errors";
 import { parseInput } from "@/lib/validation";
 import { myAffiliations } from "@/modules/affiliations";
 import { recordAudit } from "@/modules/audit";
+import { getOrganizationCategory } from "@/modules/gamification";
 import { listMyOrganizations } from "@/modules/organizations";
 import type { Actor, OrganizationType } from "@/modules/permissions";
 
@@ -57,6 +58,7 @@ export async function getMemberCard(db: Db, actor: Actor, now = new Date()) {
     myAffiliations(db, actor, now),
   ]);
   const card = pickCardOrganization(organizations, profile.cardOrganizationId);
+  const category = card ? await getOrganizationCategory(db, card.id, now) : null;
   const activeAffiliations = affiliations
     .filter((a) => a.current)
     .map((a) => ({ label: a.label, planName: a.current!.plan.name, endsAt: a.current!.aff.endsAt! }));
@@ -68,8 +70,8 @@ export async function getMemberCard(db: Db, actor: Actor, now = new Date()) {
     organizations,
     eligibleOrganizations: cardEligible(organizations),
     cardOrganization: card,
-    /** Categoria gamificada do clube: pendente de aprovação (D-036). */
-    category: null as string | null,
+    /** Categoria gamificada do clube (D-037); null para escolas ou sem clube. */
+    category,
     affiliations: activeAffiliations,
   };
 }
