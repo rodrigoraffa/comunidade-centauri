@@ -50,6 +50,20 @@ export async function Catalog({
         ) : null}
       </div>
 
+      {kind === "library" ? (
+        <p className="card text-slate-700">
+          Procurando ferramentas, simuladores, cursos e livros abertos?{" "}
+          <Link href="/biblioteca/recursos" className="font-semibold text-brand-700 hover:underline">
+            Veja os recursos digitais
+          </Link>{" "}
+          ou os{" "}
+          <Link href="/biblioteca/recursos?secao=club" className="font-semibold text-brand-700 hover:underline">
+            conteúdos do Clube
+          </Link>
+          .
+        </p>
+      ) : null}
+
       <form role="search" action={base} className="card grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
         <div className="space-y-1 lg:col-span-2">
           <label htmlFor="q" className="block text-sm font-medium">

@@ -63,6 +63,8 @@ Todas as tabelas novas têm RLS ligada e nenhum acesso pela API pública; organi
 | Tabela | Notas |
 | --- | --- |
 | `material_categories` | 11 áreas iniciais |
+| `resource_categories` | Categorias dos recursos digitais (25) e dos conteúdos do Clube (4), por seção; migração `20261210000100_recursos_digitais.sql` (D-031) |
+| `digital_resources` | Links externos curados da Biblioteca: título, instituição, resumo, link, nível, idiomas, formato, duração; ocultar e destacar |
 | `materials` | Biblioteca e Makers (`kind`); acesso (público, cadastrados, filiados); situação (rascunho, em revisão, publicado, devolvido, arquivado); autoria e licença obrigatórias; vídeo só do YouTube |
 | `material_files` | Caminho no balde privado, tipo da lista permitida, até 50 MB, SHA-256 |
 | `content_items` | Itens do blog e do podcast; único por fonte e `guid`; ocultar, destacar, ajuste da administração preservado |

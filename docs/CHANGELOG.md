@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-10 — Recursos digitais na Biblioteca
+- Migração `20261210000100_recursos_digitais.sql`: categorias e recursos digitais, com os 140 recursos (25 categorias) e os 4 conteúdos do Clube trazidos do protótipo da Base44 (D-031).
+- Página `/biblioteca/recursos` com as seções "Recursos digitais" e "Conteúdos do Clube", busca e filtros por categoria e nível; atalho no topo da Biblioteca.
+- Testes: integração das consultas (contagens, filtros, busca com caracteres curinga, itens ocultos); tabelas novas nas verificações de esquema e de RLS.
+
 ## 2026-12-09 — Novo azul da Comunidade
 - Azul principal agora é o Pantone 19-3952 TCX Luminous Blue (`#1F3A7D`), com tons derivados; laranja mantido (D-030).
 

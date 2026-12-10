@@ -30,6 +30,8 @@ const tables = [
   schema.materials,
   schema.materialFiles,
   schema.contentItems,
+  schema.resourceCategories,
+  schema.digitalResources,
   schema.contentImportRuns,
   schema.calendarEvents,
   schema.plans,
