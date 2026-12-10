@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-10 — Página do membro e carteirinha virtual
+- Nova página `/conta/carteirinha` com os dados de membro e a carteirinha virtual: nome completo, clube (com logo, tipo e papel), categoria do clube, membro desde e filiação ativa (D-036).
+- Campo opcional e privado "Nome completo" em Minha conta.
+- Quem participa de mais de uma organização escolhe qual aparece na carteirinha (ação auditada).
+- Categoria gamificada do clube: espaço pronto, com "Em breve" até a aprovação dos níveis e pontos.
+- Migração `20261210000500_carteirinha.sql`.
+- Testes: unitários da escolha da organização; integração do nome completo, da escolha permitida e negada e da auditoria; e2e da carteirinha no computador e no celular.
+
 ## 2026-12-10 — Login obrigatório
 - Só o calendário astronômico e a passagem da ISS ficam abertos a visitantes, além do início, das telas de conta e dos textos legais (D-035). As demais páginas levam a `/entrar` e voltam à página pedida após o login.
 - Regra no servidor: `isPublicPath` em `src/modules/permissions` aplicada pelo `src/proxy.ts`; `/forum` também exige sessão na própria página.

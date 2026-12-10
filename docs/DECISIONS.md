@@ -225,6 +225,12 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Solução:** lista única de páginas abertas em `src/modules/permissions/public-paths.ts` (`isPublicPath`), aplicada no servidor pelo `src/proxy.ts`: sem sessão, qualquer outra página redireciona para `/entrar?next=<página>`. Continuam abertos, além do calendário e da ISS: o início (porta de entrada, sem materiais nem episódios para visitantes), as telas de conta (entrar, criar, recuperar e redefinir senha, verificação), termos, privacidade e política de moderação (precisam ser lidos antes do cadastro), `/acesso-negado` e as rotas técnicas `/auth/*` e `/api/*`, que fazem a própria verificação (confirmação de e-mail e tarefas agendadas com `CRON_SECRET`). As permissões finas da matriz continuam valendo depois do login.
 - **Impactos:** sem custo. A validação de certificados (`/certificados`) e a vitrine de planos (`/filiacao`) passam a exigir conta; se o Rodrigo quiser que terceiros validem certificados sem conta, basta incluir `/certificados` na lista. Testes e2e dos visitantes passaram a conferir o redirecionamento.
 
+### D-036 — Página do membro e carteirinha virtual
+- **Data:** 10/12/2026 · **Situação:** implementada a pedido do Rodrigo ("uma pagina do usuario, com seus dados de membro, também deve ter uma carteirinha virtual onde vai estar cadastrado o nome completo, qual clube ele pertence, qual categoria esse clube gamificado"); categoria gamificada **pendente**
+- **Solução:** página `/conta/carteirinha` com os dados de membro (nome completo, nome de exibição, e-mail, membro desde, papéis na plataforma, organizações com papel e situação, filiações ativas) e a carteirinha virtual (nome completo ou, sem ele, o nome de exibição; clube com logo, tipo e papel; categoria do clube; membro desde; filiação ativa). O nome completo é um campo novo, opcional e privado em "Minha conta". A carteirinha mostra uma organização da qual a pessoa participa (participação e organização ativas): sem escolha, prefere clube, depois Superclube, grupo independente, equipe, grupo de estudo e escola; com mais de uma, a pessoa escolhe (ação auditada `profile.card_organization`).
+- **Categoria do clube:** o Rodrigo escolheu (cartão de decisão, 10/12/2026) uma categoria gamificada por **pontos de atividade**. Níveis, nomes e pontos ainda serão propostos e aprovados por ele; até lá, a carteirinha mostra "Em breve" e nada é calculado.
+- **Impactos:** sem custo. Migração `20261210000500_carteirinha.sql` (colunas `profiles.full_name` e `profiles.card_organization_id`). A página só abre para quem entrou (D-035) e só mostra os dados da própria pessoa.
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |
@@ -237,6 +243,7 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 | 1 | Critérios, níveis e renovação do Selo (6 decisões da proposta) | Pedidos de Selo pelas escolas (estrutura pronta, D-027) | Aprovar a proposta https://claude.ai/artifact/T6TV1pAZ5uqVxXUoRnFFEh e cadastrá-la no painel |
 | 3 | Professores convidados como avaliadores do Selo | Nada (hoje só administradores Centauri avaliam) | Decidir junto com os critérios |
 | 4 | Preços de cursos pagos | Cursos pagos (gratuitos já funcionam) | Cadastrar e aprovar no painel, como os planos |
+| 2 | Níveis, nomes e pontos da categoria gamificada dos clubes (D-036) | Categoria na carteirinha (hoje "Em breve") | Proposta de pontos por atividade, a ser escrita e aprovada |
 | 5 | Domínio | Beta com escolas | .com.br após escolha do nome |
 | 6 | WhatsApp oficial | Nada no beta | Adiar |
 | — | Formalização e CNPJ do Clube | Cobrança real | — |

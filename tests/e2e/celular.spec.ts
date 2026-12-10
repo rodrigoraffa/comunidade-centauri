@@ -45,6 +45,7 @@ test("no celular, as páginas cabem na tela", async ({ page }) => {
     "/assistente",
     "/selo",
     "/certificados",
+    "/conta/carteirinha",
   ]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

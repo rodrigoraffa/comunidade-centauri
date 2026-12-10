@@ -142,3 +142,17 @@ test("denúncia de dado pessoal oculta na hora; moderação decide", async ({ pa
   await expect(page.getByText("Uma mensagem sua foi ocultada pela moderação")).toBeVisible();
   await expect(page.getByText(/Telefone pessoal exposto/)).toBeVisible();
 });
+
+test("membro informa o nome completo e vê a carteirinha com o seu grupo (D-036)", async ({ page }) => {
+  await login(page, owner.email, "/conta");
+  await page.getByLabel("Nome completo").fill(`Dona Completa ${stamp}`);
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByText("Perfil atualizado.")).toBeVisible();
+
+  await page.getByRole("link", { name: "Meus dados de membro e carteirinha" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Meus dados de membro" })).toBeVisible();
+  const card = page.getByRole("article", { name: `Carteirinha de membro de Dona Completa ${stamp}` });
+  await expect(card.getByText(groupName)).toBeVisible();
+  await expect(card.getByText("Em breve")).toBeVisible();
+  await expectNoSeriousA11yIssues(page);
+});

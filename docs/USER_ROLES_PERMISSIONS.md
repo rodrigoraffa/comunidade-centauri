@@ -6,6 +6,8 @@ Papéis de organização (administrador de grupo, coordenador de clube, administ
 
 Quem não entrou na conta só abre: início, calendário astronômico (`/calendario`), passagem da ISS (`/iss`), telas de entrar, criar conta e recuperar senha, termos de uso, política de privacidade e política de moderação. Todas as outras páginas mandam para `/entrar` e voltam à página pedida depois do login. A lista fica em `src/modules/permissions/public-paths.ts` e é aplicada no servidor pelo `src/proxy.ts`, antes da matriz abaixo. Por isso, na coluna "Visitante", um **S** só vale nessas páginas abertas.
 
+Dados próprios (perfil, nome completo e carteirinha em `/conta` e `/conta/carteirinha`) só são vistos e alterados pela própria pessoa; a carteirinha só pode mostrar organizações das quais ela participa (D-036).
+
 Legenda: **S** sim · **P** só na própria organização · **F** só com filiação ativa que dê direito · **—** não.
 
 | Ação | Visitante | Cadastrado | Adm. grupo | Coord. clube | Adm. institucional | Professor | Moderador | Adm. Centauri | Superadm. |

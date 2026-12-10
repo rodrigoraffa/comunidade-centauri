@@ -88,6 +88,8 @@ export const profiles = pgTable("profiles", {
   blockedAt: timestamp("blocked_at", { withTimezone: true }),
   postingSuspendedUntil: timestamp("posting_suspended_until", { withTimezone: true }),
   profilePublic: boolean("profile_public").notNull().default(false),
+  fullName: text("full_name"),
+  cardOrganizationId: uuid("card_organization_id"),
   ...timestamps,
 });
 
