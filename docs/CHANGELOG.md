@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-10 — Ilustrações nos recursos digitais
+- Cada cartão de `/biblioteca/recursos` ganhou uma ilustração própria da sua categoria, sobre o céu estrelado do site, com variação por recurso (D-032).
+
 ## 2026-12-10 — Recursos digitais na Biblioteca
 - Migração `20261210000100_recursos_digitais.sql`: categorias e recursos digitais, com os 140 recursos (25 categorias) e os 4 conteúdos do Clube trazidos do protótipo da Base44 (D-031).
 - Página `/biblioteca/recursos` com as seções "Recursos digitais" e "Conteúdos do Clube", busca e filtros por categoria e nível; atalho no topo da Biblioteca.

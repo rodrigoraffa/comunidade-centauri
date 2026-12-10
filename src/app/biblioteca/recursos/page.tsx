@@ -10,6 +10,7 @@ import {
   RESOURCE_LEVEL_LABELS,
   RESOURCE_SECTIONS,
 } from "@/modules/library";
+import { ResourceArt } from "./art";
 
 export const metadata: Metadata = { title: "Recursos digitais — Biblioteca Centauri" };
 
@@ -119,7 +120,8 @@ export default async function ResourcesPage({ searchParams }: PageProps<"/biblio
             </h2>
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {g.items.map((r) => (
-                <li key={r.id} className="card flex flex-col gap-2">
+                <li key={r.id} className="card lift flex flex-col gap-2 overflow-hidden">
+                  <ResourceArt category={g.slug} seed={r.title} />
                   <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">
                     {r.format ? RESOURCE_FORMAT_LABELS[r.format] : "Grátis"}
                     {r.featured ? " · Destaque" : ""}

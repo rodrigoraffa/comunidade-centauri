@@ -194,6 +194,14 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Impactos:** sem custo nem serviço novo. Só links públicos, sem dados pessoais. RLS ligado e sem acesso pela API pública, como as demais tabelas. Itens podem ser ocultados (`hidden`) ou destacados (`featured`). Sete links oficiais ainda não têm https e foram mantidos como estão na Base44.
 - **Pendente:** tela no painel para cadastrar, editar e ocultar recursos (por enquanto, só por migração). O endereço `/biblioteca/recursos` deixa de servir um material cujo slug seja `recursos`.
 
+### D-032 — Ilustrações próprias nos recursos digitais
+- **Data:** 10/12/2026 · **Situação:** implementada a pedido do Rodrigo ("add ilustrações dos materiais"), revisável no PR
+- **Contexto:** os cartões de `/biblioteca/recursos` só tinham texto.
+- **Alternativas:** (A) puxar a imagem de capa (og:image) ou o ícone de cada site; (B) desenhar ilustrações próprias por categoria.
+- **Solução:** alternativa B. Uma cena em SVG para cada uma das 29 categorias (planeta, foguete, telescópio, troféu etc.), em traço branco com destaque laranja sobre o céu estrelado do site (`src/app/biblioteca/recursos/art.tsx`). Cada recurso ganha uma variação estável calculada do título: cor e posição do brilho, estrelas e espelhamento.
+- **Justificativa:** imagens dos sites têm direitos autorais, podem mudar ou sair do ar, pesam mais e exigiriam liberar novos domínios na política de segurança (CSP). As ilustrações próprias não têm custo, não fazem requisição externa e seguem a identidade visual.
+- **Acessibilidade:** as ilustrações são decorativas (`aria-hidden`); o título do cartão diz o que é o recurso.
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |
