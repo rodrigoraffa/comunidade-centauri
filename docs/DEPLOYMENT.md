@@ -21,7 +21,7 @@ Nada disso foi feito ainda. Criar contas e projetos fica com o Rodrigo.
    - Aplicar as migrações: `npx supabase link --project-ref <ref>` e `npx supabase db push`.
 2. **Vercel (Hobby):** importar o repositório e configurar as variáveis de `.env.example`. `DATABASE_URL` deve usar o *pooler* em modo transação (porta 6543). `ADMIN_REQUIRE_MFA=true`.
    - Fase 4: `SUPABASE_SECRET_KEY` (Supabase > Project Settings > API Keys, chave *secret*; nunca em variável `NEXT_PUBLIC_`), `CRON_SECRET` (texto aleatório de 32+ caracteres; a Vercel o envia ao cron), `BLOG_FEED_URL=https://www.clubecentauri.com.br/blog-feed.xml` e `PODCAST_FEED_URL=https://anchor.fm/s/f84e6800/podcast/rss`.
-   - O balde `materials` é criado pela migração. O cron diário está em `vercel.json`.
+   - Os baldes `materials` e `logos` são criados pelas migrações. O cron diário está em `vercel.json`. Sem `SUPABASE_SECRET_KEY`, o envio de logos fica desligado e o cadastro com logo mostra o aviso.
    - Fase 5: `PAYMENTS_PROVIDER=simulated` liga a contratação com pagamento **simulado** (nenhuma cobrança real). Deixe vazio para desligar. A rotina diária das filiações (`/api/cron/filiacoes`) usa o mesmo `CRON_SECRET`. O balde `tickets` (anexos) é criado pela migração.
 3. **Primeiro superadministrador:** cadastrar-se pelo site e rodar o `insert` em `platform_roles` do README no SQL Editor do Supabase. Depois disso, novos papéis são dados pelo painel (`/admin/usuarios`). Máximo de dois superadministradores (regra do banco).
 4. **E-mail:** o envio embutido do Supabase tem limite baixo por hora e serve só para testes. Antes de convidar usuários, configurar SMTP próprio (Resend, pendente de aprovação).

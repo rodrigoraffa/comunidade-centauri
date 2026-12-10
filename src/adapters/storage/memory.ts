@@ -15,6 +15,11 @@ export class MemoryStorage implements FileStorage {
     this.files.set(path, bytes);
   }
 
+  async upload(path: string, bytes: Uint8Array) {
+    if (this.files.has(path)) throw new Error("Arquivo já existe.");
+    this.files.set(path, bytes);
+  }
+
   async read(path: string) {
     return this.files.get(path) ?? null;
   }

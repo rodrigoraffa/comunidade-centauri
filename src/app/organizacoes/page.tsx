@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getDb } from "@/lib/db";
 import { getCurrentActor } from "@/modules/accounts/session";
-import { listPublicOrganizations, ORGANIZATION_TYPE_LABELS } from "@/modules/organizations";
+import { listPublicOrganizations, logoUrl, ORGANIZATION_TYPE_LABELS } from "@/modules/organizations";
 import { ORGANIZATION_TYPES, type OrganizationType } from "@/modules/permissions";
 
 export const metadata: Metadata = { title: "Organizações" };
@@ -66,16 +66,29 @@ export default async function OrganizationsPage({ searchParams }: PageProps<"/or
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {orgs.map((o) => (
-            <li key={o.id} className="card">
-              <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">
-                {ORGANIZATION_TYPE_LABELS[o.type]}
-              </p>
-              <h2 className="mt-1 text-lg font-semibold">
-                <Link href={`/o/${o.slug}`} className="hover:underline">
-                  {o.name}
-                </Link>
-              </h2>
-              {o.area ? <p className="text-sm text-slate-700">{o.area}</p> : null}
+            <li key={o.id} className="card flex items-start gap-3">
+              {o.logoPath ? (
+                // eslint-disable-next-line @next/next/no-img-element -- imagem servida pela rota própria (bucket privado)
+                <img
+                  src={logoUrl(o.slug, o.logoPath)!}
+                  alt=""
+                  width={48}
+                  height={48}
+                  loading="lazy"
+                  className="h-12 w-12 shrink-0 rounded-md border bg-white object-contain"
+                />
+              ) : null}
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">
+                  {ORGANIZATION_TYPE_LABELS[o.type]}
+                </p>
+                <h2 className="mt-1 text-lg font-semibold">
+                  <Link href={`/o/${o.slug}`} className="hover:underline">
+                    {o.name}
+                  </Link>
+                </h2>
+                {o.area ? <p className="text-sm text-slate-700">{o.area}</p> : null}
+              </div>
             </li>
           ))}
         </ul>

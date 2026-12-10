@@ -6,7 +6,7 @@ import { InlineAction } from "@/components/inline-action";
 import { getDb } from "@/lib/db";
 import { getCurrentActor } from "@/modules/accounts/session";
 import { listOrganizationForums } from "@/modules/forums";
-import { getOrganizationPage, ORGANIZATION_TYPE_LABELS, ROLE_LABELS } from "@/modules/organizations";
+import { getOrganizationPage, logoUrl, ORGANIZATION_TYPE_LABELS, ROLE_LABELS } from "@/modules/organizations";
 import { schoolSeal } from "@/modules/seal";
 import { ReportForm } from "@/app/forum/report-form";
 import { createClubAction, leaveOrganizationAction, requestMembershipAction } from "../actions";
@@ -27,6 +27,7 @@ export default async function OrganizationPage({ params }: PageProps<"/o/[slug]"
   const forums = can.seeMembers ? await listOrganizationForums(db, actor, org.id) : [];
   const seal = org.type === "school" ? await schoolSeal(db, org.id) : null;
   const mine = page.myMembership;
+  const logo = logoUrl(org.slug, org.logoPath);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
@@ -44,8 +45,22 @@ export default async function OrganizationPage({ params }: PageProps<"/o/[slug]"
               </>
             ) : null}
           </p>
-          <h1 className="text-3xl font-bold">{org.name}</h1>
-          {org.area ? <p className="text-slate-700">{org.area}</p> : null}
+          <div className="flex items-center gap-4">
+            {logo ? (
+              // eslint-disable-next-line @next/next/no-img-element -- imagem servida pela rota própria (bucket privado)
+              <img
+                src={logo}
+                alt={`Logo de ${org.name}`}
+                width={80}
+                height={80}
+                className="h-20 w-20 shrink-0 rounded-lg border bg-white object-contain"
+              />
+            ) : null}
+            <div className="space-y-1">
+              <h1 className="text-3xl font-bold">{org.name}</h1>
+              {org.area ? <p className="text-slate-700">{org.area}</p> : null}
+            </div>
+          </div>
           {seal ? (
             <p>
               <Link

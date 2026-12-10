@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import {
@@ -13,6 +14,8 @@ import {
   reports,
   topics,
 } from "@/lib/db/schema";
+import { MemoryStorage } from "@/adapters/storage/memory";
+import { ValidationError } from "@/lib/errors";
 import { loadActor } from "@/modules/accounts";
 import {
   createPrivateForum,
@@ -31,15 +34,19 @@ import {
   createClub,
   createIndependentGroup,
   createInvitation,
+  getOrganizationLogo,
   getOrganizationPage,
   leaveOrganization,
+  listPublicOrganizations,
   listMembers,
   removeMember,
+  removeOrganizationLogo,
   requestMembership,
   requestSchool,
   reviewMembership,
   reviewSchool,
   setMemberRole,
+  setOrganizationLogo,
 } from "@/modules/organizations";
 import { ANONYMOUS, ForbiddenError } from "@/modules/permissions";
 import { createAuthUser, createTestDb } from "../helpers/db";
@@ -178,6 +185,119 @@ describe("organizações", () => {
     await expect(
       createInvitation(db, await actorOf(invited), { organizationId: org.id, email: "x@exemplo.test" }),
     ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+});
+
+describe("logo das organizações", () => {
+  // Imagens 2x2 válidas (a remoção de metadados exige estrutura correta).
+  const png = () =>
+    new Uint8Array(
+      Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4XmOUt6plYGBgYgADAAnUANoE5ejmAAAAAElFTkSuQmCC",
+        "base64",
+      ),
+    );
+  const jpeg = () =>
+    new Uint8Array(
+      Buffer.from(
+        "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDzmiiivojzj//Z",
+        "base64",
+      ),
+    );
+
+  it("cria grupo com logo, mostra na lista e entrega pela regra de visibilidade", async () => {
+    const storage = new MemoryStorage();
+    const adminId = await user();
+    const org = await createIndependentGroup(
+      db,
+      await actorOf(adminId),
+      { name: "Grupo Com Logo", type: "team" },
+      { storage, bytes: png() },
+    );
+    const [row] = await db.select().from(organizations).where(eq(organizations.id, org.id));
+    expect(row!.logoPath).toMatch(/^org-logos\/[0-9a-f-]{36}\.png$/);
+    expect(storage.files.has(row!.logoPath!)).toBe(true);
+    const listed = await listPublicOrganizations(db, { q: "Grupo Com Logo" });
+    expect(listed[0]?.logoPath).toBe(row!.logoPath);
+    // Organização ativa e pública: qualquer pessoa vê o logo.
+    expect(await getOrganizationLogo(db, ANONYMOUS, org.slug)).toEqual({ path: row!.logoPath, isPublic: true });
+  });
+
+  it("recusa imagem inválida sem criar o grupo nem guardar arquivo", async () => {
+    const storage = new MemoryStorage();
+    const adminId = await user();
+    const svg = new TextEncoder().encode("<svg><script>alert(1)</script></svg>");
+    await expect(
+      createIndependentGroup(db, await actorOf(adminId), { name: "Grupo Logo Ruim" }, { storage, bytes: svg }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    expect(storage.files.size).toBe(0);
+    const found = await db.select().from(organizations).where(eq(organizations.name, "Grupo Logo Ruim"));
+    expect(found).toHaveLength(0);
+  });
+
+  it("apaga a imagem enviada quando o cadastro falha", async () => {
+    const storage = new MemoryStorage();
+    const adminId = await user();
+    // Ator com conta inexistente: a gravação no banco falha depois do envio da imagem.
+    const ghost = { ...(await actorOf(adminId)), userId: randomUUID() };
+    await expect(
+      createIndependentGroup(db, ghost, { name: "Grupo Falha No Banco" }, { storage, bytes: png() }),
+    ).rejects.toThrow();
+    expect(storage.files.size).toBe(0);
+  });
+
+  it("só quem edita a página troca ou remove o logo; o arquivo antigo é apagado", async () => {
+    const storage = new MemoryStorage();
+    const adminId = await user();
+    const memberId = await user();
+    const org = await createIndependentGroup(
+      db,
+      await actorOf(adminId),
+      { name: "Grupo Troca Logo" },
+      { storage, bytes: png() },
+    );
+    await requestMembership(db, await actorOf(memberId), org.id);
+    const m = await membershipOf(org.id, memberId);
+    await reviewMembership(db, await actorOf(adminId), { membershipId: m!.id, approve: true });
+
+    await expect(
+      setOrganizationLogo(db, await actorOf(memberId), org.id, { storage, bytes: jpeg() }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(setOrganizationLogo(db, ANONYMOUS, org.id, { storage, bytes: jpeg() })).rejects.toBeInstanceOf(
+      ForbiddenError,
+    );
+    await expect(removeOrganizationLogo(db, storage, await actorOf(memberId), org.id)).rejects.toBeInstanceOf(
+      ForbiddenError,
+    );
+    expect(storage.files.size).toBe(1);
+
+    const [before] = await db.select().from(organizations).where(eq(organizations.id, org.id));
+    await setOrganizationLogo(db, await actorOf(adminId), org.id, { storage, bytes: jpeg() });
+    const [after] = await db.select().from(organizations).where(eq(organizations.id, org.id));
+    expect(after!.logoPath).toMatch(/\.jpg$/);
+    expect(storage.files.has(before!.logoPath!)).toBe(false);
+    expect(storage.files.has(after!.logoPath!)).toBe(true);
+
+    await removeOrganizationLogo(db, storage, await actorOf(adminId), org.id);
+    const [removed] = await db.select().from(organizations).where(eq(organizations.id, org.id));
+    expect(removed!.logoPath).toBeNull();
+    expect(storage.files.size).toBe(0);
+    expect(await getOrganizationLogo(db, ANONYMOUS, org.slug)).toBeNull();
+
+    const audits = await db.select({ action: auditLog.action }).from(auditLog).where(eq(auditLog.targetId, org.id));
+    expect(audits.map((a) => a.action)).toEqual(
+      expect.arrayContaining(["organization.logo.set", "organization.logo.remove"]),
+    );
+  });
+
+  it("logo de escola pendente não aparece para quem está fora", async () => {
+    const storage = new MemoryStorage();
+    const adminId = await user();
+    const school = await requestSchool(db, await actorOf(adminId), { name: "Escola Logo Pendente" });
+    await setOrganizationLogo(db, await actorOf(adminId), school.id, { storage, bytes: png() });
+    expect(await getOrganizationLogo(db, ANONYMOUS, school.slug)).toBeNull();
+    expect(await getOrganizationLogo(db, await actorOf(await user()), school.slug)).toBeNull();
+    expect(await getOrganizationLogo(db, await actorOf(adminId), school.slug)).toMatchObject({ isPublic: false });
   });
 });
 

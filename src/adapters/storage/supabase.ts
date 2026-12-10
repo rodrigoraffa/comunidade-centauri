@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { serverEnv } from "@/lib/env";
 import type { FileStorage } from "./types";
 
-export type Bucket = "materials" | "tickets" | "seal";
+export type Bucket = "materials" | "tickets" | "seal" | "logos";
 
 /**
  * Supabase Storage com a chave secreta (só no servidor). O bucket é privado:
@@ -24,6 +24,11 @@ export class SupabaseStorage implements FileStorage {
     const { data, error } = await this.client.storage.from(this.bucket).createSignedUploadUrl(path);
     if (error || !data) throw new Error(`Falha ao preparar envio: ${error?.message ?? "sem dados"}`);
     return { signedUrl: data.signedUrl, token: data.token };
+  }
+
+  async upload(path: string, bytes: Uint8Array, contentType: string) {
+    const { error } = await this.client.storage.from(this.bucket).upload(path, bytes, { contentType, upsert: false });
+    if (error) throw new Error(`Falha ao guardar arquivo: ${error.message}`);
   }
 
   async read(path: string) {

@@ -202,6 +202,15 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Justificativa:** imagens dos sites têm direitos autorais, podem mudar ou sair do ar, pesam mais e exigiriam liberar novos domínios na política de segurança (CSP). As ilustrações próprias não têm custo, não fazem requisição externa e seguem a identidade visual.
 - **Acessibilidade:** as ilustrações são decorativas (`aria-hidden`); o título do cartão diz o que é o recurso.
 
+### D-033 — Logo das organizações
+- **Data:** 10/12/2026 · **Situação:** implementada a pedido do Rodrigo ("no cadastro dos grupos, equipes inserir uma opção para inserir um logo"), revisável no PR
+- **Contexto:** grupos, equipes e escolas só tinham nome e texto; não havia como mostrar a identidade visual de cada um.
+- **Alternativas:** (A) envio direto ao armazenamento com URL assinada, como na Biblioteca (D-018); (B) a imagem vai no próprio formulário (ação de servidor) e o servidor guarda no armazenamento.
+- **Solução:** alternativa B, porque no cadastro a organização ainda não existe e o logo é pequeno. Campo opcional "Logo" no cadastro de grupo independente, equipe e grupo de estudo; seção "Logo" em `/o/[slug]/gerenciar` para enviar, trocar ou remover (vale para todos os tipos, inclusive clubes e escolas). Só PNG, JPEG ou WebP, até 1 MB, com o conteúdo conferido pelos primeiros bytes; SVG fica de fora porque pode conter script. EXIF, XMP e blocos de texto são retirados antes de guardar (a foto pode carregar a localização). Coluna `organizations.logo_path` e bucket privado `logos` (migração `20261210000200_logo_organizacoes.sql`). A imagem é entregue pela rota `/o/[slug]/logo`, que aplica a mesma regra de visibilidade da página (pública para organização ativa e pública; nos demais casos, só para participantes e administração). O logo aparece na página da organização e nos cartões de `/organizacoes`.
+- **Permissões:** enviar, trocar e remover usam `organization.page.edit` (gestores da organização). Trocas e remoções geram registro em `audit_log` (`organization.logo.set` / `organization.logo.remove`).
+- **Impactos:** sem custo novo (Supabase Storage no plano gratuito). O limite do corpo das ações de servidor subiu de 1 MB para 2 MB (`next.config.ts`) para caber o logo. Cada exibição do logo passa pelo servidor da Vercel (bucket privado); com cache de um dia para organizações públicas, o tráfego é pequeno.
+- **Pendente:** logo nos formulários de criação de clube (página da escola) e de pedido de escola; por enquanto, ali o logo é enviado depois, em "Gerenciar".
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |

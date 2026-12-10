@@ -5,6 +5,8 @@
 export interface FileStorage {
   /** URL assinada para o navegador enviar um arquivo direto ao armazenamento (sem passar pela Vercel). */
   createUploadUrl(path: string): Promise<{ signedUrl: string; token: string }>;
+  /** Envio feito pelo servidor (arquivos pequenos, como logos). Não sobrescreve arquivo existente. */
+  upload(path: string, bytes: Uint8Array, contentType: string): Promise<void>;
   /** Conteúdo do arquivo, ou null se não existir. */
   read(path: string): Promise<Uint8Array | null>;
   remove(paths: string[]): Promise<void>;
