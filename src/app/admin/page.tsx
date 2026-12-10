@@ -11,6 +11,7 @@ const ORG_LABELS: Record<string, string> = {
   independent_group: "Grupos independentes",
   team: "Equipes",
   study_group: "Grupos de estudo",
+  superclub: "Superclube",
 };
 
 export default async function AdminHome() {

@@ -47,6 +47,7 @@ import {
   reviewSchool,
   setMemberRole,
   setOrganizationLogo,
+  setSuperclub,
 } from "@/modules/organizations";
 import { ANONYMOUS, ForbiddenError } from "@/modules/permissions";
 import { createAuthUser, createTestDb } from "../helpers/db";
@@ -298,6 +299,67 @@ describe("logo das organizações", () => {
     expect(await getOrganizationLogo(db, ANONYMOUS, school.slug)).toBeNull();
     expect(await getOrganizationLogo(db, await actorOf(await user()), school.slug)).toBeNull();
     expect(await getOrganizationLogo(db, await actorOf(adminId), school.slug)).toMatchObject({ isPublic: false });
+  });
+});
+
+describe("Superclube", () => {
+  it("só o superadministrador escolhe; só um grupo independente ativo; só pode haver um", async () => {
+    const superId = await user("super_admin");
+    const adminCentauri = await user("centauri_admin");
+    const ownerId = await user();
+    const org = await createIndependentGroup(db, await actorOf(ownerId), { name: "Grupo Superclube Teste" });
+    const other = await createIndependentGroup(db, await actorOf(ownerId), { name: "Grupo Segundo Candidato" });
+
+    for (const actor of [ANONYMOUS, await actorOf(ownerId), await actorOf(adminCentauri)]) {
+      await expect(setSuperclub(db, actor, { organizationId: org.id, superclub: true })).rejects.toBeInstanceOf(
+        ForbiddenError,
+      );
+    }
+
+    const school = await requestSchool(db, await actorOf(ownerId), { name: "Escola Não Superclube" });
+    await expect(
+      setSuperclub(db, await actorOf(superId), { organizationId: school.id, superclub: true }),
+    ).rejects.toThrow(/grupo independente ativo/);
+
+    // Pode haver um Superclube de outro teste/ambiente: desfaz antes.
+    const existing = await db.select().from(organizations).where(eq(organizations.type, "superclub"));
+    for (const e of existing)
+      await setSuperclub(db, await actorOf(superId), { organizationId: e.id, superclub: false });
+
+    await setSuperclub(db, await actorOf(superId), { organizationId: org.id, superclub: true });
+    const [row] = await db.select().from(organizations).where(eq(organizations.id, org.id));
+    expect(row!.type).toBe("superclub");
+    // Papéis continuam valendo: o administrador do grupo ainda edita a página.
+    const page = await getOrganizationPage(db, await actorOf(ownerId), org.slug);
+    expect(page!.can.edit).toBe(true);
+    // Aparece primeiro na lista pública.
+    const listed = await listPublicOrganizations(db);
+    expect(listed[0]?.id).toBe(org.id);
+
+    await expect(
+      setSuperclub(db, await actorOf(superId), { organizationId: other.id, superclub: true }),
+    ).rejects.toThrow(/já é o Superclube/);
+
+    await setSuperclub(db, await actorOf(superId), { organizationId: org.id, superclub: false });
+    const [back] = await db.select().from(organizations).where(eq(organizations.id, org.id));
+    expect(back!.type).toBe("independent_group");
+    const audits = await db.select({ action: auditLog.action }).from(auditLog).where(eq(auditLog.targetId, org.id));
+    expect(audits.map((a) => a.action)).toEqual(
+      expect.arrayContaining(["organization.superclub.set", "organization.superclub.unset"]),
+    );
+  });
+
+  it("o banco impede dois Superclubes e Superclube com organização-mãe", async () => {
+    const ownerId = await user();
+    const a = await createIndependentGroup(db, await actorOf(ownerId), { name: "Grupo Banco Um" });
+    const b = await createIndependentGroup(db, await actorOf(ownerId), { name: "Grupo Banco Dois" });
+    await db.update(organizations).set({ type: "independent_group" }).where(eq(organizations.type, "superclub"));
+    await db.update(organizations).set({ type: "superclub" }).where(eq(organizations.id, a.id));
+    await expect(
+      db.update(organizations).set({ type: "superclub" }).where(eq(organizations.id, b.id)),
+    ).rejects.toThrow();
+    await expect(db.update(organizations).set({ parentId: b.id }).where(eq(organizations.id, a.id))).rejects.toThrow();
+    await db.update(organizations).set({ type: "independent_group" }).where(eq(organizations.id, a.id));
   });
 });
 

@@ -211,6 +211,14 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Impactos:** sem custo novo (Supabase Storage no plano gratuito). O limite do corpo das ações de servidor subiu de 1 MB para 2 MB (`next.config.ts`) para caber o logo. Cada exibição do logo passa pelo servidor da Vercel (bucket privado); com cache de um dia para organizações públicas, o tráfego é pequeno.
 - **Pendente:** logo nos formulários de criação de clube (página da escola) e de pedido de escola; por enquanto, ali o logo é enviado depois, em "Gerenciar".
 
+### D-034 — Superclube: tipo exclusivo do Clube de Astronomia Centauri
+- **Data:** 10/12/2026 · **Situação:** implementada a pedido do Rodrigo ("crie uma categoria única para o Centauri: SUPERCLUBE"), revisável no PR
+- **Contexto:** o Clube de Astronomia Centauri, mantenedor da plataforma, estava cadastrado como grupo independente, igual a qualquer outro grupo.
+- **Alternativas:** (A) novo tipo de organização exclusivo; (B) só um selo visual no perfil; (C) tipo exclusivo no topo da hierarquia, com escolas e grupos vinculados a ele. O Rodrigo escolheu A, com destaque no topo de `/organizacoes`.
+- **Solução:** valor `superclub` no tipo `organization_type` (rótulo "Superclube"). Só pode existir um (índice único parcial no banco) e ele fica no topo da hierarquia (sem organização-mãe). Ninguém cria um Superclube pelo cadastro: o superadministrador transforma um grupo independente ativo em Superclube (ou desfaz) em `/admin/organizacoes`, ação `organization.superclub.assign`, com registro em `audit_log`. Papéis iguais aos do grupo independente (administrador do grupo, professor, participante); o administrador do grupo pode criar fórum privado como no grupo independente. Em `/organizacoes`, o Superclube aparece num cartão de destaque acima da lista e não entra no filtro de tipo.
+- **Impactos:** sem custo. Duas migrações (`20261210000300_superclube_tipo.sql` acrescenta o valor; `20261210000400_superclube_regras.sql` cria as regras, em arquivo separado porque o Postgres só usa um valor novo de enum depois da transação que o criou). Filiação: o Superclube não tem modalidade de filiação própria (como clubes e equipes).
+- **Depois de publicar:** o superadministrador clica em "Tornar Superclube" na linha do Clube de Astronomia Centauri em `/admin/organizacoes`.
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |

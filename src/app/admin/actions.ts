@@ -6,7 +6,7 @@ import { errorToFormState, type FormState } from "@/lib/form-state";
 import { requireAdmin } from "@/modules/accounts/session";
 import { setPlatformRole, setUserBlocked } from "@/modules/admin";
 import { createPublicForum } from "@/modules/forums";
-import { reviewSchool } from "@/modules/organizations";
+import { reviewSchool, setSuperclub } from "@/modules/organizations";
 
 export async function setUserBlockedAction(_prev: FormState, formData: FormData): Promise<FormState> {
   try {
@@ -35,6 +35,20 @@ export async function setPlatformRoleAction(_prev: FormState, formData: FormData
     });
     revalidatePath("/admin/usuarios");
     return { status: "success", message: grant ? "Papel concedido." : "Papel removido." };
+  } catch (e) {
+    return errorToFormState(e);
+  }
+}
+
+export async function setSuperclubAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  try {
+    const actor = await requireAdmin("organization.superclub.assign");
+    const superclub = formData.get("superclub") === "true";
+    await setSuperclub(getDb(), actor, { organizationId: String(formData.get("organizationId") ?? ""), superclub });
+    revalidatePath("/admin/organizacoes");
+    revalidatePath("/organizacoes");
+    revalidatePath("/o", "layout");
+    return { status: "success", message: superclub ? "Agora é o Superclube." : "Voltou a ser grupo independente." };
   } catch (e) {
     return errorToFormState(e);
   }
