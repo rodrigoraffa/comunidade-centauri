@@ -40,6 +40,7 @@ Regras adicionais: avaliador do Selo não avalia escola da qual participa; no m�
 - Ações fora da matriz, criadas para o painel: `admin.panel.access` e `users.list` (administrador Centauri e superadministrador).
 - "Gerenciar planos e preços" para administrador Centauri devolve `requiresApproval`: a mudança precisará de aprovação registrada (Fase 5).
 - "Ler auditoria parcial": administrador Centauri não vê registros marcados como restritos (mudanças de papéis globais).
+- "Editar página" inclui enviar, trocar e remover o logo da organização (D-033).
 - "Criar fórum privado": administrador de grupo só em grupo independente, administrador institucional só em escola; os dois exigem filiação ativa da organização (D-013).
 
 ## Ações da Fase 3 (fora da matriz original)

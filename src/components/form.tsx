@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useActionState, useContext, useId, type ReactNode } from "react";
+import { createContext, useActionState, useContext, useEffect, useId, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/lib/form-state";
 
@@ -259,6 +259,90 @@ export function Select({
           </option>
         ))}
       </select>
+      {hint ? (
+        <p id={`${id}-hint`} className="text-sm text-slate-600">
+          {hint}
+        </p>
+      ) : null}
+      {errors ? (
+        <p id={`${id}-error`} className="text-sm text-red-700">
+          {errors.join(" ")}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Campo de imagem com prévia. O tamanho é conferido já no navegador para a
+ * pessoa não esperar um envio que será recusado; o servidor confere de novo.
+ */
+export function ImageField(props: { name: string; label: string; accept: string; maxBytes: number; hint?: string }) {
+  const state = useContext(FormStateContext);
+  // O formulário volta vazio depois de cada envio; a prévia recomeça junto.
+  return (
+    <ImageFieldInput
+      key={`${props.name}-${state.attempt ?? 0}`}
+      {...props}
+      serverErrors={state.fieldErrors?.[props.name]}
+    />
+  );
+}
+
+function ImageFieldInput({
+  name,
+  label,
+  accept,
+  maxBytes,
+  hint,
+  serverErrors,
+}: {
+  name: string;
+  label: string;
+  accept: string;
+  maxBytes: number;
+  hint?: string;
+  serverErrors?: string[];
+}) {
+  const id = useId();
+  const [preview, setPreview] = useState<string | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
+  useEffect(() => () => (preview ? URL.revokeObjectURL(preview) : undefined), [preview]);
+  const errors = localError ? [localError] : serverErrors;
+  const describedBy =
+    [hint ? `${id}-hint` : null, errors ? `${id}-error` : null].filter(Boolean).join(" ") || undefined;
+  return (
+    <div className="space-y-1">
+      <label htmlFor={id} className="block text-sm font-medium">
+        {label}
+      </label>
+      <div className="flex items-center gap-3">
+        {preview ? (
+          // eslint-disable-next-line @next/next/no-img-element -- prévia local (blob:), não passa pelo otimizador
+          <img src={preview} alt="Prévia do logo" className="h-16 w-16 shrink-0 rounded-md border object-contain" />
+        ) : null}
+        <input
+          id={id}
+          name={name}
+          type="file"
+          accept={accept}
+          aria-invalid={errors ? true : undefined}
+          aria-describedby={describedBy}
+          className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-brand-700 file:px-3 file:py-2 file:font-semibold file:text-white"
+          onChange={(e) => {
+            const file = e.currentTarget.files?.[0];
+            setLocalError(null);
+            setPreview(null);
+            if (!file) return;
+            if (file.size > maxBytes) {
+              e.currentTarget.value = "";
+              setLocalError(`A imagem passa de ${Math.round(maxBytes / 1024 / 1024)} MB. Use uma imagem menor.`);
+              return;
+            }
+            setPreview(URL.createObjectURL(file));
+          }}
+        />
+      </div>
       {hint ? (
         <p id={`${id}-hint`} className="text-sm text-slate-600">
           {hint}

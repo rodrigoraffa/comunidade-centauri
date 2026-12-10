@@ -1,19 +1,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ActionForm, Field, Hidden, Select } from "@/components/form";
+import { ActionForm, Field, Hidden, ImageField, Select } from "@/components/form";
 import { InlineAction } from "@/components/inline-action";
 import { getDb } from "@/lib/db";
 import { requireUser } from "@/modules/accounts/session";
 import { listForumAccess, listOrganizationForums } from "@/modules/forums";
-import { getOrganizationPage, listInvitations, listMembers, ROLE_LABELS, ROLES_BY_TYPE } from "@/modules/organizations";
+import {
+  getOrganizationPage,
+  listInvitations,
+  listMembers,
+  LOGO_ACCEPT,
+  logoUrl,
+  MAX_LOGO_BYTES,
+  ROLE_LABELS,
+  ROLES_BY_TYPE,
+} from "@/modules/organizations";
 import {
   createPrivateForumAction,
   removeMemberAction,
+  removeOrganizationLogoAction,
   reviewMembershipAction,
   revokeInvitationAction,
   setForumAccessAction,
   setMemberRoleAction,
+  setOrganizationLogoAction,
   updateOrganizationAction,
 } from "../../actions";
 import { InviteForm } from "./invite-form";
@@ -231,6 +242,44 @@ export default async function ManageOrganizationPage({ params }: PageProps<"/o/[
                   type="textarea"
                   maxLength={5000}
                   defaultValue={org.description ?? ""}
+                />
+              </ActionForm>
+            </section>
+          ) : null}
+
+          {page.can.edit ? (
+            <section className="card space-y-3" aria-labelledby="logo">
+              <h2 id="logo" className="font-semibold">
+                Logo
+              </h2>
+              {org.logoPath ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- imagem servida pela rota própria (bucket privado) */}
+                  <img
+                    src={logoUrl(org.slug, org.logoPath)!}
+                    alt={`Logo atual de ${org.name}`}
+                    width={80}
+                    height={80}
+                    className="h-20 w-20 rounded-lg border bg-white object-contain"
+                  />
+                  <InlineAction
+                    action={removeOrganizationLogoAction}
+                    fields={{ organizationId: org.id }}
+                    label="Remover logo"
+                    variant="danger"
+                  />
+                </div>
+              ) : (
+                <p className="text-sm text-slate-700">A página ainda não tem logo.</p>
+              )}
+              <ActionForm action={setOrganizationLogoAction} submitLabel={org.logoPath ? "Trocar logo" : "Enviar logo"}>
+                <Hidden values={{ organizationId: org.id }} />
+                <ImageField
+                  name="logo"
+                  label={org.logoPath ? "Nova imagem" : "Imagem"}
+                  accept={LOGO_ACCEPT}
+                  maxBytes={MAX_LOGO_BYTES}
+                  hint="PNG, JPEG ou WebP, até 1 MB. De preferência quadrado."
                 />
               </ActionForm>
             </section>

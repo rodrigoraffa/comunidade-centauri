@@ -1,9 +1,10 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
+import type { FileStorage } from "@/adapters/storage/types";
 import type { Db } from "@/lib/db";
 import { invitations, memberships, organizations, profiles } from "@/lib/db/schema";
-import { DomainError } from "@/lib/errors";
+import { DomainError, ValidationError } from "@/lib/errors";
 import { parseInput } from "@/lib/validation";
 import { mergeFlags, organizationAffiliationFlags } from "@/modules/affiliations";
 import { recordAudit } from "@/modules/audit";
@@ -18,6 +19,9 @@ import {
   type OrganizationRole,
   type OrganizationType,
 } from "@/modules/permissions";
+import { checkLogo, LOGO_TYPES, logoPathFor, stripLogoMetadata } from "./logo";
+
+export * from "./logo";
 
 // ---------------------------------------------------------------------------
 // Hierarquia
@@ -147,6 +151,35 @@ async function uniqueSlug(db: Db, name: string): Promise<string> {
 }
 
 // ---------------------------------------------------------------------------
+// Logo
+// ---------------------------------------------------------------------------
+
+/** Imagem do logo enviada no formulário, com o armazenamento (bucket `logos`). */
+export interface LogoUpload {
+  storage: FileStorage | null;
+  bytes: Uint8Array;
+}
+
+/** Confere a imagem e guarda com nome novo. Devolve o caminho no bucket. */
+async function storeLogo(upload: LogoUpload): Promise<string> {
+  const check = checkLogo(upload.bytes);
+  if (!check.ok) throw new ValidationError({ logo: [check.reason] });
+  if (!upload.storage) {
+    throw new DomainError("storage_unavailable", "O envio de logo não está disponível neste ambiente.");
+  }
+  const clean = stripLogoMetadata(check.type, upload.bytes);
+  if (!clean) throw new ValidationError({ logo: ["Não foi possível ler a imagem. Salve de novo e tente outra vez."] });
+  const path = logoPathFor(randomUUID(), check.type);
+  await upload.storage.upload(path, clean, LOGO_TYPES[check.type].contentType);
+  return path;
+}
+
+async function discardLogo(storage: FileStorage | null, path: string | null) {
+  if (!storage || !path) return;
+  await storage.remove([path]).catch((e) => console.error("Falha ao apagar logo antigo", e));
+}
+
+// ---------------------------------------------------------------------------
 // Criação
 // ---------------------------------------------------------------------------
 
@@ -167,10 +200,33 @@ const groupSchema = z.object({
   type: z.enum(["independent_group", "team", "study_group"]).default("independent_group"),
 });
 
-/** Qualquer usuário cadastrado cria grupo independente, equipe ou grupo de estudo e vira administrador. */
-export async function createIndependentGroup(db: Db, actor: Actor, input: z.input<typeof groupSchema>) {
+/**
+ * Qualquer usuário cadastrado cria grupo independente, equipe ou grupo de estudo e vira administrador.
+ * O logo é opcional; se a criação falhar depois do envio, a imagem é apagada.
+ */
+export async function createIndependentGroup(
+  db: Db,
+  actor: Actor,
+  input: z.input<typeof groupSchema>,
+  logo?: LogoUpload,
+) {
   authorize(actor, "group.create");
   const data = parseInput(groupSchema, input);
+  const logoPath = logo ? await storeLogo(logo) : null;
+  try {
+    return await insertIndependentGroup(db, actor, data, logoPath);
+  } catch (e) {
+    await discardLogo(logo?.storage ?? null, logoPath);
+    throw e;
+  }
+}
+
+async function insertIndependentGroup(
+  db: Db,
+  actor: Actor,
+  data: z.output<typeof groupSchema>,
+  logoPath: string | null,
+) {
   return db.transaction(async (tx) => {
     const slug = await uniqueSlug(tx, data.name);
     const [org] = await tx
@@ -182,6 +238,7 @@ export async function createIndependentGroup(db: Db, actor: Actor, input: z.inpu
         description: data.description || null,
         municipalityIbge: data.municipalityIbge ?? null,
         area: data.area || null,
+        logoPath,
         status: "active",
         createdBy: actor.userId,
       })
@@ -198,7 +255,7 @@ export async function createIndependentGroup(db: Db, actor: Actor, input: z.inpu
       targetType: "organization",
       targetId: org!.id,
       organizationId: org!.id,
-      details: { type: data.type },
+      details: { type: data.type, logo: logoPath !== null },
     });
     return org!;
   });
@@ -415,6 +472,82 @@ export async function updateOrganization(db: Db, actor: Actor, input: z.input<ty
   });
 }
 
+/** Troca o logo (quem pode editar a página). O arquivo antigo é apagado depois da troca. */
+export async function setOrganizationLogo(db: Db, actor: Actor, organizationId: string, logo: LogoUpload) {
+  const id = z.string().uuid().parse(organizationId);
+  const ref = await requireOrganizationRef(db, id);
+  authorize(actor, "organization.page.edit", { kind: "organization", organization: ref });
+  const path = await storeLogo(logo);
+  let previous: string | null;
+  try {
+    previous = await replaceLogoPath(db, actor, ref.id, path);
+  } catch (e) {
+    await discardLogo(logo.storage, path);
+    throw e;
+  }
+  await discardLogo(logo.storage, previous);
+}
+
+/** Tira o logo da página (quem pode editar a página). */
+export async function removeOrganizationLogo(
+  db: Db,
+  storage: FileStorage | null,
+  actor: Actor,
+  organizationId: string,
+) {
+  const id = z.string().uuid().parse(organizationId);
+  const ref = await requireOrganizationRef(db, id);
+  authorize(actor, "organization.page.edit", { kind: "organization", organization: ref });
+  const previous = await replaceLogoPath(db, actor, ref.id, null);
+  await discardLogo(storage, previous);
+}
+
+async function replaceLogoPath(db: Db, actor: Actor, organizationId: string, path: string | null) {
+  return db.transaction(async (tx) => {
+    const [current] = await tx
+      .select({ logoPath: organizations.logoPath })
+      .from(organizations)
+      .where(eq(organizations.id, organizationId))
+      .for("update");
+    await tx.update(organizations).set({ logoPath: path }).where(eq(organizations.id, organizationId));
+    await recordAudit(tx, {
+      actorId: actor.userId,
+      action: path ? "organization.logo.set" : "organization.logo.remove",
+      targetType: "organization",
+      targetId: organizationId,
+      organizationId,
+    });
+    return current?.logoPath ?? null;
+  });
+}
+
+/**
+ * Logo para a rota `/o/[slug]/logo`, com a mesma regra de visibilidade da página:
+ * pública para organizações ativas e públicas; nos demais casos, só para quem pode ver a página.
+ */
+export async function getOrganizationLogo(db: Db, actor: Actor, slug: string) {
+  const [org] = await db
+    .select({
+      id: organizations.id,
+      logoPath: organizations.logoPath,
+      status: organizations.status,
+      visibility: organizations.visibility,
+    })
+    .from(organizations)
+    .where(and(eq(organizations.slug, slug), isNull(organizations.deletedAt)))
+    .limit(1);
+  if (!org?.logoPath) return null;
+  const isPublic = org.status === "active" && org.visibility === "public";
+  if (!isPublic) {
+    const ref = (await loadOrganizationRef(db, org.id))!;
+    const allowed =
+      can(actor, "organization.members.view", { kind: "organization", organization: ref }) ||
+      can(actor, "organization.review");
+    if (!allowed) return null;
+  }
+  return { path: org.logoPath, isPublic };
+}
+
 // ---------------------------------------------------------------------------
 // Consulta
 // ---------------------------------------------------------------------------
@@ -440,6 +573,7 @@ export async function listPublicOrganizations(db: Db, opts: { q?: string; type?:
       slug: organizations.slug,
       area: organizations.area,
       municipalityIbge: organizations.municipalityIbge,
+      logoPath: organizations.logoPath,
     })
     .from(organizations)
     .where(and(...filters))

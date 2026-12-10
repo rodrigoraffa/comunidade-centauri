@@ -48,6 +48,10 @@ const nextConfig: NextConfig = {
   // Ver docs/DECISIONS.md (D-008).
   cacheComponents: false,
   poweredByHeader: false,
+  experimental: {
+    // Logos de organização (até 1 MB) vão no próprio formulário; folga para os demais campos (D-033).
+    serverActions: { bodySizeLimit: "2mb" },
+  },
   turbopack: {
     // satellite.js: só a versão JavaScript (ver src/lib/empty-module.ts).
     resolveAlias: {

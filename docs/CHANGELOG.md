@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-10 — Logo das organizações
+- Campo opcional "Logo" no cadastro de grupo independente, equipe e grupo de estudo, com prévia da imagem (D-033).
+- Seção "Logo" em Gerenciar para enviar, trocar ou remover o logo de qualquer organização.
+- Logo na página da organização e nos cartões de `/organizacoes`, entregue pela rota `/o/[slug]/logo` com a mesma regra de visibilidade da página.
+- Só PNG, JPEG ou WebP até 1 MB, conferidos pelo conteúdo; EXIF/XMP retirados antes de guardar.
+- Migração `20261210000200_logo_organizacoes.sql`: coluna `organizations.logo_path` e bucket privado `logos`.
+- Testes: unitários da verificação e da limpeza de metadados; integração de criação com logo, recusa de imagem inválida, limpeza quando o cadastro falha, permissões de troca e remoção, auditoria e visibilidade de escola pendente.
+
 ## 2026-12-10 — Ilustrações nos recursos digitais
 - Cada cartão de `/biblioteca/recursos` ganhou uma ilustração própria da sua categoria, sobre o céu estrelado do site, com variação por recurso (D-032).
 

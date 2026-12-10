@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { ActionForm, Field, Select } from "@/components/form";
+import { ActionForm, Field, ImageField, Select } from "@/components/form";
 import { requireUser } from "@/modules/accounts/session";
+import { LOGO_ACCEPT, MAX_LOGO_BYTES } from "@/modules/organizations";
 import { createGroupAction, requestSchoolAction } from "@/app/o/actions";
 
 export const metadata: Metadata = { title: "Nova organização" };
@@ -28,6 +29,13 @@ export default async function NewOrganizationPage() {
             ]}
           />
           <Field name="name" label="Nome" required maxLength={160} />
+          <ImageField
+            name="logo"
+            label="Logo"
+            accept={LOGO_ACCEPT}
+            maxBytes={MAX_LOGO_BYTES}
+            hint="Opcional. PNG, JPEG ou WebP, até 1 MB. De preferência quadrado."
+          />
           <Field name="area" label="Área principal" hint="Ex.: astronomia, robótica, foguetes." maxLength={120} />
           <Field
             name="municipalityIbge"

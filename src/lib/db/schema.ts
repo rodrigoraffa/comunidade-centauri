@@ -129,6 +129,7 @@ export const organizations = pgTable("organizations", {
   reviewNote: text("review_note"),
   reviewedBy: uuid("reviewed_by"),
   reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  logoPath: text("logo_path"),
 });
 
 export const memberships = pgTable("memberships", {
