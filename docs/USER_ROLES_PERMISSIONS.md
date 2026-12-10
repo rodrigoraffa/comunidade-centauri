@@ -49,6 +49,7 @@ Regras adicionais: avaliador do Selo não avalia escola da qual participa; no m�
 | --- | --- |
 | `school.request` — pedir cadastro de escola | Cadastrado |
 | `organization.review` — aprovar ou recusar escola | Adm. Centauri, superadm. |
+| `organization.superclub.assign` — tornar um grupo independente o Superclube, ou desfazer (D-034) | Superadm. |
 | `organization.members.view` — ver lista de participantes | Participantes ativos da organização (ou de organização acima), adm. Centauri |
 | `forum.public.create` — criar fórum público | Adm. Centauri, superadm. |
 | `forum.private.read` / `forum.private.post` — ler e publicar em fórum interno | Moderação da plataforma; gestores da organização; participantes ativos (todos, ou só os escolhidos quando o fórum é restrito). Publicar exige não estar suspenso |

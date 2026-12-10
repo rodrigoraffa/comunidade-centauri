@@ -449,6 +449,7 @@ describe("matriz de permissões — Fase 3", () => {
   const S9 = (v: Code) => Object.fromEntries(PERSONA_NAMES.map((p) => [p, v])) as Record<Persona, Code>;
   row("school.request", none, { ...S9("S"), visitante: "-" });
   row("organization.review", none, { ...S9("-"), admCentauri: "S", superadm: "S" });
+  row("organization.superclub.assign", none, { ...S9("-"), superadm: "S" });
   row("organization.members.view", orgResource, {
     ...S9("-"),
     admGrupo: "P",

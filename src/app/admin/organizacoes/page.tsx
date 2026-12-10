@@ -5,7 +5,8 @@ import { getDb } from "@/lib/db";
 import { requireAdmin } from "@/modules/accounts/session";
 import { listOrganizationsForAdmin } from "@/modules/admin";
 import { listPendingSchools, ORGANIZATION_TYPE_LABELS } from "@/modules/organizations";
-import { reviewSchoolAction } from "../actions";
+import { can } from "@/modules/permissions";
+import { reviewSchoolAction, setSuperclubAction } from "../actions";
 
 export const metadata: Metadata = { title: "Organizações" };
 
@@ -16,6 +17,9 @@ export default async function AdminOrganizationsPage() {
   const actor = await requireAdmin();
   const db = getDb();
   const [orgs, pending] = await Promise.all([listOrganizationsForAdmin(db, actor), listPendingSchools(db, actor)]);
+  // Superclube (D-034): só o superadministrador escolhe, e só pode haver um.
+  const canAssignSuperclub = can(actor, "organization.superclub.assign");
+  const hasSuperclub = orgs.some((o) => o.type === "superclub");
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Organizações</h1>
@@ -92,9 +96,14 @@ export default async function AdminOrganizationsPage() {
                   <th scope="col" className="py-2 pr-4">
                     Situação
                   </th>
-                  <th scope="col" className="py-2">
+                  <th scope="col" className="py-2 pr-4">
                     Visibilidade
                   </th>
+                  {canAssignSuperclub ? (
+                    <th scope="col" className="py-2">
+                      Superclube
+                    </th>
+                  ) : null}
                 </tr>
               </thead>
               <tbody>
@@ -107,7 +116,25 @@ export default async function AdminOrganizationsPage() {
                     </td>
                     <td className="py-2 pr-4">{ORGANIZATION_TYPE_LABELS[o.type]}</td>
                     <td className="py-2 pr-4">{STATUS[o.status] ?? o.status}</td>
-                    <td className="py-2">{VISIBILITY[o.visibility] ?? o.visibility}</td>
+                    <td className="py-2 pr-4">{VISIBILITY[o.visibility] ?? o.visibility}</td>
+                    {canAssignSuperclub ? (
+                      <td className="py-2">
+                        {o.type === "superclub" ? (
+                          <InlineAction
+                            action={setSuperclubAction}
+                            fields={{ organizationId: o.id, superclub: "false" }}
+                            label="Desfazer Superclube"
+                            variant="danger"
+                          />
+                        ) : o.type === "independent_group" && o.status === "active" && !hasSuperclub ? (
+                          <InlineAction
+                            action={setSuperclubAction}
+                            fields={{ organizationId: o.id, superclub: "true" }}
+                            label="Tornar Superclube"
+                          />
+                        ) : null}
+                      </td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>

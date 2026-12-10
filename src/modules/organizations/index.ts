@@ -91,6 +91,7 @@ export const ORGANIZATION_TYPE_LABELS: Record<OrganizationType, string> = {
   independent_group: "Grupo independente",
   team: "Equipe",
   study_group: "Grupo de estudo",
+  superclub: "Superclube",
 };
 
 export const ROLE_LABELS: Record<OrganizationRole, string> = {
@@ -108,6 +109,7 @@ export const ROLES_BY_TYPE: Record<OrganizationType, readonly OrganizationRole[]
   independent_group: ["group_admin", "teacher", "member"],
   team: ["group_admin", "teacher", "member"],
   study_group: ["group_admin", "teacher", "member"],
+  superclub: ["group_admin", "teacher", "member"],
 };
 
 /** Papéis mostrados como "responsáveis" na página pública (adultos responsáveis). */
@@ -521,6 +523,59 @@ async function replaceLogoPath(db: Db, actor: Actor, organizationId: string, pat
   });
 }
 
+// ---------------------------------------------------------------------------
+// Superclube (D-034)
+// ---------------------------------------------------------------------------
+
+const superclubSchema = z.object({ organizationId: z.string().uuid(), superclub: z.boolean() });
+
+/**
+ * Superadministrador transforma um grupo independente ativo no Superclube (só pode
+ * haver um) ou devolve o Superclube a grupo independente. Papéis e participantes não mudam.
+ */
+export async function setSuperclub(db: Db, actor: Actor, input: z.input<typeof superclubSchema>) {
+  authorize(actor, "organization.superclub.assign");
+  const data = parseInput(superclubSchema, input);
+  await db.transaction(async (tx) => {
+    const [org] = await tx
+      .select({ id: organizations.id, type: organizations.type, status: organizations.status })
+      .from(organizations)
+      .where(and(eq(organizations.id, data.organizationId), isNull(organizations.deletedAt)))
+      .for("update");
+    if (!org) throw new DomainError("not_found", "Organização não encontrada.");
+    if (data.superclub) {
+      if (org.type === "superclub") return;
+      if (org.type !== "independent_group" || org.status !== "active") {
+        throw new DomainError("superclub_type", "Só um grupo independente ativo pode virar o Superclube.");
+      }
+      const [current] = await tx
+        .select({ name: organizations.name })
+        .from(organizations)
+        .where(and(eq(organizations.type, "superclub"), isNull(organizations.deletedAt)))
+        .limit(1);
+      if (current) {
+        throw new DomainError(
+          "superclub_exists",
+          `${current.name} já é o Superclube. Desfaça antes de escolher outro.`,
+        );
+      }
+    } else if (org.type !== "superclub") {
+      return;
+    }
+    await tx
+      .update(organizations)
+      .set({ type: data.superclub ? "superclub" : "independent_group" })
+      .where(eq(organizations.id, org.id));
+    await recordAudit(tx, {
+      actorId: actor.userId,
+      action: data.superclub ? "organization.superclub.set" : "organization.superclub.unset",
+      targetType: "organization",
+      targetId: org.id,
+      organizationId: org.id,
+    });
+  });
+}
+
 /**
  * Logo para a rota `/o/[slug]/logo`, com a mesma regra de visibilidade da página:
  * pública para organizações ativas e públicas; nos demais casos, só para quem pode ver a página.
@@ -565,20 +620,23 @@ export async function listPublicOrganizations(db: Db, opts: { q?: string; type?:
     filters.push(or(ilike(organizations.name, pattern), ilike(organizations.area, pattern)));
   }
   if (opts.type) filters.push(eq(organizations.type, opts.type));
-  return db
-    .select({
-      id: organizations.id,
-      type: organizations.type,
-      name: organizations.name,
-      slug: organizations.slug,
-      area: organizations.area,
-      municipalityIbge: organizations.municipalityIbge,
-      logoPath: organizations.logoPath,
-    })
-    .from(organizations)
-    .where(and(...filters))
-    .orderBy(asc(organizations.name))
-    .limit(100);
+  return (
+    db
+      .select({
+        id: organizations.id,
+        type: organizations.type,
+        name: organizations.name,
+        slug: organizations.slug,
+        area: organizations.area,
+        municipalityIbge: organizations.municipalityIbge,
+        logoPath: organizations.logoPath,
+      })
+      .from(organizations)
+      .where(and(...filters))
+      // O Superclube vem sempre primeiro (D-034).
+      .orderBy(sql`${organizations.type} = 'superclub' desc`, asc(organizations.name))
+      .limit(100)
+  );
 }
 
 export async function listMyOrganizations(db: Db, actor: Actor) {

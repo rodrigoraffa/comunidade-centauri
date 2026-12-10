@@ -19,7 +19,7 @@ export const ORGANIZATION_ROLES = [
 ] as const;
 export type OrganizationRole = (typeof ORGANIZATION_ROLES)[number];
 
-export const ORGANIZATION_TYPES = ["school", "club", "independent_group", "team", "study_group"] as const;
+export const ORGANIZATION_TYPES = ["school", "club", "independent_group", "team", "study_group", "superclub"] as const;
 export type OrganizationType = (typeof ORGANIZATION_TYPES)[number];
 
 export type MembershipStatus = "invited" | "pending" | "active" | "removed";

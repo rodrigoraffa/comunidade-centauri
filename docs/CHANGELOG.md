@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 — Superclube
+- Novo tipo exclusivo de organização "Superclube" para o Clube de Astronomia Centauri (D-034): só pode existir um, fica no topo da hierarquia e é atribuído pelo superadministrador em `/admin/organizacoes` (ação `organization.superclub.assign`, auditada).
+- `/organizacoes` mostra o Superclube num cartão de destaque acima da lista.
+- Migrações `20261210000300_superclube_tipo.sql` e `20261210000400_superclube_regras.sql`.
+- Testes: linha nova na matriz de permissões; integração da atribuição, das recusas, da unicidade no banco e da ordem na lista.
+
 ## 2026-12-10 — Logo das organizações
 - Campo opcional "Logo" no cadastro de grupo independente, equipe e grupo de estudo, com prévia da imagem (D-033).
 - Seção "Logo" em Gerenciar para enviar, trocar ou remover o logo de qualquer organização.

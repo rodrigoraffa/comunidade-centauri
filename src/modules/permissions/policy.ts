@@ -65,6 +65,8 @@ export const ACTIONS = [
   "seal.criteria.manage",
   "seal.criteria.approve",
   "seal.evaluators.manage",
+  // Superclube (D-034):
+  "organization.superclub.assign",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -194,7 +196,7 @@ const RULES: Record<Action, Rule> = {
     if (!org) return deny("fórum privado precisa de organização");
     const isManager =
       (org.type === "school" && hasOrgRole(a, org, "institutional_admin")) ||
-      (org.type === "independent_group" && hasOrgRole(a, org, "group_admin"));
+      ((org.type === "independent_group" || org.type === "superclub") && hasOrgRole(a, org, "group_admin"));
     if (!isManager) return deny("só administrador institucional da escola ou administrador do grupo");
     if (!org.hasActiveAffiliation) return deny("exige filiação ativa da organização");
     if (org.privateForums === false) return deny("o plano da filiação não inclui fóruns privados");
@@ -306,6 +308,10 @@ const RULES: Record<Action, Rule> = {
 
   "organization.review": (a) =>
     isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri"),
+
+  // Só existe um Superclube; a escolha é do superadministrador (D-034).
+  "organization.superclub.assign": (a) =>
+    isSuperAdmin(a) ? allow("superadministrador") : deny("só superadministrador"),
 
   "organization.members.view": (a, r) => {
     if (isCentauriAdmin(a)) return allow("administração Centauri");
