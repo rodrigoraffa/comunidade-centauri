@@ -61,6 +61,14 @@ export async function getOwnProfile(db: Db, actor: Actor) {
 
 export const profileUpdateSchema = z.object({
   displayName: z.string().trim().min(2, "Informe pelo menos 2 caracteres.").max(80, "Use no máximo 80 caracteres."),
+  /** Nome completo, privado: aparece só para a própria pessoa e na carteirinha (D-036). */
+  fullName: z
+    .string()
+    .trim()
+    .min(3, "Informe o nome completo.")
+    .max(120, "Use no máximo 120 caracteres.")
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
   municipalityIbge: z
     .string()
     .trim()
@@ -85,6 +93,7 @@ async function updateOwnProfileInTx(db: Db, actor: Actor, input: ProfileUpdateIn
     .update(profiles)
     .set({
       displayName: data.displayName,
+      ...(input.fullName === undefined ? {} : { fullName: data.fullName ?? null }),
       municipalityIbge: data.municipalityIbge ?? null,
       bio: data.bio ? data.bio : null,
       ...(data.profilePublic === undefined ? {} : { profilePublic: data.profilePublic }),
@@ -162,3 +171,5 @@ export async function getPublicProfile(db: Db, viewer: Actor, userId: string) {
     createdAt: full ? row.createdAt : null,
   };
 }
+
+export { cardEligible, getMemberCard, pickCardOrganization, setCardOrganization } from "./member-card";

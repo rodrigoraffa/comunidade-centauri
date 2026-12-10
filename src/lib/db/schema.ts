@@ -88,6 +88,8 @@ export const profiles = pgTable("profiles", {
   blockedAt: timestamp("blocked_at", { withTimezone: true }),
   postingSuspendedUntil: timestamp("posting_suspended_until", { withTimezone: true }),
   profilePublic: boolean("profile_public").notNull().default(false),
+  fullName: text("full_name"),
+  cardOrganizationId: uuid("card_organization_id"),
   ...timestamps,
 });
 
@@ -783,4 +785,25 @@ export const sealHistory = pgTable("seal_history", {
   kind: text("kind").notNull(),
   note: text("note"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ---------------------------------------------------------------------------
+// Categorias gamificadas dos clubes (D-037)
+// ---------------------------------------------------------------------------
+
+export const organizationScores = pgTable("organization_scores", {
+  organizationId: uuid("organization_id").primaryKey(),
+  points: integer("points").notNull(),
+  category: text("category").notNull(),
+  breakdown: jsonb("breakdown").notNull(),
+  computedAt: timestamp("computed_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const organizationScoreHistory = pgTable("organization_score_history", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  organizationId: uuid("organization_id").notNull(),
+  points: integer("points").notNull(),
+  category: text("category").notNull(),
+  breakdown: jsonb("breakdown").notNull(),
+  computedAt: timestamp("computed_at", { withTimezone: true }).notNull().defaultNow(),
 });

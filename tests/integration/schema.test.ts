@@ -56,6 +56,8 @@ const tables = [
   schema.sealReviews,
   schema.sealAwards,
   schema.sealHistory,
+  schema.organizationScores,
+  schema.organizationScoreHistory,
 ] as PgTable[];
 
 describe("esquema Drizzle x banco", () => {

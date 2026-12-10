@@ -33,6 +33,14 @@ export default async function AccountPage() {
             maxLength={80}
           />
           <Field
+            name="fullName"
+            label="Nome completo"
+            defaultValue={profile.fullName ?? ""}
+            maxLength={120}
+            autoComplete="name"
+            hint="Opcional e privado. Aparece só para você, na sua carteirinha de membro."
+          />
+          <Field
             name="municipalityIbge"
             label="Município (código IBGE)"
             inputMode="numeric"
@@ -49,6 +57,10 @@ export default async function AccountPage() {
       <aside className="space-y-4">
         <div className="card space-y-2">
           <h2 className="font-semibold">Comunidade</h2>
+          <Link href="/conta/carteirinha" className="link text-sm">
+            Meus dados de membro e carteirinha
+          </Link>
+          <br />
           <Link href="/organizacoes/minhas" className="link text-sm">
             Minhas organizações
           </Link>

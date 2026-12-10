@@ -647,6 +647,7 @@ export async function listMyOrganizations(db: Db, actor: Actor) {
       type: organizations.type,
       name: organizations.name,
       slug: organizations.slug,
+      logoPath: organizations.logoPath,
       orgStatus: organizations.status,
       role: memberships.role,
       status: memberships.status,

@@ -3,16 +3,22 @@ import { cronAuthorized } from "@/lib/cron";
 import { getDb } from "@/lib/db";
 import { getPaymentProvider } from "@/lib/payments";
 import { runDailyAffiliationJobs } from "@/modules/affiliations";
+import { recomputeOrganizationScores } from "@/modules/gamification";
 import { expireSealAwards } from "@/modules/seal";
 
 /**
  * Rotina diária das filiações: vencimentos, avisos (30, 7 e 1 dia antes),
  * cobranças atrasadas e renovação automática. Também vence Selos passados da
- * validade (o plano gratuito da Vercel limita o número de rotinas). Exige CRON_SECRET.
+ * validade e recalcula as categorias dos clubes (D-037); o plano gratuito da
+ * Vercel limita o número de rotinas. Exige CRON_SECRET.
  */
 export async function GET(request: NextRequest) {
   if (!cronAuthorized(request)) return NextResponse.json({ error: "não autorizado" }, { status: 401 });
   const result = await runDailyAffiliationJobs(getDb(), getPaymentProvider());
   const seal = await expireSealAwards(getDb());
-  return NextResponse.json({ ...result, sealExpired: seal.expired }, { headers: { "Cache-Control": "no-store" } });
+  const scores = await recomputeOrganizationScores(getDb());
+  return NextResponse.json(
+    { ...result, sealExpired: seal.expired, categories: scores.organizations },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

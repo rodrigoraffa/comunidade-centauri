@@ -13,6 +13,7 @@ export async function updateProfileAction(_prev: FormState, formData: FormData):
     const actor = await getCurrentActor();
     await updateOwnProfile(getDb(), actor, {
       displayName: String(formData.get("displayName") ?? ""),
+      fullName: String(formData.get("fullName") ?? ""),
       municipalityIbge: String(formData.get("municipalityIbge") ?? ""),
       bio: String(formData.get("bio") ?? ""),
       profilePublic: formData.get("profilePublic") === "on",

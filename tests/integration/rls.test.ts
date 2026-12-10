@@ -82,6 +82,8 @@ const TABLES = [
   "seal_reviews",
   "seal_awards",
   "seal_history",
+  "organization_scores",
+  "organization_score_history",
 ];
 
 describe("RLS e privilégios da API pública", () => {

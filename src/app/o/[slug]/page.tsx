@@ -6,6 +6,7 @@ import { InlineAction } from "@/components/inline-action";
 import { getDb } from "@/lib/db";
 import { getCurrentActor } from "@/modules/accounts/session";
 import { listOrganizationForums } from "@/modules/forums";
+import { getOrganizationCategory, RULES } from "@/modules/gamification";
 import { getOrganizationPage, logoUrl, ORGANIZATION_TYPE_LABELS, ROLE_LABELS } from "@/modules/organizations";
 import { schoolSeal } from "@/modules/seal";
 import { ReportForm } from "@/app/forum/report-form";
@@ -26,6 +27,7 @@ export default async function OrganizationPage({ params }: PageProps<"/o/[slug]"
   const { org, can } = page;
   const forums = can.seeMembers ? await listOrganizationForums(db, actor, org.id) : [];
   const seal = org.type === "school" ? await schoolSeal(db, org.id) : null;
+  const category = org.type === "school" ? null : await getOrganizationCategory(db, org.id);
   const mine = page.myMembership;
   const logo = logoUrl(org.slug, org.logoPath);
 
@@ -170,6 +172,43 @@ export default async function OrganizationPage({ params }: PageProps<"/o/[slug]"
       </div>
 
       <aside className="space-y-4">
+        {category ? (
+          <section className="card space-y-2" aria-labelledby="categoria">
+            <h2 id="categoria" className="font-semibold">
+              Categoria
+            </h2>
+            <p className="text-2xl font-bold text-brand-700">{category.category}</p>
+            <p className="text-sm">
+              {category.points} {category.points === 1 ? "ponto" : "pontos"} nos últimos 12 meses.
+              {category.next ? ` Faltam ${category.next.missing} para ${category.next.name}.` : " Categoria máxima."}
+            </p>
+            <details className="text-sm">
+              <summary className="cursor-pointer text-brand-700">Como o clube ganha pontos</summary>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-slate-700">
+                <li>
+                  Membro ativo: {RULES.members.points} pontos cada (até {RULES.members.cap})
+                </li>
+                <li>
+                  Tópico ou resposta no fórum: {RULES.forumPosts.points} ponto cada (até {RULES.forumPosts.cap})
+                </li>
+                <li>
+                  Material publicado na Biblioteca: {RULES.libraryMaterials.points} cada (até{" "}
+                  {RULES.libraryMaterials.cap})
+                </li>
+                <li>
+                  Projeto Makers publicado: {RULES.makerProjects.points} cada (até {RULES.makerProjects.cap})
+                </li>
+                <li>
+                  Certificado de curso ou evento: {RULES.certificates.points} cada (até {RULES.certificates.cap})
+                </li>
+                <li>Plano de clube no assistente: {RULES.wizardPlans.points}</li>
+                <li>Filiação do clube ativa: {RULES.affiliation.points}</li>
+                <li>Selo Centauri vigente: Bronze 40, Prata 70, Ouro 100</li>
+                <li>Conteúdo ocultado pela moderação: menos 5 cada</li>
+              </ul>
+            </details>
+          </section>
+        ) : null}
         <section className="card space-y-3" aria-labelledby="participar">
           <h2 id="participar" className="font-semibold">
             Participação

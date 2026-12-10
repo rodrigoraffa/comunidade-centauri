@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-10 — Categorias gamificadas dos clubes
+- Cinco categorias (Nebulosa, Protoestrela, Estrela, Gigante Azul, Supernova) por pontos de atividade dos últimos 12 meses (D-037).
+- Recalculadas todo dia pela rotina `/api/cron/filiacoes`, com histórico de cada cálculo.
+- A carteirinha mostra a categoria do clube; a página da organização mostra a categoria, os pontos, quanto falta para a próxima e a tabela de pontos.
+- Migração `20261210000600_categorias_clubes.sql` (`organization_scores`, `organization_score_history`).
+- Testes: unitários das regras e limites; integração da contagem (janela, membros suspensos, conteúdo ocultado, escolas), da gravação e do histórico sem alteração; e2e da carteirinha e da página do grupo.
+
+## 2026-12-10 — Página do membro e carteirinha virtual
+- Nova página `/conta/carteirinha` com os dados de membro e a carteirinha virtual: nome completo, clube (com logo, tipo e papel), categoria do clube, membro desde e filiação ativa (D-036).
+- Campo opcional e privado "Nome completo" em Minha conta.
+- Quem participa de mais de uma organização escolhe qual aparece na carteirinha (ação auditada).
+- Migração `20261210000500_carteirinha.sql`.
+- Testes: unitários da escolha da organização; integração do nome completo, da escolha permitida e negada e da auditoria; e2e da carteirinha no computador e no celular.
+
 ## 2026-12-10 — Login obrigatório
 - Só o calendário astronômico e a passagem da ISS ficam abertos a visitantes, além do início, das telas de conta e dos textos legais (D-035). As demais páginas levam a `/entrar` e voltam à página pedida após o login.
 - Regra no servidor: `isPublicPath` em `src/modules/permissions` aplicada pelo `src/proxy.ts`; `/forum` também exige sessão na própria página.
