@@ -47,15 +47,15 @@ test.afterAll(async () => {
   await sql("update public.plans set status = 'retired' where name = $1", [planName]);
 });
 
-test("visitante vê os planos e precisa entrar para contratar", async ({ page }) => {
+test("visitante é levado a entrar; com conta, vê os planos", async ({ page }) => {
   await page.goto("/filiacao");
+  await expect(page).toHaveURL(/\/entrar\?next=%2Ffiliacao$/);
+  await login(page, person.email, "/filiacao");
   await expect(page.getByRole("heading", { level: 1, name: "Filiação à Comunidade Centauri" })).toBeVisible();
   await expect(page.getByText("Ambiente de testes")).toBeVisible();
   const card = page.getByRole("listitem").filter({ hasText: planName });
   await expect(card.getByText("R$ 90,00")).toBeVisible();
   await expectNoSeriousA11yIssues(page);
-  await card.getByRole("link", { name: "Entrar para contratar" }).click();
-  await expect(page).toHaveURL(/\/entrar/);
 });
 
 test("contrata com PIX simulado, filiação fica ativa e gera comprovante", async ({ page }) => {

@@ -2,6 +2,10 @@
 
 Papéis de organização (administrador de grupo, coordenador de clube, administrador institucional, professor) valem só na organização e nas suas filhas. Papéis globais (moderador, administrador Centauri, superadministrador) valem na plataforma.
 
+## Acesso sem login (D-035)
+
+Quem não entrou na conta só abre: início, calendário astronômico (`/calendario`), passagem da ISS (`/iss`), telas de entrar, criar conta e recuperar senha, termos de uso, política de privacidade e política de moderação. Todas as outras páginas mandam para `/entrar` e voltam à página pedida depois do login. A lista fica em `src/modules/permissions/public-paths.ts` e é aplicada no servidor pelo `src/proxy.ts`, antes da matriz abaixo. Por isso, na coluna "Visitante", um **S** só vale nessas páginas abertas.
+
 Legenda: **S** sim · **P** só na própria organização · **F** só com filiação ativa que dê direito · **—** não.
 
 | Ação | Visitante | Cadastrado | Adm. grupo | Coord. clube | Adm. institucional | Professor | Moderador | Adm. Centauri | Superadm. |
