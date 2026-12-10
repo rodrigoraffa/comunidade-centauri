@@ -31,6 +31,7 @@ Nada disso foi feito ainda. Criar contas e projetos fica com o Rodrigo.
 - O build não precisa de variáveis nem de banco (todas as páginas são renderizadas na requisição). Se o deploy falhar no build, é erro de código: ver o log em Vercel > Deployments.
 - Sem as variáveis obrigatórias (`NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL`), o deploy conclui mas as páginas mostram "Algo deu errado". Configure-as em Vercel > Project > Settings > Environment Variables, para *Production* e *Preview*, e faça *Redeploy*.
 - As migrações precisam estar aplicadas no projeto Supabase (`npx supabase db push`) antes de abrir o site.
+- PR com migração nova: aplicar a migração em produção logo antes de mesclar (a Vercel publica a main em cerca de 2 minutos). As migrações só acrescentam, então a versão anterior do site continua funcionando com o banco já migrado.
 
 ## Migrações
 

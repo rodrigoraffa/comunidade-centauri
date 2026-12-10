@@ -807,3 +807,11 @@ export const organizationScoreHistory = pgTable("organization_score_history", {
   breakdown: jsonb("breakdown").notNull(),
   computedAt: timestamp("computed_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Tentativas de login erradas (D-038). Só o hash do e-mail ou do IP. */
+export const signInFailures = pgTable("sign_in_failures", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  kind: text("kind").notNull(),
+  keyHash: text("key_hash").notNull(),
+  attemptedAt: timestamp("attempted_at", { withTimezone: true }).notNull().defaultNow(),
+});

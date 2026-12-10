@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-10 — Reforços de segurança
+- Limite de tentativas de login erradas: 5 por e-mail e 20 por IP em 15 minutos; guarda só o hash; limpeza na rotina diária (D-038).
+- Política de conteúdo (CSP) com nonce por requisição: só scripts do próprio site rodam (sai `'unsafe-inline'` de `script-src`).
+- `search_path` fixo nas funções do banco (avisos do Security Advisor do Supabase).
+- Supabase de produção: senha mínima 8 e troca de senha exigindo login recente.
+- Migração `20261210000700_seguranca.sql`.
+- Testes: unitários da CSP; integração do limite (e-mail, IP, janela, limpeza, só hash), do `search_path` e da RLS da tabela nova; e2e completo (30) com a CSP nova.
+
 ## 2026-12-10 — Categorias gamificadas dos clubes
 - Cinco categorias (Nebulosa, Protoestrela, Estrela, Gigante Azul, Supernova) por pontos de atividade dos últimos 12 meses (D-037).
 - Recalculadas todo dia pela rotina `/api/cron/filiacoes`, com histórico de cada cálculo.

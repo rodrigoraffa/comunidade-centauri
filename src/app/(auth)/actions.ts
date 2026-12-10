@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/adapters/supabase/server";
 import { getDb } from "@/lib/db";
@@ -8,8 +9,12 @@ import { errorToFormState, type FormState } from "@/lib/form-state";
 import { safeNextPath } from "@/lib/redirect";
 import { parseInput } from "@/lib/validation";
 import {
+  clearSignInFailures,
+  clientIp,
   emailSchema,
+  isSignInBlocked,
   loadActor,
+  recordSignInFailure,
   newPasswordSchema,
   signInSchema,
   signUpSchema,
@@ -63,15 +68,21 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
   let destination: string;
   try {
     const data = parseInput(signInSchema, fields(formData));
+    const keys = { email: data.email, ip: clientIp(await headers()) };
+    const tooMany = { status: "error", message: "Muitas tentativas. Aguarde 15 minutos e tente de novo." } as const;
+    // Limite próprio por e-mail e por IP (D-038): o do Supabase vê só o IP do servidor.
+    if (await isSignInBlocked(getDb(), keys)) return tooMany;
     const supabase = await createSupabaseServerClient();
     const { data: session, error } = await supabase.auth.signInWithPassword({
       email: data.email,
       password: data.password,
     });
     if (error || !session.user) {
-      if (error?.status === 429) return { status: "error", message: "Muitas tentativas. Aguarde alguns minutos." };
+      if (error?.status === 429) return tooMany;
+      await recordSignInFailure(getDb(), keys);
       return { status: "error", message: "E-mail ou senha incorretos, ou e-mail ainda não confirmado." };
     }
+    await clearSignInFailures(getDb(), data.email);
     const actor = await loadActor(getDb(), session.user.id);
     if (actor.status === "blocked") {
       await supabase.auth.signOut();

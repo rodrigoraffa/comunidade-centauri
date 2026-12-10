@@ -32,5 +32,11 @@ Termos de uso, política de privacidade, política de cookies, regras de conviv�
 - Autorização no servidor em toda página e ação do painel; RLS ligada em todas as tabelas, sem escrita pela API pública.
 - Cabeçalhos: CSP, HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
 - Redirecionamento pós-login só para caminhos internos.
-- Limites de requisição: por enquanto os do Supabase Auth (cadastro, login, e-mails). Limite próprio para denúncia e upload fica para as fases 3 e 4.
+- Limites de requisição: os do Supabase Auth (cadastro, e-mails) e, desde 10/12/2026, limite próprio de login errado: 5 por e-mail e 20 por IP em 15 minutos (D-038).
+
+## Revisão de 10/12/2026 (D-038)
+- CSP com nonce por requisição e `'strict-dynamic'` (montada em `src/proxy.ts`); scripts inline sem nonce não rodam.
+- `search_path` fixo em todas as funções do esquema `public`; teste de integração impede funções novas sem ele.
+- Supabase (produção): senha mínima 8; troca de senha exige login recente; confirmação de e-mail ligada; login anônimo e vinculação manual desligados.
+- Fora por custo: bloqueio de senhas vazadas (plano Pro). Aviso aceito: extensão `citext` no esquema `public`.
 - Auditoria: login, troca de senha, ativação de 2FA, edição de perfil, bloqueio/desbloqueio, papéis globais.

@@ -1,40 +1,10 @@
 import type { NextConfig } from "next";
 
-const isDev = process.env.NODE_ENV !== "production";
-
 /**
- * Cabeçalhos de segurança. O navegador não fala direto com o Supabase: login,
- * cadastro e dados passam pelo servidor da aplicação. A única exceção é o envio
- * de arquivos da Biblioteca, feito direto ao armazenamento com URL assinada de
- * uso único (D-018), por isso a origem do Supabase entra em connect-src.
+ * Cabeçalhos de segurança. A política de conteúdo (CSP) é montada a cada
+ * requisição em src/proxy.ts, com nonce (D-038); ver src/lib/csp.ts.
  */
-const storageOrigin = (() => {
-  try {
-    return process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : "";
-  } catch {
-    return "";
-  }
-})();
-
-const csp = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
-  // Capas do blog e do podcast vêm dos sites de origem.
-  "img-src 'self' data: blob: https:",
-  "font-src 'self'",
-  `connect-src 'self'${storageOrigin ? ` ${storageOrigin}` : ""}${isDev ? " ws:" : ""}`,
-  // Áudio do CentauriCast tocado direto do servidor do podcast; vídeos só do YouTube (sem cookies).
-  "media-src 'self' https:",
-  "frame-src https://www.youtube-nocookie.com",
-  "frame-ancestors 'none'",
-  "form-action 'self'",
-  "base-uri 'self'",
-  "object-src 'none'",
-].join("; ");
-
 const securityHeaders = [
-  { key: "Content-Security-Policy", value: csp },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "DENY" },

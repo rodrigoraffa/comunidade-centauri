@@ -239,6 +239,17 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Solução:** módulo `gamification` (regras puras em `scoring.ts`, contagem em SQL). A rotina diária `/api/cron/filiacoes` recalcula todas as organizações e grava `organization_scores` (situação atual) e `organization_score_history` (histórico, sem alteração). Organização ainda sem cálculo gravado: a categoria é calculada na hora, sem gravar.
 - **Impactos:** sem custo (usa a rotina diária existente). Migração `20261210000600_categorias_clubes.sql`. Os pontos do Selo só passam a contar depois que os critérios do Selo forem aprovados e houver Selos concedidos; níveis com outros nomes não pontuam até esta tabela ser ajustada.
 
+### D-038 — Reforços de segurança após a revisão de 10/12/2026
+- **Data:** 10/12/2026 · **Situação:** aprovada pelo Rodrigo ("ok" à revisão de segurança com as correções sem custo)
+- **Contexto:** revisão pedida pelo Rodrigo ("estamos protegidos de invasores?"). Nenhuma falha grave: autorização no servidor, RLS em todas as tabelas (Security Advisor sem erros), arquivos privados com URL assinada, cabeçalhos de segurança, nenhum segredo no repositório e 0 vulnerabilidades conhecidas nas dependências (`npm audit --omit=dev`).
+- **Correções no código:**
+  - Limite próprio de login errado: 5 por e-mail e 20 por IP em 15 minutos (`sign_in_failures`, só o hash do valor; limpeza diária). O limite do Supabase Auth vê só o IP do servidor da Vercel e não segurava tentativas contra uma conta.
+  - CSP com nonce por requisição e `'strict-dynamic'`, montada em `src/proxy.ts` (`src/lib/csp.ts`); sai o `'unsafe-inline'` de `script-src`. Estilos inline continuam liberados (atributo `style` do React).
+  - `search_path` fixo em todas as funções do esquema `public` (aviso "Function Search Path Mutable" do Security Advisor), com teste que impede funções novas sem ele.
+- **Mudanças no painel do Supabase (produção, feitas em 10/12/2026):** senha mínima 8 (igual à aplicação) e "Secure password change" ligado (trocar a senha exige login recente).
+- **Fica de fora:** bloqueio de senhas vazadas (HaveIBeenPwned) só existe no plano Pro do Supabase (custo); "Require current password" não foi ligado para não quebrar a redefinição de senha por e-mail; extensão `citext` no esquema `public` (aviso do Advisor) não foi movida, pois mudar de esquema pode quebrar colunas e funções e o risco é baixo.
+- **Impactos:** sem custo. Migração `20261210000700_seguranca.sql`. Efeito colateral do limite por e-mail: quem errar 5 vezes (ou alguém tentando pela pessoa) espera 15 minutos; o link de recuperar senha continua funcionando.
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |
