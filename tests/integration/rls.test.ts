@@ -56,6 +56,8 @@ const TABLES = [
   "materials",
   "material_files",
   "content_items",
+  "resource_categories",
+  "digital_resources",
   "content_import_runs",
   "calendar_events",
   "plans",

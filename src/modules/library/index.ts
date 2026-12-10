@@ -12,6 +12,7 @@ import { authorize, can, type Actor } from "@/modules/permissions";
 import { checkFile, MAX_FILE_BYTES, safeFileName, typeFromName, youTubeId } from "./file-types";
 
 export * from "./file-types";
+export * from "./resources";
 
 export const ACCESS_LABELS = {
   public: "Público",

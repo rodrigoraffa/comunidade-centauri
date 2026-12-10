@@ -335,6 +335,39 @@ export const materialFiles = pgTable("material_files", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// Recursos digitais da Biblioteca (links externos curados; D-031)
+export const resourceSectionEnum = pgEnum("resource_section", ["digital", "club"]);
+export const resourceLevelEnum = pgEnum("resource_level", ["basic", "intermediate", "advanced"]);
+export const resourceFormatEnum = pgEnum("resource_format", ["article", "podcast", "course"]);
+
+export const resourceCategories = pgTable("resource_categories", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  section: resourceSectionEnum("section").notNull(),
+  slug: citext("slug").notNull(),
+  name: text("name").notNull(),
+  position: integer("position").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const digitalResources = pgTable("digital_resources", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  section: resourceSectionEnum("section").notNull(),
+  categoryId: uuid("category_id").notNull(),
+  title: text("title").notNull(),
+  institution: text("institution"),
+  summary: text("summary").notNull(),
+  url: text("url").notNull(),
+  level: resourceLevelEnum("level"),
+  languages: text("languages"),
+  format: resourceFormatEnum("format"),
+  durationLabel: text("duration_label"),
+  position: integer("position").notNull().default(0),
+  hidden: boolean("hidden").notNull().default(false),
+  featured: boolean("featured").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const contentItems = pgTable("content_items", {
   id: uuid("id").primaryKey().defaultRandom(),
   source: contentSourceEnum("source").notNull(),

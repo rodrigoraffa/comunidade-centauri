@@ -186,6 +186,14 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Acessibilidade (WCAG AA):** branco sobre `brand-700` 10,7:1; `brand-900` sobre o laranja 6,5:1; laranja sobre `brand-700` 4,75:1; `brand-700` sobre `brand-50` 9,6:1.
 - **Observação:** o logo (PNG) continua com o azul antigo; trocar quando houver versão nova do arquivo.
 
+### D-031 — Recursos digitais na Biblioteca (migrados do protótipo da Base44)
+- **Data:** 10/12/2026 · **Situação:** aprovada pelo Rodrigo (escolheu "seção própria" e incluir a aba Conteúdos)
+- **Contexto:** o protótipo CentauriPlus na Base44 tem, na Biblioteca, 140 recursos digitais curados em 25 categorias (simuladores, ciência cidadã, MOOCs, olimpíadas etc.) e 4 conteúdos do Clube (2 artigos do blog, 1 episódio do CentauriCast, 1 curso no YouTube). São links externos; a Biblioteca atual foi feita para materiais com arquivo, autoria, licença e revisão.
+- **Alternativas:** (A) seção própria de links; (B) acrescentar um campo de link aos materiais e encaixar os recursos nas 11 áreas atuais.
+- **Solução:** alternativa A. Tabelas `resource_categories` e `digital_resources` (migração `20261210000100_recursos_digitais.sql`), já com os dados migrados. Página pública `/biblioteca/recursos` com as seções "Recursos digitais" e "Conteúdos do Clube", busca por nome, descrição ou instituição, filtro por categoria e por nível (Básico, Intermediário, Avançado). Funciona sem JavaScript. O link abre em nova aba (`noopener noreferrer`).
+- **Impactos:** sem custo nem serviço novo. Só links públicos, sem dados pessoais. RLS ligado e sem acesso pela API pública, como as demais tabelas. Itens podem ser ocultados (`hidden`) ou destacados (`featured`). Sete links oficiais ainda não têm https e foram mantidos como estão na Base44.
+- **Pendente:** tela no painel para cadastrar, editar e ocultar recursos (por enquanto, só por migração). O endereço `/biblioteca/recursos` deixa de servir um material cujo slug seja `recursos`.
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |
