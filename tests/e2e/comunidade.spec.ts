@@ -45,8 +45,11 @@ test.beforeAll(async () => {
   forumId = forum!.id;
 });
 
-test("visitante é levado a entrar antes de ver fóruns e organizações (D-035)", async ({ page }) => {
-  for (const path of ["/forum", `/forum/${forumId}`, "/organizacoes"]) {
+test("visitante vê as organizações, mas entra antes de ver os fóruns (D-040)", async ({ page }) => {
+  await page.goto("/organizacoes");
+  await expect(page).toHaveURL(/\/organizacoes$/);
+  await expectNoSeriousA11yIssues(page);
+  for (const path of ["/forum", `/forum/${forumId}`, "/organizacoes/minhas"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/entrar\?next=/);
   }

@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getDb } from "@/lib/db";
+import { getCurrentActor } from "@/modules/accounts/session";
+import { ANONYMOUS } from "@/modules/permissions";
 import { listContent } from "@/modules/content";
 
 // Lido do banco a cada visita: a importação diária precisa aparecer sem novo build.
@@ -10,7 +13,10 @@ export const metadata: Metadata = { title: "Blog do Clube Centauri" };
 const fmt = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "long" });
 
 export default async function BlogPage() {
-  const items = await listContent(getDb(), "blog");
+  // Área pública (D-040): visitantes veem as notícias mais recentes (destaques primeiro); com conta, a lista toda.
+  const actor = await getCurrentActor().catch(() => ANONYMOUS);
+  const visitor = !actor.userId;
+  const items = await listContent(getDb(), "blog", { limit: visitor ? 6 : 50 });
   return (
     <div className="space-y-6">
       <div>
@@ -45,6 +51,14 @@ export default async function BlogPage() {
           ))}
         </ul>
       )}
+      {visitor && items.length > 0 ? (
+        <p className="text-sm text-slate-700">
+          <Link href="/cadastrar" className="link">
+            Crie sua conta gratuita
+          </Link>{" "}
+          para ver todos os artigos e acompanhar a Comunidade.
+        </p>
+      ) : null}
     </div>
   );
 }

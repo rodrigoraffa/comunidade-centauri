@@ -2,9 +2,9 @@
 
 Papéis de organização (administrador de grupo, coordenador de clube, administrador institucional, professor) valem só na organização e nas suas filhas. Papéis globais (moderador, administrador Centauri, superadministrador) valem na plataforma.
 
-## Acesso sem login (D-035)
+## Acesso sem login (D-040, substitui D-035)
 
-Quem não entrou na conta só abre: início, calendário astronômico (`/calendario`), passagem da ISS (`/iss`), telas de entrar, criar conta e recuperar senha, termos de uso, política de privacidade e política de moderação. Todas as outras páginas mandam para `/entrar` e voltam à página pedida depois do login. A lista fica em `src/modules/permissions/public-paths.ts` e é aplicada no servidor pelo `src/proxy.ts`, antes da matriz abaixo. Por isso, na coluna "Visitante", um **S** só vale nessas páginas abertas.
+Quem não entrou na conta abre: início, Sobre (`/sobre`), Membro Apoiador (`/apoiador`, `/apoiador/entrar`), organizações e páginas de clubes, cursos e eventos (vitrine e página), blog, catálogo e página dos materiais da Biblioteca (baixar exige conta), calendário astronômico (mês atual e seguinte; o resto é do Membro Apoiador), passagem da ISS (`/iss`), telas de entrar, criar conta e recuperar senha, termos de uso, política de privacidade e política de moderação. Todas as outras páginas mandam para `/entrar` e voltam à página pedida depois do login. A lista fica em `src/modules/permissions/public-paths.ts` e é aplicada no servidor pelo `src/proxy.ts`, antes da matriz abaixo. Por isso, na coluna "Visitante", um **S** só vale nessas páginas abertas.
 
 Dados próprios (perfil, nome completo e carteirinha em `/conta` e `/conta/carteirinha`) só são vistos e alterados pela própria pessoa; a carteirinha só pode mostrar organizações das quais ela participa (D-036).
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isPublicPath } from "./public-paths";
 
-describe("isPublicPath (D-035)", () => {
+describe("isPublicPath (D-035, D-040)", () => {
   it.each([
     "/",
     "/calendario",
@@ -18,6 +18,15 @@ describe("isPublicPath (D-035)", () => {
     "/acesso-negado",
     "/apoiador",
     "/apoiador/entrar",
+    "/sobre",
+    "/organizacoes",
+    "/o/clube-x",
+    "/o/clube-x/logo",
+    "/cursos",
+    "/cursos/oficina-de-telescopios",
+    "/blog",
+    "/biblioteca",
+    "/biblioteca/algum-material",
     "/auth/confirmar",
     "/api/cron/feeds",
   ])("deixa %s aberto sem login", (path) => {
@@ -29,15 +38,18 @@ describe("isPublicPath (D-035)", () => {
     "/forum/t/123",
     "/admin/apoiadores",
     "/apoiador/outra-coisa",
-    "/biblioteca",
-    "/biblioteca/algum-material",
+    "/biblioteca/novo",
+    "/biblioteca/meus",
+    "/biblioteca/recursos",
+    "/biblioteca/arquivo/123",
+    "/biblioteca/algum-material/editar",
     "/makers",
-    "/organizacoes",
-    "/o/clube-x",
+    "/organizacoes/minhas",
+    "/organizacoes/nova",
+    "/o/clube-x/gerenciar",
     "/u/123",
-    "/blog",
     "/podcast",
-    "/cursos",
+    "/cursos/x/y",
     "/certificados",
     "/certificados/ABC123",
     "/selo",

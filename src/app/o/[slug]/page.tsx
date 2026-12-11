@@ -260,17 +260,22 @@ export default async function OrganizationPage({ params }: PageProps<"/o/[slug]"
           </h2>
           {page.responsible.length === 0 ? (
             <p className="text-sm text-slate-700">Nenhum responsável indicado.</p>
+          ) : !actor.userId ? (
+            // Área pública (D-040): nomes de pessoas só para quem tem conta.
+            <p className="text-sm text-slate-700">
+              {page.responsible.length === 1 ? "1 responsável" : `${page.responsible.length} responsáveis`}.{" "}
+              <Link href="/entrar" className="link">
+                Entre
+              </Link>{" "}
+              para ver quem são.
+            </p>
           ) : (
             <ul className="space-y-1 text-sm">
               {page.responsible.map((r) => (
                 <li key={`${r.userId}-${r.role}`}>
-                  {actor.userId ? (
-                    <Link href={`/u/${r.userId}`} className="link">
-                      {r.name}
-                    </Link>
-                  ) : (
-                    r.name
-                  )}{" "}
+                  <Link href={`/u/${r.userId}`} className="link">
+                    {r.name}
+                  </Link>{" "}
                   <span className="text-slate-600">· {ROLE_LABELS[r.role]}</span>
                 </li>
               ))}

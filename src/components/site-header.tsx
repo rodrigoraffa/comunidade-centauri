@@ -7,15 +7,20 @@ import { canSeeModerationQueue } from "@/modules/moderation";
 import { unreadCount } from "@/modules/notifications";
 import { can } from "@/modules/permissions";
 
-const NAV = [
-  { href: "/", label: "Início" },
-  { href: "/forum", label: "Fóruns" },
-  { href: "/organizacoes", label: "Organizações" },
-  { href: "/biblioteca", label: "Biblioteca" },
-  { href: "/makers", label: "Makers" },
-  { href: "/calendario", label: "Calendário" },
-  { href: "/iss", label: "ISS" },
-  { href: "/cursos", label: "Cursos" },
+/**
+ * Itens do menu por nível de acesso (D-040). `public` aparece para todos; `account`, só para quem entrou
+ * (as páginas continuam protegidas no servidor: o menu nunca é barreira de segurança).
+ */
+const NAV: { href: string; label: string; audience: "public" | "account" }[] = [
+  { href: "/", label: "Início", audience: "public" },
+  { href: "/sobre", label: "Sobre", audience: "public" },
+  { href: "/forum", label: "Fóruns", audience: "account" },
+  { href: "/organizacoes", label: "Organizações", audience: "public" },
+  { href: "/biblioteca", label: "Biblioteca", audience: "public" },
+  { href: "/makers", label: "Makers", audience: "account" },
+  { href: "/calendario", label: "Calendário", audience: "public" },
+  { href: "/iss", label: "ISS", audience: "public" },
+  { href: "/cursos", label: "Cursos", audience: "public" },
 ];
 
 /** Cabeçalho com navegação; no celular o menu abre num <details> (funciona sem JavaScript). */
@@ -24,15 +29,19 @@ export async function SiteHeader() {
   const loggedIn = Boolean(actor?.userId);
   const isAdmin = actor ? can(actor, "admin.panel.access") : false;
   const isModerator = actor?.userId ? canSeeModerationQueue(actor) : false;
+  const supporter = Boolean(actor?.userId && actor.entitlements.supporter);
   const unread = actor?.userId ? await unreadCount(getDb(), actor).catch(() => 0) : 0;
 
   const links = (
     <>
-      {NAV.map((item) => (
+      {NAV.filter((item) => loggedIn || item.audience === "public").map((item) => (
         <Link key={item.href} href={item.href} className="rounded px-2 py-1 hover:bg-brand-800">
           {item.label}
         </Link>
       ))}
+      <Link href="/apoiador" className="rounded px-2 py-1 font-semibold text-star-400 hover:bg-brand-800">
+        {supporter ? "Área do apoiador" : "Seja apoiador"}
+      </Link>
       {isModerator ? (
         <Link href="/moderacao" className="rounded px-2 py-1 hover:bg-brand-800">
           Moderação

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-11 — Membro Apoiador: área pública e navegação (PR C)
+- Área pública ampliada (D-040, substitui D-035): Sobre, organizações e páginas de clubes, cursos e eventos, blog e catálogo da Biblioteca abrem sem conta. Baixar materiais, fóruns, Makers, podcast, assistente, Selo e certificados continuam exigindo conta.
+- Página nova `/sobre` (a Comunidade e o Clube de Astronomia Centauri).
+- Início com a mensagem "A ciência conecta pessoas. A Comunidade Centauri conecta quem quer explorar o universo." e as chamadas para a conta gratuita, o Membro Apoiador e a página Sobre; textos da filiação trocados pelo Membro Apoiador.
+- Menu conforme o nível de acesso, com "Seja apoiador" ou "Área do apoiador".
+- Calendário: quem não é apoiador vê o mês atual e o seguinte, sem os eventos da comunidade; os demais meses mostram o convite.
+- Página da organização: nomes dos responsáveis só para quem entrou.
+- Testes: unitários das páginas abertas e da prévia do calendário; e2e dos visitantes atualizados.
+
 ## 2026-12-11 — Membro Apoiador: vinculação do Instagram e painel (PR B)
 - Página `/apoiador` (aberta a visitantes): o que é o programa, benefícios do plano do Instagram, passo a passo, botão "Assinar no Instagram" e, com conta, o pedido de vinculação com código para mandar por DM ao Clube; mostra a situação (em análise, ativo com data de revisão, suspenso, recusado) e o histórico (D-039).
 - Entrada `/apoiador/entrar` para quem acabou de assinar: cria a conta, guarda o @ e volta para `/apoiador` depois da confirmação do e-mail, com o @ já preenchido.

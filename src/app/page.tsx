@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons";
 import { tryGetDb } from "@/lib/db";
 import { getCurrentActor } from "@/modules/accounts/session";
-import { ANONYMOUS } from "@/modules/permissions";
-import { getMonth, localParts, resolveCity } from "@/modules/calendar";
+import { ANONYMOUS, can } from "@/modules/permissions";
+import { entriesForAudience, getMonth, localParts, resolveCity } from "@/modules/calendar";
 import { listContent } from "@/modules/content";
 import { listPublished } from "@/modules/library";
 
@@ -59,9 +59,9 @@ const MODULES: { title: string; text: string; href: string; icon: IconName }[] =
     icon: "award",
   },
   {
-    title: "Filiação",
-    text: "Individual, para escolas e para grupos: mais acesso e apoio ao Clube.",
-    href: "/filiacao",
+    title: "Membro Apoiador",
+    text: "Assinatura pelo Instagram que libera a maior parte da plataforma e mantém o Clube.",
+    href: "/apoiador",
     icon: "heart",
   },
 ];
@@ -75,8 +75,8 @@ const TRAJECTORY = [
 
 const VALUES: { title: string; text: string; icon: IconName }[] = [
   {
-    title: "Conta gratuita",
-    text: "Fóruns, páginas de clubes, Biblioteca, Makers e cursos abertos a quem criar uma conta. Calendário e ISS ficam abertos a todos.",
+    title: "Área pública e conta gratuita",
+    text: "Calendário, ISS, notícias, organizações, cursos e o catálogo da Biblioteca ficam abertos. A conta gratuita libera fóruns e Makers.",
     icon: "sparkles",
   },
   {
@@ -85,8 +85,8 @@ const VALUES: { title: string; text: string; icon: IconName }[] = [
     icon: "users",
   },
   {
-    title: "Filiação que sustenta",
-    text: "Quem se filia ganha materiais exclusivos e fóruns privados e mantém o projeto vivo para todos.",
+    title: "Membro Apoiador",
+    text: "Quem assina pelo Instagram acessa os conteúdos exclusivos e mantém a divulgação científica do Clube.",
     icon: "heart",
   },
 ];
@@ -97,20 +97,23 @@ export default async function HomePage() {
   // Sem banco configurado, a página abre só com o conteúdo calculado (céu) e fixo.
   const db = tryGetDb();
   const actor = await getCurrentActor().catch(() => ANONYMOUS);
-  // Quem não entrou vê só o céu (D-035): materiais, blog e podcast exigem conta.
-  const fromDb = <T,>(load: (d: NonNullable<typeof db>) => Promise<T[]>): Promise<T[]> =>
-    db && actor.userId ? load(db).catch(() => []) : Promise.resolve([]);
+  // Área pública (D-040): visitantes veem o catálogo da Biblioteca e o blog; o podcast exige conta.
+  const fromDb = <T,>(load: (d: NonNullable<typeof db>) => Promise<T[]>, open = true): Promise<T[]> =>
+    db && (open || actor.userId) ? load(db).catch(() => []) : Promise.resolve([]);
+  const supporter = Boolean(actor.userId && actor.entitlements.supporter);
   const city = resolveCity({});
   const now = new Date();
   const { year, month } = localParts(now, city.timeZone);
   const [materials, episodes, posts, thisMonth, nextMonth] = await Promise.all([
     fromDb((d) => listPublished(d, { limit: 3 })),
-    fromDb((d) => listContent(d, "podcast", { limit: 3 })),
+    fromDb((d) => listContent(d, "podcast", { limit: 3 }), false),
     fromDb((d) => listContent(d, "blog", { limit: 3 })),
     getMonth(db, year, month, city),
     getMonth(db, month === 12 ? year + 1 : year, month === 12 ? 1 : month + 1, city),
   ]);
-  const upcoming = [...thisMonth, ...nextMonth].filter((e) => e.time >= now).slice(0, 5);
+  const upcoming = entriesForAudience([...thisMonth, ...nextMonth], can(actor, "supporter.area.view"))
+    .filter((e) => e.time >= now)
+    .slice(0, 5);
 
   return (
     <div className="space-y-16">
@@ -132,45 +135,61 @@ export default async function HomePage() {
             <span className="block text-star-400">Comunidade Centauri</span>
             <span className="mt-1 block">Conectado com o cosmos</span>
           </h1>
-          <p className="mt-6 max-w-2xl text-lg text-brand-100">
-            A Comunidade Centauri é o ponto de encontro da astronomia brasileira. Conecte-se a clubes de astronomia,
-            observadores, grupos de estudos, equipes olímpicas e entusiastas de todo o país.
+          <p className="mt-6 max-w-2xl text-xl font-medium">
+            A ciência conecta pessoas. A Comunidade Centauri conecta quem quer explorar o universo.
+          </p>
+          <p className="mt-3 max-w-2xl text-lg text-brand-100">
+            Uma rede de estudantes, professores, astrônomos amadores, clubes de astronomia, pesquisadores e entusiastas
+            da ciência de todo o país.
           </p>
           {actor.userId ? (
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              {supporter ? (
+                <Link
+                  href="/apoiador"
+                  className="inline-flex items-center justify-center gap-2 rounded-md bg-star-400 px-6 py-3 font-semibold text-brand-900 hover:bg-star-500"
+                >
+                  Área do apoiador
+                  <Icon name="arrow" className="h-4 w-4" />
+                </Link>
+              ) : (
+                <Link
+                  href="/apoiador"
+                  className="inline-flex items-center justify-center gap-2 rounded-md bg-star-400 px-6 py-3 font-semibold text-brand-900 hover:bg-star-500"
+                >
+                  Torne-se Membro Apoiador
+                  <Icon name="arrow" className="h-4 w-4" />
+                </Link>
+              )}
               <Link
                 href="/forum"
-                className="inline-flex items-center justify-center gap-2 rounded-md bg-star-400 px-6 py-3 font-semibold text-brand-900 hover:bg-star-500"
-              >
-                Ir para os fóruns
-                <Icon name="arrow" className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/organizacoes/minhas"
                 className="rounded-md border border-white/60 px-6 py-3 text-center font-semibold hover:bg-white/10"
               >
-                Minhas organizações
+                Ir para os fóruns
               </Link>
             </div>
           ) : (
-            <>
-              <p className="mt-4 text-sm font-medium text-star-400">Criar conta é gratuito</p>
-              <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-                <Link
-                  href="/cadastrar"
-                  className="inline-flex items-center justify-center gap-2 rounded-md bg-star-400 px-6 py-3 font-semibold text-brand-900 hover:bg-star-500"
-                >
-                  Criar conta
-                  <Icon name="arrow" className="h-4 w-4" />
-                </Link>
-                <Link
-                  href="/entrar"
-                  className="rounded-md border border-white/60 px-6 py-3 text-center font-semibold hover:bg-white/10"
-                >
-                  Já tenho conta
-                </Link>
-              </div>
-            </>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/cadastrar"
+                className="inline-flex items-center justify-center gap-2 rounded-md bg-star-400 px-6 py-3 font-semibold text-brand-900 hover:bg-star-500"
+              >
+                Crie sua conta gratuita
+                <Icon name="arrow" className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/apoiador"
+                className="rounded-md border border-star-400 px-6 py-3 text-center font-semibold text-star-400 hover:bg-white/10"
+              >
+                Torne-se Membro Apoiador
+              </Link>
+              <Link
+                href="/sobre"
+                className="rounded-md border border-white/60 px-6 py-3 text-center font-semibold hover:bg-white/10"
+              >
+                Conheça a Comunidade
+              </Link>
+            </div>
           )}
           <div className="mt-14 w-full max-w-3xl border-t border-white/15 pt-8">
             <p className="text-xs font-semibold uppercase tracking-wider text-brand-100">
@@ -218,9 +237,7 @@ export default async function HomePage() {
               Na Biblioteca
             </h2>
           </div>
-          {!actor.userId ? (
-            <p className="text-sm text-slate-700">Entre na sua conta para ver os materiais da Biblioteca.</p>
-          ) : materials.length === 0 ? (
+          {materials.length === 0 ? (
             <p className="text-sm text-slate-700">Os primeiros materiais estão sendo preparados.</p>
           ) : (
             <ul className="space-y-2 text-sm">
@@ -246,9 +263,7 @@ export default async function HomePage() {
               Do Clube Centauri
             </h2>
           </div>
-          {!actor.userId ? (
-            <p className="text-sm text-slate-700">Entre na sua conta para ver os episódios e artigos.</p>
-          ) : episodes.length + posts.length === 0 ? (
+          {episodes.length + posts.length === 0 ? (
             <p className="text-sm text-slate-700">Episódios e artigos aparecem aqui após a primeira importação.</p>
           ) : (
             <ul className="space-y-2 text-sm">
@@ -308,8 +323,8 @@ export default async function HomePage() {
           Astronomia para <span className="text-star-500">todos</span>
         </h2>
         <p className="mx-auto mt-3 max-w-2xl text-slate-700">
-          A Comunidade nasceu para tirar as barreiras de quem quer começar um clube científico. A filiação é o que paga
-          a conta e mantém tudo funcionando.
+          A Comunidade nasceu para tirar as barreiras de quem quer começar um clube científico. Os Membros Apoiadores
+          mantêm tudo funcionando.
         </p>
         <ul className="mt-8 grid gap-4 text-left sm:grid-cols-3">
           {VALUES.map((v) => (
@@ -323,8 +338,8 @@ export default async function HomePage() {
           ))}
         </ul>
         <p className="mt-6">
-          <Link href="/filiacao" className="link">
-            Conheça os planos de filiação
+          <Link href="/apoiador" className="link">
+            Como se tornar Membro Apoiador
           </Link>
         </p>
       </section>
@@ -343,13 +358,13 @@ export default async function HomePage() {
             Pronto para explorar o cosmos?
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-brand-100">
-            Crie a sua conta e traga o seu clube, a sua escola ou o seu grupo de estudos para a rede.
+            Crie sua conta gratuita e traga o seu clube, a sua escola ou o seu grupo de estudos para a rede.
           </p>
           <Link
             href="/cadastrar"
             className="mt-8 inline-flex items-center justify-center gap-2 rounded-md bg-star-400 px-6 py-3 font-semibold text-brand-900 hover:bg-star-500"
           >
-            Criar conta
+            Crie sua conta gratuita
             <Icon name="arrow" className="h-4 w-4" />
           </Link>
           <p className="mt-4 text-sm text-brand-100">
