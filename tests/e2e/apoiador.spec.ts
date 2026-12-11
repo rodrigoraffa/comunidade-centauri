@@ -50,6 +50,11 @@ test("com conta, pede a vinculação, recebe o código e, aprovado, vira Membro 
   await expect(page.getByRole("heading", { name: "Pedido em análise" })).toBeVisible();
   await expect(page.getByText(/^CENT-[A-Z0-9]{4}$/)).toBeVisible();
   await expectNoSeriousA11yIssues(page);
+  // Antes da aprovação, o painel do membro fica bloqueado.
+  await page.goto("/painel");
+  await expect(page.getByRole("heading", { name: "Exclusivo para Membros Apoiadores" })).toBeVisible();
+  await expect(page.getByText("Seu pedido de vinculação está em análise")).toBeVisible();
+  await expectNoSeriousA11yIssues(page);
 
   // Aprovação como a administração faria (o painel é coberto nos testes de integração).
   const [user] = await sql<{ id: string }[]>("select id from auth.users where email = $1", [person.email]);
@@ -84,4 +89,9 @@ test("com conta, pede a vinculação, recebe o código e, aprovado, vira Membro 
   await expect(page.getByRole("heading", { name: "Você é Membro Apoiador da Comunidade Centauri" })).toBeVisible();
   await page.goto("/conta/carteirinha");
   await expect(page.getByText("Membro Apoiador da Comunidade Centauri")).toBeVisible();
+  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Área do apoiador" }).click();
+  await expect(page).toHaveURL(/\/painel$/);
+  await expect(page.getByRole("heading", { name: "Sua assinatura" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Centauri Makers" })).toBeVisible();
+  await expectNoSeriousA11yIssues(page);
 });

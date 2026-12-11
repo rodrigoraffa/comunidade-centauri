@@ -41,6 +41,11 @@ export default async function ForumsPage() {
                     <Link href={`/forum/${f.id}`} className="font-medium hover:underline">
                       {f.name}
                     </Link>
+                    {f.audience === "supporters" ? (
+                      <span className="ml-2 rounded-full bg-star-400 px-2 py-0.5 text-xs font-semibold text-brand-900">
+                        Membros Apoiadores
+                      </span>
+                    ) : null}
                     {f.description ? <p className="text-sm text-slate-700">{f.description}</p> : null}
                   </div>
                   <span className="text-sm text-slate-600">

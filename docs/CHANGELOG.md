@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-11 — Membro Apoiador: áreas exclusivas e painel do membro (PR D)
+- Painel `/painel` do Membro Apoiador com a situação da assinatura e os atalhos para fóruns exclusivos, Makers, Biblioteca completa, calendário completo, cursos e carteirinha; quem não é apoiador vê o convite (com aviso de pedido em análise ou de suspensão).
+- Fórum exclusivo: opção no painel de fóruns; selo "Membros Apoiadores" na lista; quem não é apoiador vê o convite no lugar dos tópicos.
+- Centauri Makers: passo a passo, lista de materiais, vídeo e arquivos só para apoiadores (servidor esconde os dados e recusa o download).
+- Cursos e eventos com inscrição exclusiva para apoiadores (opção no cadastro da oferta).
+- Componente `SupporterLock` para as páginas bloqueadas; menu "Área do apoiador" leva ao painel.
+- Testes de integração das três áreas (permitido e negado) e e2e do painel antes e depois da aprovação.
+
 ## 2026-12-11 — Membro Apoiador: área pública e navegação (PR C)
 - Área pública ampliada (D-040, substitui D-035): Sobre, organizações e páginas de clubes, cursos e eventos, blog e catálogo da Biblioteca abrem sem conta. Baixar materiais, fóruns, Makers, podcast, assistente, Selo e certificados continuam exigindo conta.
 - Página nova `/sobre` (a Comunidade e o Clube de Astronomia Centauri).

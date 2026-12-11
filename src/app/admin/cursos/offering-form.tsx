@@ -19,6 +19,7 @@ type Values = Partial<{
   priceCents: number;
   affiliatePriceCents: number | null;
   certificate: boolean;
+  audience: "public" | "registered" | "supporters";
   minAttendancePct: number;
   approvedAt: Date | null;
 }>;
@@ -135,6 +136,9 @@ export function OfferingForm({
       </div>
       <Checkbox name="certificate" defaultChecked={values.certificate}>
         Emite certificado
+      </Checkbox>
+      <Checkbox name="exclusive" defaultChecked={values.audience === "supporters"}>
+        Inscrição exclusiva para Membros Apoiadores
       </Checkbox>
     </ActionForm>
   );

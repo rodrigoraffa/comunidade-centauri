@@ -125,3 +125,5 @@ Níveis: visitante (sem sessão), conta gratuita (cadastrado), Membro Apoiador (
 | `material.download` de material `affiliates` | Também o Membro Apoiador |
 
 Conta bloqueada perde todas essas ações. Testes em `policy.test.ts` ("matriz de permissões — Membro Apoiador") e `tests/integration/apoiador.test.ts`.
+
+Onde cada ação é aplicada (PR D): fórum da plataforma marcado como exclusivo usa `forum.exclusive.read`/`post` no lugar de `forum.public.*` (`loadForumContext`); projeto Makers publicado mostra passo a passo, lista de materiais, vídeo e arquivos só com `supporter.area.view` (quem enviou e a equipe de revisão veem tudo), e o link de download também confere; curso ou evento marcado como exclusivo aceita inscrição só com `audience.view` nível `supporters` (a vitrine continua aberta); `/painel` mostra as áreas com `supporter.area.view`. Testes em `tests/integration/apoiador-areas.test.ts`, inclusive dos acessos negados (conta gratuita, apoiador suspenso, visitante).

@@ -39,7 +39,10 @@ export async function SiteHeader() {
           {item.label}
         </Link>
       ))}
-      <Link href="/apoiador" className="rounded px-2 py-1 font-semibold text-star-400 hover:bg-brand-800">
+      <Link
+        href={supporter ? "/painel" : "/apoiador"}
+        className="rounded px-2 py-1 font-semibold text-star-400 hover:bg-brand-800"
+      >
         {supporter ? "Área do apoiador" : "Seja apoiador"}
       </Link>
       {isModerator ? (

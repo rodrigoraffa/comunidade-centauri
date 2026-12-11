@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, Field, Hidden } from "@/components/form";
+import { SupporterLock } from "@/components/supporter-lock";
 import { getDb } from "@/lib/db";
 import { getCurrentActor } from "@/modules/accounts/session";
 import { listTopics, loadForumContext, RATE_LIMITS } from "@/modules/forums";
@@ -18,7 +19,22 @@ export default async function ForumPage({ params }: PageProps<"/forum/[id]">) {
   const actor = await getCurrentActor();
   const db = getDb();
   const ctx = await loadForumContext(db, actor, id);
-  if (!ctx || !ctx.canRead) notFound();
+  if (!ctx) notFound();
+  if (!ctx.canRead) {
+    // Fórum exclusivo: mostra só o nome e o convite, sem carregar tópicos (D-039).
+    if (!ctx.exclusive) notFound();
+    return (
+      <div className="space-y-6">
+        <Link href="/forum" className="link text-sm">
+          ← Fóruns
+        </Link>
+        <h1 className="text-2xl font-bold">{ctx.forum.name}</h1>
+        <SupporterLock loggedIn={Boolean(actor.userId)}>
+          Este é um fórum exclusivo dos Membros Apoiadores da Comunidade Centauri.
+        </SupporterLock>
+      </div>
+    );
+  }
   const { topics } = await listTopics(db, actor, id);
   const suspended = isPostingSuspended(actor);
 

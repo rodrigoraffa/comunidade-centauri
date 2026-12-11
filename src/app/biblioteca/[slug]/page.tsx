@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SupporterLock } from "@/components/supporter-lock";
 import { notFound } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { getCurrentActor } from "@/modules/accounts/session";
@@ -57,6 +58,13 @@ export default async function MaterialPage({ params }: PageProps<"/biblioteca/[s
           </div>
         ) : null}
 
+        {page.locked ? (
+          <SupporterLock loggedIn={Boolean(actor.userId)}>
+            O passo a passo, a lista de materiais e os arquivos dos projetos Centauri Makers são exclusivos dos Membros
+            Apoiadores.
+          </SupporterLock>
+        ) : null}
+
         {m.body ? (
           <section className="card space-y-2" aria-labelledby="conteudo">
             <h2 id="conteudo" className="text-lg font-semibold">
@@ -90,7 +98,9 @@ export default async function MaterialPage({ params }: PageProps<"/biblioteca/[s
             Arquivos
           </h2>
           <p className="text-sm text-slate-700">Acesso: {ACCESS_LABELS[m.access]}</p>
-          {page.files.length === 0 ? (
+          {page.locked ? (
+            <p className="text-sm text-slate-700">Os arquivos deste projeto são exclusivos dos Membros Apoiadores.</p>
+          ) : page.files.length === 0 ? (
             <p className="text-sm text-slate-700">Nenhum arquivo anexado.</p>
           ) : can.download || can.edit ? (
             <ul className="space-y-2 text-sm">
