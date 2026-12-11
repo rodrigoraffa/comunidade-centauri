@@ -84,6 +84,7 @@ const TABLES = [
   "seal_history",
   "organization_scores",
   "organization_score_history",
+  "sign_in_failures",
 ];
 
 describe("RLS e privilégios da API pública", () => {
@@ -95,6 +96,16 @@ describe("RLS e privilégios da API pública", () => {
     const off = rows.filter((r) => !r.relrowsecurity).map((r) => r.relname);
     expect(off).toEqual([]);
     expect(rows.map((r) => r.relname).sort()).toEqual([...TABLES].sort());
+  });
+
+  it("todas as funções do esquema público têm search_path fixo (D-038)", async () => {
+    const rows = await db.execute<{ proname: string }>(sql`
+      select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      left join pg_depend d on d.objid = p.oid and d.deptype = 'e'
+      where n.nspname = 'public' and d.objid is null
+        and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')
+    `);
+    expect(rows.map((r) => r.proname)).toEqual([]);
   });
 
   it("visitante (anon) não lê perfis, papéis, participações, convites nem auditoria", async () => {

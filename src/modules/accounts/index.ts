@@ -173,3 +173,13 @@ export async function getPublicProfile(db: Db, viewer: Actor, userId: string) {
 }
 
 export { cardEligible, getMemberCard, pickCardOrganization, setCardOrganization } from "./member-card";
+export {
+  clearSignInFailures,
+  clientIp,
+  isSignInBlocked,
+  purgeSignInFailures,
+  recordSignInFailure,
+  SIGN_IN_LIMITS,
+  SIGN_IN_WINDOW_MS,
+  signInKeyHash,
+} from "./sign-in-throttle";
