@@ -109,3 +109,19 @@ Testes em `policy.test.ts` ("matriz de permissões — Fase 4"), `tests/integrat
 | `seal.evaluators.manage` — marcar avaliadores | Superadm. (só pode marcar administradores Centauri) |
 
 Testes em `policy.test.ts` ("matriz de permissões — Fase 6"), `tests/integration/formacao.test.ts` e `tests/e2e/formacao.spec.ts`.
+
+## Membro Apoiador (D-039)
+
+Níveis: visitante (sem sessão), conta gratuita (cadastrado), Membro Apoiador (direito `supporter`, calculado de filiação individual ativa e dentro da validade de plano com área do apoiador; suspensa ou vencida não conta) e administrador (papel de plataforma). Ninguém altera o próprio nível: só `supporters.manage` aprova, renova ou suspende.
+
+| Ação | Quem pode |
+| --- | --- |
+| `audience.view` — conteúdo, curso, notícia ou calendário com nível de acesso | `public`: todos; `registered`: cadastrado; `supporters`: Membro Apoiador, adm. Centauri, superadm. (moderador não) |
+| `supporter.area.view` — áreas inteiras exclusivas (painel completo, Makers, Missões, ferramentas) | Membro Apoiador, adm. Centauri, superadm. |
+| `forum.exclusive.read` — ler fórum exclusivo | Membro Apoiador; moderador, adm. Centauri e superadm. (para moderar) |
+| `forum.exclusive.post` — publicar em fórum exclusivo | Os mesmos de `forum.exclusive.read`, sem suspensão de publicação |
+| `supporter_link.request` — pedir a vinculação da assinatura do Instagram | Cadastrado |
+| `supporters.manage` — aprovar, rejeitar, renovar, suspender, ver histórico | Adm. Centauri, superadm. |
+| `material.download` de material `affiliates` | Também o Membro Apoiador |
+
+Conta bloqueada perde todas essas ações. Testes em `policy.test.ts` ("matriz de permissões — Membro Apoiador") e `tests/integration/apoiador.test.ts`.

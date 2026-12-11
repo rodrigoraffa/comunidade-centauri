@@ -51,6 +51,7 @@ export const AFFILIATION_STATUS_LABELS = {
   active: "Ativa",
   expired: "Vencida",
   cancelled: "Cancelada",
+  suspended: "Suspensa",
 } as const;
 
 export const PAYMENT_STATUS_LABELS = {
@@ -142,31 +143,38 @@ export function mergeFlags(flags: Map<string, AffiliationFlags>, ids: readonly s
   }, NO_FLAGS);
 }
 
-/** Direitos de uma pessoa: filiação individual ou de organização da qual participa (ativa). */
+/**
+ * Direitos de uma pessoa: filiação individual ou de organização da qual participa (ativa).
+ * `supporter` (Membro Apoiador, D-039) vem só de filiação individual ativa, dentro da
+ * validade, de plano com direito à área do apoiador. Suspensa ou vencida não conta.
+ */
 export async function userEntitlements(
   db: Db,
   userId: string,
   activeOrgChains: readonly (readonly string[])[],
   now = new Date(),
-): Promise<{ exclusiveMaterials: boolean }> {
-  const [individual] = await db
-    .select({ exclusive: plans.grantsExclusiveMaterials })
+): Promise<{ exclusiveMaterials: boolean; supporter: boolean }> {
+  const individual = await db
+    .select({ exclusive: plans.grantsExclusiveMaterials, supporter: plans.grantsSupporterArea })
     .from(affiliations)
     .innerJoin(plans, eq(plans.id, affiliations.planId))
     .where(
       and(
         eq(affiliations.holderUserId, userId),
         eq(affiliations.status, "active"),
-        eq(plans.grantsExclusiveMaterials, true),
+        or(eq(plans.grantsExclusiveMaterials, true), eq(plans.grantsSupporterArea, true)),
         lt(affiliations.startsAt, now),
         gt(affiliations.endsAt, now),
       ),
-    )
-    .limit(1);
-  if (individual) return { exclusiveMaterials: true };
+    );
+  const supporter = individual.some((r) => r.supporter);
+  if (individual.some((r) => r.exclusive)) return { exclusiveMaterials: true, supporter };
   const allIds = [...new Set(activeOrgChains.flat())];
   const flags = await organizationAffiliationFlags(db, allIds, now);
-  return { exclusiveMaterials: activeOrgChains.some((chain) => mergeFlags(flags, chain).exclusiveMaterials) };
+  return {
+    exclusiveMaterials: activeOrgChains.some((chain) => mergeFlags(flags, chain).exclusiveMaterials),
+    supporter,
+  };
 }
 
 // ---------------------------------------------------------------------------

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-11 — Membro Apoiador: base de segurança e banco (PR A)
+- Direito de Membro Apoiador calculado da filiação (ativa, dentro da validade, plano com área do apoiador); suspensa ou vencida perde o acesso na hora (D-039).
+- Ações novas na camada de permissões: `audience.view`, `supporter.area.view`, `forum.exclusive.read`, `forum.exclusive.post`, `supporter_link.request`, `supporters.manage`. Apoiador baixa material exclusivo.
+- Filiação com origem, aprovação, data de revisão e suspensão; histórico somente inserção; pedidos de vinculação do Instagram (só o @ e um código por DM); nível de acesso em fóruns, cursos e notícias; material ligado a episódio do CentauriCast; função `is_supporter` só para o servidor.
+- O banco recusa: filiação manual ativa sem aprovação, aprovador fora da administração, duas filiações do Instagram em vigor, plano do Instagram com preço no site.
+- Simulador de pagamento desligado em produção (D-041).
+- Migrações `20261211000100_apoiador_tipos.sql` e `20261211000200_apoiador.sql`.
+- Testes: matriz (5 ações novas + casos de suspenso, vencido, bloqueado, visitante forjado); integração do direito, das regras do banco e da RLS; unitários do simulador fora de produção.
+
 ## 2026-12-10 — Reforços de segurança
 - Limite de tentativas de login erradas: 5 por e-mail e 20 por IP em 15 minutos; guarda só o hash; limpeza na rotina diária (D-038).
 - Política de conteúdo (CSP) com nonce por requisição: só scripts do próprio site rodam (sai `'unsafe-inline'` de `script-src`).

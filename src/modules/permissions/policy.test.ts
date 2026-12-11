@@ -37,7 +37,7 @@ function actor(id: string, opts: { roles?: PlatformRole[]; memberships?: ActorMe
     status: "active",
     platformRoles: opts.roles ?? [],
     memberships: opts.memberships ?? [],
-    entitlements: { exclusiveMaterials: false },
+    entitlements: { exclusiveMaterials: false, supporter: false },
     isSealEvaluator: false,
   };
 }
@@ -83,7 +83,7 @@ const orgResource: ResourceFor = (p, ctx, aff) => {
 const none: ResourceFor = () => ({ kind: "none" });
 
 function withEntitlement(a: Actor, on: boolean): Actor {
-  return { ...a, entitlements: { exclusiveMaterials: on } };
+  return { ...a, entitlements: { exclusiveMaterials: on, supporter: on } };
 }
 
 function row(action: Action, resourceFor: ResourceFor, cells: Record<Persona, Code>) {
@@ -718,5 +718,78 @@ describe("matriz de permissões — Fase 6", () => {
     const blocked = { ...PERSONAS.cadastrado, status: "blocked" as const };
     expect(decide(blocked, "wizard.use").allowed).toBe(false);
     expect(decide(blocked, "course.register").allowed).toBe(false);
+  });
+});
+
+describe("matriz de permissões — Membro Apoiador (D-039)", () => {
+  const S9 = (v: Code) => Object.fromEntries(PERSONA_NAMES.map((p) => [p, v])) as Record<Persona, Code>;
+  // "F" aqui = só com o direito de Membro Apoiador em vigor.
+  row("supporter.area.view", none, { ...S9("F"), visitante: "-", admCentauri: "S", superadm: "S" });
+  row("forum.exclusive.read", none, {
+    ...S9("F"),
+    visitante: "-",
+    moderador: "S",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("forum.exclusive.post", none, {
+    ...S9("F"),
+    visitante: "-",
+    moderador: "S",
+    admCentauri: "S",
+    superadm: "S",
+  });
+  row("supporter_link.request", none, { ...S9("S"), visitante: "-" });
+  row("supporters.manage", none, { ...S9("-"), admCentauri: "S", superadm: "S" });
+
+  const supporter: Actor = { ...PERSONAS.cadastrado, entitlements: { exclusiveMaterials: false, supporter: true } };
+  const audience = (level: "public" | "registered" | "supporters"): Resource => ({ kind: "audience", level });
+
+  it("nível de acesso: público, cadastrado e apoiador", () => {
+    expect(decide(ANONYMOUS, "audience.view", audience("public")).allowed).toBe(true);
+    expect(decide(ANONYMOUS, "audience.view", audience("registered")).allowed).toBe(false);
+    expect(decide(ANONYMOUS, "audience.view", audience("supporters")).allowed).toBe(false);
+    expect(decide(PERSONAS.cadastrado, "audience.view", audience("registered")).allowed).toBe(true);
+    expect(decide(PERSONAS.cadastrado, "audience.view", audience("supporters")).allowed).toBe(false);
+    expect(decide(supporter, "audience.view", audience("supporters")).allowed).toBe(true);
+    expect(decide(PERSONAS.admCentauri, "audience.view", audience("supporters")).allowed).toBe(true);
+    // Moderador não ganha conteúdo exclusivo por ser moderador (só os fóruns, para moderar).
+    expect(decide(PERSONAS.moderador, "audience.view", audience("supporters")).allowed).toBe(false);
+    expect(decide(supporter, "audience.view", { kind: "none" }).allowed).toBe(false);
+  });
+
+  it("visitante com direito forjado continua bloqueado (exige cadastro)", () => {
+    const forged: Actor = { ...ANONYMOUS, entitlements: { exclusiveMaterials: false, supporter: true } };
+    expect(decide(forged, "supporter.area.view").allowed).toBe(false);
+    expect(decide(forged, "audience.view", audience("supporters")).allowed).toBe(false);
+  });
+
+  it("apoiador suspenso ou vencido (direito desligado) perde o acesso exclusivo", () => {
+    const lapsed: Actor = { ...supporter, entitlements: { exclusiveMaterials: false, supporter: false } };
+    expect(decide(lapsed, "supporter.area.view").allowed).toBe(false);
+    expect(decide(lapsed, "forum.exclusive.read").allowed).toBe(false);
+    expect(decide(lapsed, "audience.view", audience("supporters")).allowed).toBe(false);
+    expect(decide(lapsed, "material.download", { kind: "material", access: "affiliates" }).allowed).toBe(false);
+  });
+
+  it("conta bloqueada perde o acesso de apoiador", () => {
+    const blocked: Actor = { ...supporter, status: "blocked" };
+    expect(decide(blocked, "supporter.area.view").allowed).toBe(false);
+    expect(decide(blocked, "audience.view", audience("supporters")).allowed).toBe(false);
+  });
+
+  it("apoiador baixa material exclusivo da Biblioteca", () => {
+    expect(decide(supporter, "material.download", { kind: "material", access: "affiliates" }).allowed).toBe(true);
+  });
+
+  it("apoiador com publicação suspensa lê, mas não publica no fórum exclusivo", () => {
+    const muted: Actor = { ...supporter, postingSuspendedUntil: new Date(Date.now() + 86_400_000) };
+    expect(decide(muted, "forum.exclusive.read").allowed).toBe(true);
+    expect(decide(muted, "forum.exclusive.post").allowed).toBe(false);
+  });
+
+  it("apoiador não se aprova nem gerencia apoiadores", () => {
+    expect(decide(supporter, "supporters.manage").allowed).toBe(false);
+    expect(decide(PERSONAS.moderador, "supporters.manage").allowed).toBe(false);
   });
 });

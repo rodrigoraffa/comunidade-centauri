@@ -117,3 +117,16 @@ Todas com RLS ligada e sem acesso pela API pública.
 | `organization_score_history` | Um registro por cálculo diário; não aceita alteração (gatilho) e some em cascata com a organização |
 
 Ambas com RLS ligada e sem acesso pela API pública.
+
+### Membro Apoiador (D-039)
+
+| Tabela | Notas |
+| --- | --- |
+| `plans` (alterada) | + `channel` (`internal`, `instagram`; plano do Instagram tem preço 0 no site) e `grants_supporter_area`; ambos congelados depois da aprovação |
+| `affiliations` (alterada) | + `source` (`payment`, `instagram`, `manual`), `approved_by`, `validated_at`, `review_due_at`, `suspended_at`, `suspended_by`, `suspension_reason`; status `suspended`. Filiação manual ativa exige `validated_at`; aprovador precisa ser adm. Centauri ou superadm. (gatilho); uma filiação do Instagram em vigor por pessoa |
+| `affiliation_history` | Linha do tempo de cada filiação (criada, aprovada, renovada, suspensa, reativada, vencida, cancelada); somente inserção |
+| `instagram_link_requests` | @ do Instagram, código de verificação, situação e análise; um pedido pendente por pessoa; aprovado aponta para a filiação criada |
+| `forums`, `offerings`, `content_items` (alteradas) | + `audience` (`public`, `registered`, `supporters`), padrão `registered` |
+| `materials` (alterada) | + `content_item_id` (material complementar de episódio do CentauriCast) |
+
+Função `is_supporter(uuid)` (security definer) só para a conexão do servidor. Tabelas novas com RLS ligada e sem acesso pela API pública.
