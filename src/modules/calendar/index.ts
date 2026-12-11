@@ -40,7 +40,20 @@ export function resolveCity(
   return cityByIbge(params.cidade) ?? cityByIbge(profileIbge) ?? DEFAULT_CITY;
 }
 
-/** Eventos do mês: calculados + cadastrados pela administração. */
+/** Meses abertos a quem não é Membro Apoiador (D-040): o mês atual e o seguinte. */
+export const CALENDAR_PREVIEW_MONTHS = 2;
+
+/** O mês pedido está na prévia aberta? O calendário completo (passado e futuro) é dos Membros Apoiadores. */
+export function monthInPreview(today: { year: number; month: number }, year: number, month: number): boolean {
+  const diff = (year - today.year) * 12 + (month - today.month);
+  return diff >= 0 && diff < CALENDAR_PREVIEW_MONTHS;
+}
+
+/** Eventos da comunidade (cadastrados como "Comunidade") ficam para Membros Apoiadores (D-040). */
+export function entriesForAudience(entries: CalendarEntry[], fullCalendar: boolean): CalendarEntry[] {
+  return fullCalendar ? entries : entries.filter((e) => e.curatedKind !== "community");
+}
+
 /** Eventos do mês. Sem banco (`db` nulo ou fora do ar), mostra só os eventos calculados. */
 export async function getMonth(db: Db | null, year: number, month: number, city: City): Promise<CalendarEntry[]> {
   const start = localMidnight(year, month, 1, city.timeZone);

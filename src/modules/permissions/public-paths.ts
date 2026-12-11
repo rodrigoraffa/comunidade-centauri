@@ -1,6 +1,8 @@
 /**
  * Páginas abertas a quem não entrou na conta (D-035).
  *
+ * D-040 (11/12/2026) ampliou a lista com a vitrine do Membro Apoiador (abaixo).
+ *
  * Decisão do Rodrigo em 2026-12-10: só o calendário astronômico e a passagem
  * da ISS ficam abertos. Também ficam abertos o início (porta de entrada), as
  * telas de entrar/criar conta, os textos legais que a pessoa precisa ler antes
@@ -28,11 +30,31 @@ const PUBLIC_EXACT = new Set([
   "/apoiador/entrar",
 ]);
 
+/**
+ * Vitrine aberta a visitantes (D-040, Membro Apoiador): Sobre, diretório de
+ * organizações (com a página pública e o logo de cada uma), vitrines de cursos,
+ * notícias e Biblioteca. Cada página continua aplicando as próprias regras:
+ * organização não pública não aparece, e baixar arquivo da Biblioteca
+ * (/biblioteca/arquivo/...) continua exigindo conta.
+ */
+const PUBLIC_PATTERNS: readonly RegExp[] = [
+  /^\/sobre$/,
+  /^\/organizacoes$/,
+  /^\/o\/[^/]+$/,
+  /^\/o\/[^/]+\/logo$/,
+  /^\/cursos$/,
+  /^\/cursos\/[^/]+$/,
+  /^\/blog$/,
+  /^\/biblioteca$/,
+  /^\/biblioteca\/(?!(?:novo|meus|recursos|arquivo)$)[^/]+$/,
+];
+
 /** Prefixos de rotas técnicas com verificação própria. */
 const PUBLIC_PREFIXES = ["/auth/", "/api/"];
 
 export function isPublicPath(pathname: string): boolean {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
   if (PUBLIC_EXACT.has(path)) return true;
+  if (PUBLIC_PATTERNS.some((re) => re.test(path))) return true;
   return PUBLIC_PREFIXES.some((prefix) => path.startsWith(prefix));
 }

@@ -3,8 +3,17 @@ import Link from "next/link";
 import { tryGetDb } from "@/lib/db";
 import { getOwnProfile } from "@/modules/accounts";
 import { getCurrentActor } from "@/modules/accounts/session";
-import { ANONYMOUS } from "@/modules/permissions";
-import { CAPITALS, compass, getMonth, localParts, resolveCity, skyToday } from "@/modules/calendar";
+import { ANONYMOUS, can } from "@/modules/permissions";
+import {
+  CAPITALS,
+  compass,
+  entriesForAudience,
+  getMonth,
+  localParts,
+  monthInPreview,
+  resolveCity,
+  skyToday,
+} from "@/modules/calendar";
 
 export const metadata: Metadata = { title: "Calendário astronômico" };
 
@@ -49,7 +58,10 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
   const today = localParts(now, city.timeZone);
   const year = Math.min(Math.max(parseInt(one("ano") ?? "", 10) || today.year, 1900), 2100);
   const month = Math.min(Math.max(parseInt(one("mes") ?? "", 10) || today.month, 1), 12);
-  const entries = await getMonth(db, year, month, city);
+  // Prévia aberta (mês atual e seguinte); os demais meses são da área do Membro Apoiador (D-040).
+  const fullCalendar = can(actor, "supporter.area.view");
+  const locked = !fullCalendar && !monthInPreview(today, year, month);
+  const entries = locked ? [] : entriesForAudience(await getMonth(db, year, month, city), fullCalendar);
   const sky = skyToday(city, now);
 
   const time = (d: Date | null) =>
@@ -169,90 +181,112 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
         </Link>
       </nav>
 
-      <table
-        className="hidden w-full table-fixed border-collapse text-sm md:table"
-        aria-label={`Visão mensal de ${MONTHS[month - 1]}`}
-      >
-        <thead>
-          <tr>
-            {WEEKDAYS.map((w) => (
-              <th key={w} scope="col" className="py-1 text-slate-600">
-                {w}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: cells.length / 7 }, (_, w) => (
-            <tr key={w}>
-              {cells.slice(w * 7, w * 7 + 7).map((d, i) => (
-                <td key={i} className="h-24 border border-slate-200 p-1 align-top">
-                  {d ? (
-                    <>
-                      <span
-                        className={
-                          isCurrentMonth && d === today.day
-                            ? "inline-block rounded-full bg-brand-700 px-1.5 font-semibold text-white"
-                            : "font-semibold"
-                        }
-                      >
-                        {d}
-                      </span>
-                      <ul className="mt-1 space-y-0.5">
-                        {(byDay.get(d) ?? []).map((e) => (
-                          <li key={e.id} className="truncate text-xs" title={e.title}>
-                            <span aria-hidden="true">{KIND_ICON[e.kind]} </span>
-                            {e.title}
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  ) : null}
-                </td>
+      {locked ? (
+        <section aria-labelledby="bloqueado" className="card space-y-3 text-center">
+          <h2 id="bloqueado" className="text-lg font-semibold">
+            Calendário completo para Membros Apoiadores
+          </h2>
+          <p className="text-slate-700">
+            O mês atual e o próximo ficam abertos a todos. Os outros meses (passados e futuros) fazem parte da área do
+            Membro Apoiador.
+          </p>
+          <p className="flex flex-col justify-center gap-3 sm:flex-row">
+            <Link href="/apoiador" className="btn-primary">
+              Como me tornar Membro Apoiador
+            </Link>
+            <Link href={`/calendario?${locationQuery}`} className="btn-secondary">
+              Voltar ao mês atual
+            </Link>
+          </p>
+        </section>
+      ) : (
+        <>
+          <table
+            className="hidden w-full table-fixed border-collapse text-sm md:table"
+            aria-label={`Visão mensal de ${MONTHS[month - 1]}`}
+          >
+            <thead>
+              <tr>
+                {WEEKDAYS.map((w) => (
+                  <th key={w} scope="col" className="py-1 text-slate-600">
+                    {w}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {Array.from({ length: cells.length / 7 }, (_, w) => (
+                <tr key={w}>
+                  {cells.slice(w * 7, w * 7 + 7).map((d, i) => (
+                    <td key={i} className="h-24 border border-slate-200 p-1 align-top">
+                      {d ? (
+                        <>
+                          <span
+                            className={
+                              isCurrentMonth && d === today.day
+                                ? "inline-block rounded-full bg-brand-700 px-1.5 font-semibold text-white"
+                                : "font-semibold"
+                            }
+                          >
+                            {d}
+                          </span>
+                          <ul className="mt-1 space-y-0.5">
+                            {(byDay.get(d) ?? []).map((e) => (
+                              <li key={e.id} className="truncate text-xs" title={e.title}>
+                                <span aria-hidden="true">{KIND_ICON[e.kind]} </span>
+                                {e.title}
+                              </li>
+                            ))}
+                          </ul>
+                        </>
+                      ) : null}
+                    </td>
+                  ))}
+                </tr>
               ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+            </tbody>
+          </table>
 
-      <section aria-labelledby="lista" className="space-y-2">
-        <h2 id="lista" className="text-lg font-semibold">
-          Lista de eventos
-        </h2>
-        {entries.length === 0 ? (
-          <p className="card text-slate-700">Nenhum evento neste mês.</p>
-        ) : (
-          <ol className="divide-y rounded-xl border border-slate-200 bg-white">
-            {entries.map((e) => (
-              <li key={e.id} className="flex gap-3 p-4">
-                <span aria-hidden="true" className="text-xl">
-                  {KIND_ICON[e.kind]}
-                </span>
-                <div className="space-y-1">
-                  <p className="font-medium">
-                    {e.title}
-                    {e.visibleHere === false ? (
-                      <span className="text-sm font-normal text-slate-600"> · não visível daqui</span>
-                    ) : null}
-                  </p>
-                  <p className="text-sm text-slate-600">
-                    {e.time.toLocaleString("pt-BR", {
-                      timeZone: city.timeZone,
-                      weekday: "short",
-                      day: "numeric",
-                      month: "short",
-                      hour: e.kind === "meteor_shower" ? undefined : "2-digit",
-                      minute: e.kind === "meteor_shower" ? undefined : "2-digit",
-                    })}
-                    {e.scope === "global" ? " · mesmo instante em todo o planeta" : ""}
-                  </p>
-                  {e.description ? <p className="text-sm text-slate-700">{e.description}</p> : null}
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
+          <section aria-labelledby="lista" className="space-y-2">
+            <h2 id="lista" className="text-lg font-semibold">
+              Lista de eventos
+            </h2>
+            {entries.length === 0 ? (
+              <p className="card text-slate-700">Nenhum evento neste mês.</p>
+            ) : (
+              <ol className="divide-y rounded-xl border border-slate-200 bg-white">
+                {entries.map((e) => (
+                  <li key={e.id} className="flex gap-3 p-4">
+                    <span aria-hidden="true" className="text-xl">
+                      {KIND_ICON[e.kind]}
+                    </span>
+                    <div className="space-y-1">
+                      <p className="font-medium">
+                        {e.title}
+                        {e.visibleHere === false ? (
+                          <span className="text-sm font-normal text-slate-600"> · não visível daqui</span>
+                        ) : null}
+                      </p>
+                      <p className="text-sm text-slate-600">
+                        {e.time.toLocaleString("pt-BR", {
+                          timeZone: city.timeZone,
+                          weekday: "short",
+                          day: "numeric",
+                          month: "short",
+                          hour: e.kind === "meteor_shower" ? undefined : "2-digit",
+                          minute: e.kind === "meteor_shower" ? undefined : "2-digit",
+                        })}
+                        {e.scope === "global" ? " · mesmo instante em todo o planeta" : ""}
+                      </p>
+                      {e.description ? <p className="text-sm text-slate-700">{e.description}</p> : null}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </>
+      )}
       <p className="text-xs text-slate-600">
         Passagens de satélites e previsão do tempo para observação ainda não estão disponíveis.
       </p>

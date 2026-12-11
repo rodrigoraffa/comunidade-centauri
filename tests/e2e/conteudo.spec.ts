@@ -44,11 +44,21 @@ test.beforeAll(async () => {
   );
 });
 
-test("visitante só abre o calendário; Biblioteca, Makers, blog e podcast pedem login (D-035)", async ({ page }) => {
-  await page.goto("/calendario");
-  await expect(page.getByRole("heading", { level: 1, name: "Calendário astronômico" })).toBeVisible();
-  await expectNoSeriousA11yIssues(page);
-  for (const path of ["/biblioteca", "/makers", "/blog", "/podcast", "/biblioteca/novo"]) {
+test("visitante abre calendário, Biblioteca e blog; Makers e podcast pedem login (D-040)", async ({ page }) => {
+  for (const [path, heading] of [
+    ["/calendario", "Calendário astronômico"],
+    ["/biblioteca", "Biblioteca Centauri"],
+    ["/blog", "Blog do Clube Centauri"],
+    ["/sobre", "Sobre a Comunidade Centauri"],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    await expectNoSeriousA11yIssues(page);
+  }
+  // Fora da prévia de dois meses, o calendário mostra o aviso do Membro Apoiador.
+  await page.goto("/calendario?ano=2020&mes=1");
+  await expect(page.getByRole("heading", { name: "Calendário completo para Membros Apoiadores" })).toBeVisible();
+  for (const path of ["/makers", "/podcast", "/biblioteca/novo", "/biblioteca/meus"]) {
     await page.goto(path);
     await expect(page).toHaveURL(new RegExp(`/entrar\\?next=${encodeURIComponent(path)}`));
   }

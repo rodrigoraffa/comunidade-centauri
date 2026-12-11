@@ -42,8 +42,13 @@ test.afterAll(async () => {
   await sql("update public.offerings set status = 'finished' where slug = $1", [slug]);
 });
 
-test("visitante é levado a entrar; com conta, cursos, Selo e validação de certificado abrem", async ({ page }) => {
-  for (const path of ["/assistente", "/cursos", "/selo", "/certificados", "/certificados/AAAA-BBBB-CCCC"]) {
+test("visitante vê os cursos e entra para o resto; com conta, Selo e validação de certificado abrem", async ({
+  page,
+}) => {
+  await page.goto("/cursos");
+  await expect(page.getByRole("link", { name: title })).toBeVisible();
+  await expectNoSeriousA11yIssues(page);
+  for (const path of ["/assistente", "/selo", "/certificados", "/certificados/AAAA-BBBB-CCCC"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/entrar\?next=/);
   }
