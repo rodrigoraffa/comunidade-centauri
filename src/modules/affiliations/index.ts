@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { PaymentEvent, PaymentMethod, PaymentProvider } from "@/adapters/payments";
 import type { Db } from "@/lib/db";
 import {
+  affiliationHistory,
   affiliations,
   memberships,
   offerings,
@@ -70,6 +71,8 @@ export const formatBRL = (cents: number) =>
 
 /** Avisos de vencimento: dias antes do fim. */
 export const EXPIRY_NOTICE_DAYS = [30, 7, 1] as const;
+/** Membro Apoiador do Instagram (D-039): aviso na data de revisão (7 dias antes do fim) e na véspera. */
+export const INSTAGRAM_NOTICE_DAYS = [7, 1] as const;
 /** Renovação automática: cobrança criada estes dias antes do vencimento. */
 export const AUTO_RENEW_DAYS = 7;
 
@@ -203,11 +206,25 @@ const planFields = z.object({
   durationMonths: z.coerce.number().int().min(1, "Mínimo 1 mês.").max(36, "Máximo 36 meses."),
   grantsExclusiveMaterials: z.boolean().default(false),
   grantsPrivateForums: z.boolean().default(false),
+  // Membro Apoiador (D-039): plano do canal Instagram é individual, sem preço no site.
+  channel: z.enum(["internal", "instagram"]).default("internal"),
+  grantsSupporterArea: z.boolean().default(false),
+});
+const planFieldsChecked = planFields.superRefine((v, ctx) => {
+  if (v.channel === "instagram" && v.modality !== "individual")
+    ctx.addIssue({ code: "custom", path: ["modality"], message: "Plano do Instagram é individual." });
+  if (v.channel === "instagram" && v.price !== 0)
+    ctx.addIssue({ code: "custom", path: ["price"], message: "Plano do Instagram tem preço 0 aqui: a cobrança é lá." });
 });
 export type PlanInput = z.input<typeof planFields>;
 
+/** Planos à venda no site. Planos do canal Instagram são vendidos lá (D-039) e não aparecem aqui. */
 export async function listActivePlans(db: Db) {
-  return db.select().from(plans).where(eq(plans.status, "active")).orderBy(asc(plans.modality), asc(plans.priceCents));
+  return db
+    .select()
+    .from(plans)
+    .where(and(eq(plans.status, "active"), eq(plans.channel, "internal")))
+    .orderBy(asc(plans.modality), asc(plans.priceCents));
 }
 
 export async function listPlansForAdmin(db: Db, actor: Actor) {
@@ -230,7 +247,7 @@ async function requirePlan(db: Db, id: string) {
 /** Cria plano em rascunho. Preços só valem depois da aprovação do superadministrador. */
 export async function createPlan(db: Db, actor: Actor, input: PlanInput) {
   authorize(actor, "plans.manage");
-  const data = parseInput(planFields, input);
+  const data = parseInput(planFieldsChecked, input);
   return db.transaction(async (tx) => {
     const [p] = await tx
       .insert(plans)
@@ -251,7 +268,7 @@ export async function updatePlan(db: Db, actor: Actor, id: string, input: PlanIn
   authorize(actor, "plans.manage");
   const p = await requirePlan(db, id);
   if (p.status !== "draft") throw new DomainError("locked", "Só planos em rascunho podem ser alterados.");
-  const data = parseInput(planFields, input);
+  const data = parseInput(planFieldsChecked, input);
   await db.transaction(async (tx) => {
     await tx
       .update(plans)
@@ -468,6 +485,8 @@ export async function purchase(
   const now = opts.now ?? new Date();
   const plan = await requirePlan(db, data.planId);
   if (plan.status !== "active") throw new DomainError("not_for_sale", "Este plano não está à venda.");
+  if (plan.channel !== "internal")
+    throw new DomainError("not_for_sale", "Este plano é assinado pelo Instagram, não pelo site.");
   if (!provider.methods.includes(data.method)) throw new DomainError("method", "Forma de pagamento indisponível.");
   if (data.autoRenew && data.method !== "card")
     throw new DomainError("auto_renew", "A renovação automática só funciona com cartão de crédito.");
@@ -975,6 +994,17 @@ export async function runDailyAffiliationJobs(db: Db, provider: PaymentProvider 
     .returning();
   result.expired = expired.length;
   for (const a of expired) {
+    if (a.source === "instagram") {
+      // Membro Apoiador (D-039): a renovação depende da conferência da equipe no Instagram.
+      await db.insert(affiliationHistory).values({ affiliationId: a.id, event: "expired", actorId: null });
+      await notify(db, await holderNotifyIds(db, a), {
+        kind: "supporter.expired",
+        title: "Seu acesso de Membro Apoiador venceu",
+        body: "Se a sua assinatura no Instagram continua ativa, fale com a equipe para renovar.",
+        link: "/apoiador",
+      });
+      continue;
+    }
     await notify(db, await holderNotifyIds(db, a), {
       kind: "affiliation.expired",
       title: "Filiação vencida",
@@ -1004,7 +1034,9 @@ export async function runDailyAffiliationJobs(db: Db, provider: PaymentProvider 
     );
   for (const a of active) {
     const daysLeft = Math.ceil((a.endsAt!.getTime() - now.getTime()) / DAY);
-    const due = EXPIRY_NOTICE_DAYS.filter((d) => daysLeft <= d && !a.expiryNotices.includes(d));
+    // Membro Apoiador: período curto, avisos só na revisão (7 dias antes do fim) e na véspera.
+    const noticeDays: readonly number[] = a.source === "instagram" ? INSTAGRAM_NOTICE_DAYS : EXPIRY_NOTICE_DAYS;
+    const due = noticeDays.filter((d) => daysLeft <= d && !a.expiryNotices.includes(d));
     if (due.length === 0) continue;
     // Se já existe próximo período pago, não precisa avisar.
     const [next] = await db
@@ -1018,6 +1050,18 @@ export async function runDailyAffiliationJobs(db: Db, provider: PaymentProvider 
       .where(eq(affiliations.id, a.id));
     if (next) continue;
     result.notices++;
+    if (a.source === "instagram") {
+      await notify(db, await holderNotifyIds(db, a), {
+        kind: "supporter.review",
+        title:
+          daysLeft <= 1
+            ? "Seu acesso de Membro Apoiador vence amanhã"
+            : "A equipe vai conferir sua assinatura do Instagram",
+        body: "Mantenha a assinatura ativa no Instagram para continuar com os benefícios.",
+        link: "/apoiador",
+      });
+      continue;
+    }
     await notify(db, await holderNotifyIds(db, a), {
       kind: "affiliation.expiring",
       title: `Filiação vence em ${daysLeft} ${daysLeft === 1 ? "dia" : "dias"}`,

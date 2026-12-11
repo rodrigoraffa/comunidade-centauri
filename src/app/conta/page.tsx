@@ -74,6 +74,17 @@ export default async function AccountPage() {
           </Link>
         </div>
         <div className="card space-y-2">
+          <h2 className="font-semibold">Membro Apoiador</h2>
+          <p className="text-sm">
+            {actor.entitlements.supporter
+              ? "Você é Membro Apoiador da Comunidade Centauri."
+              : "Assine pelo Instagram e vincule aqui para liberar as áreas exclusivas."}
+          </p>
+          <Link href="/apoiador" className="link text-sm">
+            {actor.entitlements.supporter ? "Ver minha vinculação" : "Tornar-me Membro Apoiador"}
+          </Link>
+        </div>
+        <div className="card space-y-2">
           <h2 className="font-semibold">Filiação e atendimento</h2>
           <Link href="/conta/filiacoes" className="link text-sm">
             Filiações e pagamentos

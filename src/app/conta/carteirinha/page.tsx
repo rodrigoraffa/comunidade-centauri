@@ -95,6 +95,12 @@ export default async function MemberPage() {
                 <dt className="text-xs uppercase tracking-wider text-brand-100">Membro desde</dt>
                 <dd className="font-semibold">{fmtMonth(card.memberSince)}</dd>
               </div>
+              {actor.entitlements.supporter ? (
+                <div className="col-span-2">
+                  <dt className="text-xs uppercase tracking-wider text-brand-100">Programa</dt>
+                  <dd className="font-semibold text-star-400">Membro Apoiador da Comunidade Centauri</dd>
+                </div>
+              ) : null}
               {card.affiliations.length > 0 ? (
                 <div className="col-span-2">
                   <dt className="text-xs uppercase tracking-wider text-brand-100">Filiação</dt>

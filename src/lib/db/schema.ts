@@ -36,6 +36,8 @@ export const authUsers = auth.table("users", {
   emailConfirmedAt: timestamp("email_confirmed_at", { withTimezone: true }),
   lastSignInAt: timestamp("last_sign_in_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }),
+  /** Dados do cadastro (lidos só pelo servidor; ex.: @ do Instagram informado na entrada do apoiador). */
+  rawUserMetaData: jsonb("raw_user_meta_data"),
 });
 
 export const platformRoleEnum = pgEnum("platform_role", PLATFORM_ROLES);

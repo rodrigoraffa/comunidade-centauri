@@ -16,6 +16,8 @@ describe("isPublicPath (D-035)", () => {
     "/privacidade",
     "/moderacao/politica",
     "/acesso-negado",
+    "/apoiador",
+    "/apoiador/entrar",
     "/auth/confirmar",
     "/api/cron/feeds",
   ])("deixa %s aberto sem login", (path) => {
@@ -25,6 +27,8 @@ describe("isPublicPath (D-035)", () => {
   it.each([
     "/forum",
     "/forum/t/123",
+    "/admin/apoiadores",
+    "/apoiador/outra-coisa",
     "/biblioteca",
     "/biblioteca/algum-material",
     "/makers",

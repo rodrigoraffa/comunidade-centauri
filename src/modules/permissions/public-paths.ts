@@ -23,6 +23,9 @@ const PUBLIC_EXACT = new Set([
   "/privacidade",
   "/moderacao/politica",
   "/acesso-negado",
+  // Membro Apoiador (D-039/D-040): quem acabou de assinar no Instagram chega aqui sem conta.
+  "/apoiador",
+  "/apoiador/entrar",
 ]);
 
 /** Prefixos de rotas técnicas com verificação própria. */
