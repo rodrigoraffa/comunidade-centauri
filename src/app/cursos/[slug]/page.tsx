@@ -181,6 +181,14 @@ export default async function OfferingPage({ params }: PageProps<"/cursos/[slug]
           </>
         ) : page.closedReason ? (
           <p>{page.closedReason}</p>
+        ) : page.supportersOnly ? (
+          <p>
+            Inscrição exclusiva para Membros Apoiadores.{" "}
+            <Link href="/apoiador" className="link">
+              Saiba como apoiar
+            </Link>
+            .
+          </p>
         ) : !actor.userId ? (
           <p>
             <Link href={`/entrar?next=/cursos/${o.slug}`} className="link">

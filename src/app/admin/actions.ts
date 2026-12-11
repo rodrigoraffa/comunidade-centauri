@@ -77,6 +77,7 @@ export async function createPublicForumAction(_prev: FormState, formData: FormDa
       name: String(formData.get("name") ?? ""),
       description: String(formData.get("description") ?? "") || undefined,
       categoryId: String(formData.get("categoryId") ?? ""),
+      exclusive: formData.get("exclusive") === "on",
     });
     revalidatePath("/admin/foruns");
     revalidatePath("/forum");

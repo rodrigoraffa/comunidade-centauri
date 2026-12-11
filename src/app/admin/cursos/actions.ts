@@ -40,6 +40,7 @@ function readOffering(fd: FormData): OfferingInput {
     price: str(fd, "price"),
     affiliatePrice: str(fd, "affiliatePrice"),
     certificate: fd.get("certificate") === "on",
+    exclusive: fd.get("exclusive") === "on",
     minAttendancePct: (str(fd, "minAttendancePct") || "75") as unknown as number,
   };
 }

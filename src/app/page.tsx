@@ -146,7 +146,7 @@ export default async function HomePage() {
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               {supporter ? (
                 <Link
-                  href="/apoiador"
+                  href="/painel"
                   className="inline-flex items-center justify-center gap-2 rounded-md bg-star-400 px-6 py-3 font-semibold text-brand-900 hover:bg-star-500"
                 >
                   Área do apoiador

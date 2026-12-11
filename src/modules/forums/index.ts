@@ -39,6 +39,8 @@ export interface ForumContext {
   canRead: boolean;
   canPost: boolean;
   canModerate: boolean;
+  /** Fórum exclusivo dos Membros Apoiadores. */
+  exclusive: boolean;
 }
 
 /** Carrega o fórum e calcula o que o ator pode fazer nele. */
@@ -66,26 +68,41 @@ export async function loadForumContext(db: Db, actor: Actor, forumId: string): P
       .where(eq(organizations.id, ref.id));
     organization = org ?? null;
   }
-  const isPrivate = resource.organization !== null;
   const archived = forum.archivedAt !== null;
+  const actions = forumActions(forum, resource);
   return {
     forum,
     resource,
     organization,
-    canRead: can(actor, isPrivate ? "forum.private.read" : "forum.public.read", resource),
-    canPost: !archived && can(actor, isPrivate ? "forum.private.post" : "forum.public.post", resource),
+    exclusive: actions.exclusive,
+    canRead: can(actor, actions.read, resource),
+    canPost: !archived && can(actor, actions.post, resource),
     canModerate: can(actor, "post.moderate", resource),
   };
+}
+
+/**
+ * Ações de leitura e publicação do fórum: privado (organização), exclusivo dos Membros Apoiadores
+ * (fórum da plataforma com nível "supporters", D-039) ou público.
+ */
+function forumActions(forum: typeof forums.$inferSelect, resource: ForumContext["resource"]) {
+  if (resource.organization !== null) {
+    return { read: "forum.private.read", post: "forum.private.post", exclusive: false } as const;
+  }
+  if (forum.audience === "supporters") {
+    return { read: "forum.exclusive.read", post: "forum.exclusive.post", exclusive: true } as const;
+  }
+  return { read: "forum.public.read", post: "forum.public.post", exclusive: false } as const;
 }
 
 async function requireForum(db: Db, actor: Actor, forumId: string, need: "read" | "post") {
   const ctx = await loadForumContext(db, actor, forumId);
   if (!ctx) throw new DomainError("not_found", "Fórum não encontrado.");
-  const isPrivate = ctx.resource.organization !== null;
+  const actions = forumActions(ctx.forum, ctx.resource);
   if (need === "read") {
-    authorize(actor, isPrivate ? "forum.private.read" : "forum.public.read", ctx.resource);
+    authorize(actor, actions.read, ctx.resource);
   } else {
-    authorize(actor, isPrivate ? "forum.private.post" : "forum.public.post", ctx.resource);
+    authorize(actor, actions.post, ctx.resource);
     if (ctx.forum.archivedAt) throw new DomainError("archived", "Este fórum está arquivado.");
   }
   return ctx;
@@ -109,6 +126,7 @@ export async function listPublicForums(db: Db) {
       categoryId: forums.categoryId,
       categoryName: forumCategories.name,
       categoryPosition: forumCategories.position,
+      audience: forums.audience,
       topicCount: sql<number>`(select count(*)::int from public.topics t where t.forum_id = public.forums.id and t.deleted_at is null and t.hidden_at is null)`,
     })
     .from(forums)
@@ -136,6 +154,8 @@ const publicForumSchema = z.object({
   name: z.string().trim().min(2, "Informe o nome.").max(120),
   description: z.string().trim().max(1000).optional(),
   categoryId: z.string().uuid("Escolha uma categoria."),
+  /** Fórum exclusivo dos Membros Apoiadores (D-039). */
+  exclusive: z.boolean().default(false),
 });
 
 export async function createPublicForum(db: Db, actor: Actor, input: z.input<typeof publicForumSchema>) {
@@ -148,10 +168,17 @@ export async function createPublicForum(db: Db, actor: Actor, input: z.input<typ
         name: data.name,
         description: data.description || null,
         categoryId: data.categoryId,
+        audience: data.exclusive ? "supporters" : "registered",
         createdBy: actor.userId,
       })
       .returning({ id: forums.id });
-    await recordAudit(tx, { actorId: actor.userId, action: "forum.create", targetType: "forum", targetId: forum!.id });
+    await recordAudit(tx, {
+      actorId: actor.userId,
+      action: "forum.create",
+      targetType: "forum",
+      targetId: forum!.id,
+      details: data.exclusive ? { audience: "supporters" } : undefined,
+    });
     return forum!;
   });
 }

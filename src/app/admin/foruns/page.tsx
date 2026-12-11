@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ActionForm, Field, Select } from "@/components/form";
+import { ActionForm, Checkbox, Field, Select } from "@/components/form";
 import { getDb } from "@/lib/db";
 import { requireAdmin } from "@/modules/accounts/session";
 import { listCategories, listPublicForums } from "@/modules/forums";
@@ -27,6 +27,7 @@ export default async function AdminForumsPage() {
           />
           <Field name="name" label="Nome" required maxLength={120} />
           <Field name="description" label="Descrição" type="textarea" maxLength={1000} />
+          <Checkbox name="exclusive">Exclusivo para Membros Apoiadores</Checkbox>
         </ActionForm>
       </section>
       <section className="space-y-2" aria-labelledby="existentes">
@@ -41,6 +42,7 @@ export default async function AdminForumsPage() {
               </Link>{" "}
               <span className="text-slate-600">
                 · {f.categoryName ?? "Sem categoria"} · {f.topicCount} tópicos
+                {f.audience === "supporters" ? " · exclusivo para apoiadores" : ""}
               </span>
             </li>
           ))}

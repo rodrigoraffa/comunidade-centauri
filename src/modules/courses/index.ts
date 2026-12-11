@@ -194,6 +194,8 @@ const offeringSchema = z
       .transform((v) => (v === "" ? null : v))
       .pipe(money.nullable()),
     certificate: z.boolean().default(false),
+    /** Inscrição só para Membros Apoiadores (D-039). */
+    exclusive: z.boolean().default(false),
     minAttendancePct: z.coerce.number().int().min(0, "Entre 0 e 100.").max(100, "Entre 0 e 100.").default(75),
   })
   .superRefine((v, ctx) => {
@@ -255,6 +257,7 @@ const toRow = (d: z.output<typeof offeringSchema>) => ({
   priceCents: d.price,
   affiliatePriceCents: d.affiliatePrice,
   certificate: d.certificate,
+  audience: d.exclusive ? ("supporters" as const) : ("registered" as const),
   minAttendancePct: d.minAttendancePct,
 });
 
@@ -529,6 +532,7 @@ export async function listPublishedOfferings(
       priceCents: offerings.priceCents,
       affiliatePriceCents: offerings.affiliatePriceCents,
       certificate: offerings.certificate,
+      audience: offerings.audience,
     })
     .from(offerings)
     .where(
@@ -587,6 +591,8 @@ export async function getOfferingPage(db: Db, actor: Actor, slug: string, now = 
     sessions,
     seatsLeft: o.seats === null ? null : Math.max(0, o.seats - taken),
     closedReason: registrationClosedReason(o, taken, now),
+    /** Oferta exclusiva e o ator não é Membro Apoiador. */
+    supportersOnly: !can(actor, "audience.view", { kind: "audience", level: o.audience }),
     price: priceFor(o, affiliated),
     affiliated,
     myRegistration,
@@ -620,6 +626,8 @@ export async function register(
     // Trava a oferta para a contagem de vagas não estourar com inscrições simultâneas.
     const [o] = await tx.select().from(offerings).where(eq(offerings.id, d.offeringId)).for("update").limit(1);
     if (!o) throw new DomainError("not_found", "Curso ou evento não encontrado.");
+    // Oferta exclusiva: só Membro Apoiador se inscreve (a vitrine continua aberta).
+    authorize(actor, "audience.view", { kind: "audience", level: o.audience });
     const [existing] = await tx
       .select({ id: registrations.id })
       .from(registrations)

@@ -58,6 +58,7 @@ export default async function CoursesPage({ searchParams }: PageProps<"/cursos">
                 {KIND_LABELS[o.kind]} · {FORMAT_LABELS[o.format]}
                 {o.workloadHours > 0 ? ` · ${o.workloadHours} h` : ""}
                 {o.certificate ? " · com certificado" : ""}
+                {o.audience === "supporters" ? " · exclusivo para Membros Apoiadores" : ""}
               </p>
               <h2 className="text-lg font-semibold">
                 <Link href={`/cursos/${o.slug}`} className="link">

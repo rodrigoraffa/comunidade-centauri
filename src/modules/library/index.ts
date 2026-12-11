@@ -17,7 +17,7 @@ export * from "./resources";
 export const ACCESS_LABELS = {
   public: "Público",
   registered: "Para cadastrados",
-  affiliates: "Exclusivo para filiados",
+  affiliates: "Exclusivo para Membros Apoiadores e filiados",
 } as const;
 
 export const KIND_LABELS = { library: "Biblioteca", maker: "Makers" } as const;
@@ -87,6 +87,15 @@ function canEditMaterial(actor: Actor, m: MaterialRow) {
 function canViewMaterial(actor: Actor, m: MaterialRow) {
   if (m.status === "published") return true;
   return isEditor(actor) || (actor.userId !== null && m.submittedBy === actor.userId);
+}
+
+/**
+ * Projetos Makers publicados são da área do Membro Apoiador (D-039): os demais veem título, resumo e
+ * créditos, mas não o passo a passo, a lista de materiais, o vídeo nem os arquivos. Quem enviou e a
+ * equipe de revisão continuam vendo tudo.
+ */
+function makerLocked(actor: Actor, m: MaterialRow) {
+  return m.kind === "maker" && !canEditMaterial(actor, m) && !can(actor, "supporter.area.view");
 }
 
 async function loadMaterial(db: Db, id: string) {
@@ -177,6 +186,7 @@ function escapeLike(s: string) {
 export async function getMaterialPage(db: Db, actor: Actor, slug: string) {
   const [m] = await db.select().from(materials).where(eq(materials.slug, slug)).limit(1);
   if (!m || !canViewMaterial(actor, m)) return null;
+  const locked = makerLocked(actor, m);
   const [category, files, submitter] = await Promise.all([
     m.categoryId
       ? db
@@ -204,13 +214,15 @@ export async function getMaterialPage(db: Db, actor: Actor, slug: string) {
       : Promise.resolve(null),
   ]);
   return {
-    material: m,
+    material: locked ? { ...m, body: null, billOfMaterials: null, videoUrl: null } : m,
     category,
-    files,
+    files: locked ? [] : files,
     submitter,
-    videoId: m.videoUrl ? youTubeId(m.videoUrl) : null,
+    videoId: !locked && m.videoUrl ? youTubeId(m.videoUrl) : null,
+    /** Projeto Makers fechado para quem não é Membro Apoiador. */
+    locked,
     can: {
-      download: can(actor, "material.download", { kind: "material", access: m.access }),
+      download: !locked && can(actor, "material.download", { kind: "material", access: m.access }),
       edit: canEditMaterial(actor, m),
       review: isEditor(actor),
       submit: canEditMaterial(actor, m) && !isEditor(actor),
@@ -593,6 +605,7 @@ export async function downloadLink(db: Db, storage: FileStorage, actor: Actor, f
   if (!row || !canViewMaterial(actor, row.material)) throw new DomainError("not_found", "Arquivo não encontrado.");
   if (row.material.status === "published") {
     authorize(actor, "material.download", { kind: "material", access: row.material.access });
+    if (makerLocked(actor, row.material)) authorize(actor, "supporter.area.view");
   }
   return storage.downloadUrl(row.file.storagePath, {
     expiresIn: DOWNLOAD_LINK_SECONDS,
