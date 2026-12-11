@@ -67,6 +67,13 @@ export const ACTIONS = [
   "seal.evaluators.manage",
   // Superclube (D-034):
   "organization.superclub.assign",
+  // Membro Apoiador (D-039):
+  "audience.view",
+  "supporter.area.view",
+  "forum.exclusive.read",
+  "forum.exclusive.post",
+  "supporter_link.request",
+  "supporters.manage",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -85,6 +92,8 @@ const isCentauriAdmin = (a: Actor) => hasPlatformRole(a, "centauri_admin", "supe
 const isSuperAdmin = (a: Actor) => hasPlatformRole(a, "super_admin");
 const isRegistered = (a: Actor) => a.userId !== null;
 const isModerationTeam = (a: Actor) => hasPlatformRole(a, "moderator", "centauri_admin", "super_admin");
+/** Membro Apoiador com direito em vigor (calculado da filiação, nunca gravado no perfil). */
+const isSupporter = (a: Actor) => isRegistered(a) && a.entitlements.supporter;
 
 /** Suspensão de publicar em vigor (política de moderação, nível 3). */
 export function isPostingSuspended(actor: Actor, now: Date = new Date()): boolean {
@@ -207,6 +216,7 @@ const RULES: Record<Action, Rule> = {
     if (isCentauriAdmin(a)) return allow("administração Centauri");
     if (!isRegistered(a)) return deny("exige cadastro");
     if (a.entitlements.exclusiveMaterials) return allow("filiação ativa com direito");
+    if (isSupporter(a)) return allow("Membro Apoiador");
     return deny("exige filiação ativa que dê direito ao material");
   },
 
@@ -388,6 +398,36 @@ const RULES: Record<Action, Rule> = {
   "seal.criteria.approve": (a) => (isSuperAdmin(a) ? allow("superadministrador") : deny("só superadministrador")),
   "seal.evaluators.manage": (a) => (isSuperAdmin(a) ? allow("superadministrador") : deny("só superadministrador")),
 
+  // Membro Apoiador (D-039). Nível de acesso de conteúdo, curso, notícia ou calendário.
+  "audience.view": (a, r) => {
+    if (r.kind !== "audience") return deny("recurso inválido");
+    if (r.level === "public") return allow("conteúdo público");
+    if (!isRegistered(a)) return deny("exige cadastro");
+    if (r.level === "registered") return allow("usuário cadastrado");
+    if (isCentauriAdmin(a)) return allow("administração Centauri");
+    return isSupporter(a) ? allow("Membro Apoiador") : deny("exclusivo para Membros Apoiadores");
+  },
+  // Áreas inteiras exclusivas (painel do membro completo, Makers, Missões, ferramentas).
+  "supporter.area.view": (a) => {
+    if (isCentauriAdmin(a)) return allow("administração Centauri");
+    return isSupporter(a) ? allow("Membro Apoiador") : deny("exclusivo para Membros Apoiadores");
+  },
+  // Fóruns exclusivos: a moderação lê para moderar; publicar exige ser apoiador.
+  "forum.exclusive.read": (a) => {
+    if (isModerationTeam(a)) return allow("moderação da plataforma");
+    return isSupporter(a) ? allow("Membro Apoiador") : deny("exclusivo para Membros Apoiadores");
+  },
+  "forum.exclusive.post": (a) => {
+    if (!isModerationTeam(a) && !isSupporter(a)) return deny("exclusivo para Membros Apoiadores");
+    if (isPostingSuspended(a)) return deny("publicação suspensa");
+    return allow(isSupporter(a) ? "Membro Apoiador" : "moderação da plataforma");
+  },
+  // Pedir a vinculação da assinatura do Instagram: qualquer conta (a aprovação é manual).
+  "supporter_link.request": (a) => (isRegistered(a) ? allow("usuário cadastrado") : deny("exige cadastro")),
+  // Aprovar, rejeitar, renovar, suspender e ver o histórico de apoiadores. Moderador não.
+  "supporters.manage": (a) =>
+    isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri"),
+
   "admin.panel.access": (a) =>
     isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri"),
   "users.list": (a) => (isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri")),
@@ -437,6 +477,6 @@ export const ANONYMOUS: Actor = Object.freeze({
   status: "active",
   platformRoles: [],
   memberships: [],
-  entitlements: { exclusiveMaterials: false },
+  entitlements: { exclusiveMaterials: false, supporter: false },
   isSealEvaluator: false,
 }) as Actor;

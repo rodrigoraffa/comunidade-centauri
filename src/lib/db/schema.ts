@@ -44,6 +44,9 @@ export const organizationRoleEnum = pgEnum("organization_role", ORGANIZATION_ROL
 export const membershipStatusEnum = pgEnum("membership_status", ["invited", "pending", "active", "removed"]);
 export const accountStatusEnum = pgEnum("account_status", ["active", "blocked"]);
 export const visibilityEnum = pgEnum("visibility", ["public", "members", "private"]);
+/** Nível de acesso (Membro Apoiador, migração 20261211000100_apoiador_tipos.sql). */
+export const AUDIENCE_LEVELS = ["public", "registered", "supporters"] as const;
+export const audienceLevelEnum = pgEnum("audience_level", AUDIENCE_LEVELS);
 export const organizationStatusEnum = pgEnum("organization_status", ["pending", "active", "rejected"]);
 export const forumAccessEnum = pgEnum("forum_access", ["organization", "selected"]);
 export const reportTargetEnum = pgEnum("report_target", ["post", "topic", "organization"]);
@@ -184,6 +187,7 @@ export const forums = pgTable("forums", {
   name: text("name").notNull(),
   description: text("description"),
   access: forumAccessEnum("access").notNull().default("organization"),
+  audience: audienceLevelEnum("audience").notNull().default("registered"),
   createdBy: uuid("created_by"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   archivedAt: timestamp("archived_at", { withTimezone: true }),
@@ -322,6 +326,7 @@ export const materials = pgTable("materials", {
   reviewedBy: uuid("reviewed_by"),
   reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
   publishedAt: timestamp("published_at", { withTimezone: true }),
+  contentItemId: uuid("content_item_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -387,6 +392,7 @@ export const contentItems = pgTable("content_items", {
   editedByAdmin: boolean("edited_by_admin").notNull().default(false),
   importedAt: timestamp("imported_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  audience: audienceLevelEnum("audience").notNull().default("registered"),
 });
 
 export const contentImportRuns = pgTable("content_import_runs", {
@@ -426,7 +432,25 @@ export const affiliationStatusEnum = pgEnum("affiliation_status", [
   "active",
   "expired",
   "cancelled",
+  "suspended",
 ]);
+// Membro Apoiador (migração 20261211000100_apoiador_tipos.sql)
+export const PLAN_CHANNELS = ["internal", "instagram"] as const;
+export const planChannelEnum = pgEnum("plan_channel", PLAN_CHANNELS);
+export const AFFILIATION_SOURCES = ["payment", "instagram", "manual"] as const;
+export const affiliationSourceEnum = pgEnum("affiliation_source", AFFILIATION_SOURCES);
+export const LINK_REQUEST_STATUSES = ["pending", "approved", "rejected", "cancelled"] as const;
+export const linkRequestStatusEnum = pgEnum("link_request_status", LINK_REQUEST_STATUSES);
+export const AFFILIATION_EVENTS = [
+  "created",
+  "approved",
+  "renewed",
+  "suspended",
+  "reactivated",
+  "expired",
+  "cancelled",
+] as const;
+export const affiliationEventEnum = pgEnum("affiliation_event", AFFILIATION_EVENTS);
 export const PAYMENT_METHODS = ["pix", "card", "boleto"] as const;
 export const paymentMethodEnum = pgEnum("payment_method", PAYMENT_METHODS);
 export const PAYMENT_STATUSES = ["pending", "paid", "overdue", "failed", "cancelled", "refunded"] as const;
@@ -456,6 +480,8 @@ export const plans = pgTable("plans", {
   durationMonths: integer("duration_months").notNull(),
   grantsExclusiveMaterials: boolean("grants_exclusive_materials").notNull().default(false),
   grantsPrivateForums: boolean("grants_private_forums").notNull().default(false),
+  channel: planChannelEnum("channel").notNull().default("internal"),
+  grantsSupporterArea: boolean("grants_supporter_area").notNull().default(false),
   status: planStatusEnum("status").notNull().default("draft"),
   createdBy: uuid("created_by"),
   submittedBy: uuid("submitted_by"),
@@ -480,8 +506,38 @@ export const affiliations = pgTable("affiliations", {
   cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
   cancelReason: text("cancel_reason"),
   expiryNotices: integer("expiry_notices").array().notNull().default([]),
+  source: affiliationSourceEnum("source").notNull().default("payment"),
+  approvedBy: uuid("approved_by"),
+  validatedAt: timestamp("validated_at", { withTimezone: true }),
+  reviewDueAt: timestamp("review_due_at", { withTimezone: true }),
+  suspendedAt: timestamp("suspended_at", { withTimezone: true }),
+  suspendedBy: uuid("suspended_by"),
+  suspensionReason: text("suspension_reason"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const affiliationHistory = pgTable("affiliation_history", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  affiliationId: uuid("affiliation_id").notNull(),
+  event: affiliationEventEnum("event").notNull(),
+  actorId: uuid("actor_id"),
+  occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+  reason: text("reason"),
+  details: jsonb("details").notNull().default({}),
+});
+
+export const instagramLinkRequests = pgTable("instagram_link_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  instagramUsername: citext("instagram_username").notNull(),
+  verificationCode: text("verification_code").notNull(),
+  status: linkRequestStatusEnum("status").notNull().default("pending"),
+  requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
+  reviewedBy: uuid("reviewed_by"),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  reviewNote: text("review_note"),
+  affiliationId: uuid("affiliation_id"),
 });
 
 export const payments = pgTable("payments", {
@@ -596,6 +652,7 @@ export const offerings = pgTable("offerings", {
   approvedAt: timestamp("approved_at", { withTimezone: true }),
   publishedAt: timestamp("published_at", { withTimezone: true }),
   cancelReason: text("cancel_reason"),
+  audience: audienceLevelEnum("audience").notNull().default("registered"),
   ...timestamps,
 });
 

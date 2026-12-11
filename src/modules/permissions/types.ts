@@ -40,6 +40,11 @@ export interface ActorMembership {
 export interface ActorEntitlements {
   /** Pode baixar material exclusivo (filiação individual, ou de uma organização da qual participa). */
   exclusiveMaterials: boolean;
+  /**
+   * Membro Apoiador (D-039): filiação individual ativa, dentro da validade, de um
+   * plano com direito à área do apoiador. Suspensa ou vencida, o direito some.
+   */
+  supporter: boolean;
 }
 
 export interface Actor {
@@ -85,7 +90,13 @@ export type Resource =
   | { kind: "ticket"; ownerUserId: string }
   /** Material da Biblioteca ou dos Makers: nível de acesso ao download. */
   | { kind: "material"; access: "public" | "registered" | "affiliates" }
-  | { kind: "seal_application"; school: OrganizationRef };
+  | { kind: "seal_application"; school: OrganizationRef }
+  /** Conteúdo, fórum, curso ou notícia com nível de acesso (D-039). */
+  | { kind: "audience"; level: AudienceLevel };
+
+/** Níveis de acesso: visitante, conta gratuita, Membro Apoiador (D-039). */
+export const AUDIENCE_LEVELS = ["public", "registered", "supporters"] as const;
+export type AudienceLevel = (typeof AUDIENCE_LEVELS)[number];
 
 export const NO_RESOURCE: Resource = { kind: "none" };
 

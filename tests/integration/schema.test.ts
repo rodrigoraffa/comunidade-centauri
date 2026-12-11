@@ -36,6 +36,8 @@ const tables = [
   schema.calendarEvents,
   schema.plans,
   schema.affiliations,
+  schema.affiliationHistory,
+  schema.instagramLinkRequests,
   schema.payments,
   schema.paymentEvents,
   schema.tickets,
