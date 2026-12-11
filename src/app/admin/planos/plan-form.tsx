@@ -12,6 +12,8 @@ type Values = {
   durationMonths?: number;
   grantsExclusiveMaterials?: boolean;
   grantsPrivateForums?: boolean;
+  channel?: "internal" | "instagram";
+  grantsSupporterArea?: boolean;
 };
 
 export function PlanForm({
@@ -33,6 +35,15 @@ export function PlanForm({
           defaultValue={values.modality ?? "individual"}
           options={(Object.keys(MODALITY_LABELS) as Modality[]).map((m) => ({ value: m, label: MODALITY_LABELS[m] }))}
         />
+        <Select
+          name="channel"
+          label="Onde é vendido"
+          defaultValue={values.channel ?? "internal"}
+          options={[
+            { value: "internal", label: "No site" },
+            { value: "instagram", label: "Assinatura do Instagram" },
+          ]}
+        />
         <Field name="name" label="Nome do plano" required maxLength={80} defaultValue={values.name} />
         <Field
           name="price"
@@ -40,7 +51,7 @@ export function PlanForm({
           required
           inputMode="text"
           defaultValue={values.priceCents !== undefined ? (values.priceCents / 100).toFixed(2).replace(".", ",") : ""}
-          hint="Ex.: 120,00. Só vale depois da aprovação do superadministrador."
+          hint="Ex.: 120,00. Só vale depois da aprovação do superadministrador. Plano do Instagram: 0,00 (a cobrança é lá)."
         />
         <Field
           name="durationMonths"
@@ -64,6 +75,9 @@ export function PlanForm({
       </Checkbox>
       <Checkbox name="grantsPrivateForums" defaultChecked={values.grantsPrivateForums}>
         Permite criar fóruns privados (escolas e grupos)
+      </Checkbox>
+      <Checkbox name="grantsSupporterArea" defaultChecked={values.grantsSupporterArea}>
+        Libera a área do Membro Apoiador (só planos individuais)
       </Checkbox>
     </ActionForm>
   );

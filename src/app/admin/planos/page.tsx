@@ -45,7 +45,10 @@ export default async function PlansAdminPage() {
                 <span className="rounded bg-slate-100 px-2 py-0.5 text-sm">{PLAN_STATUS_LABELS[p.status]}</span>
               </div>
               <p className="text-sm">
-                {formatBRL(p.priceCents)} por {p.durationMonths} {p.durationMonths === 1 ? "mês" : "meses"}
+                {p.channel === "instagram"
+                  ? "Assinatura do Instagram (cobrança lá)"
+                  : `${formatBRL(p.priceCents)} por ${p.durationMonths} ${p.durationMonths === 1 ? "mês" : "meses"}`}
+                {p.grantsSupporterArea ? " · área do Membro Apoiador" : ""}
                 {p.grantsExclusiveMaterials ? " · materiais exclusivos" : ""}
                 {p.grantsPrivateForums ? " · fóruns privados" : ""}
               </p>

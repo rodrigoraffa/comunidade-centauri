@@ -22,6 +22,8 @@ const serverSchema = z.object({
    * dinheiro real circula. Sem valor, a contratação de filiações fica desligada.
    */
   PAYMENTS_PROVIDER: z.enum(["simulated"]).optional(),
+  /** Perfil do Clube no Instagram, onde se assina (Membro Apoiador, D-039). Sem valor, o botão some. */
+  INSTAGRAM_PROFILE_URL: z.string().url().startsWith("https://").optional(),
   /** Exige 2FA (TOTP) para entrar no painel administrativo. Desligar só em desenvolvimento. */
   ADMIN_REQUIRE_MFA: z
     .enum(["true", "false"])

@@ -21,23 +21,34 @@ import {
   TERMS_VERSION,
 } from "@/modules/accounts";
 import { recordAudit } from "@/modules/audit";
+import { instagramUsername } from "@/modules/supporters";
+import { z } from "zod";
+
+const supporterHandleSchema = z.object({ instagramUsername });
 
 const fields = (fd: FormData) => Object.fromEntries(fd.entries());
 
 export async function signUpAction(_prev: FormState, formData: FormData): Promise<FormState> {
   try {
     const data = parseInput(signUpSchema, fields(formData));
+    // Entrada do Membro Apoiador (D-039): volta para /apoiador e guarda o @ informado, que
+    // aparece preenchido no pedido. O @ sozinho não libera nada: a equipe aprova.
+    const supporterEntry = formData.get("supporterEntry") === "1";
+    const rawHandle = String(formData.get("instagramUsername") ?? "").trim();
+    const handle =
+      supporterEntry && rawHandle ? parseInput(supporterHandleSchema, { instagramUsername: rawHandle }) : null;
     const supabase = await createSupabaseServerClient();
     const { error } = await supabase.auth.signUp({
       email: data.email,
       password: data.password,
       options: {
-        emailRedirectTo: siteUrl("/auth/confirmar?next=/conta"),
+        emailRedirectTo: siteUrl(`/auth/confirmar?next=${supporterEntry ? "/apoiador" : "/conta"}`),
         // Lido pelo gatilho handle_new_user, que exige a declaração e registra os consentimentos.
         data: {
           display_name: data.displayName,
           age_18_plus_declaration: true,
           terms_version: TERMS_VERSION,
+          ...(handle ? { instagram_username: handle.instagramUsername } : {}),
         },
       },
     });

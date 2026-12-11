@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-11 — Membro Apoiador: vinculação do Instagram e painel (PR B)
+- Página `/apoiador` (aberta a visitantes): o que é o programa, benefícios do plano do Instagram, passo a passo, botão "Assinar no Instagram" e, com conta, o pedido de vinculação com código para mandar por DM ao Clube; mostra a situação (em análise, ativo com data de revisão, suspenso, recusado) e o histórico (D-039).
+- Entrada `/apoiador/entrar` para quem acabou de assinar: cria a conta, guarda o @ e volta para `/apoiador` depois da confirmação do e-mail, com o @ já preenchido.
+- Painel `/admin/apoiadores`: pedidos em análise (aprovar ou recusar com motivo), apoiadores por situação (ativos, a revisar, suspensos, vencidos), renovar, suspender, reativar, histórico e contadores.
+- Rotina diária: Membro Apoiador vence no fim da tolerância, com registro no histórico; avisos só na data de revisão e na véspera.
+- Plano do canal Instagram no cadastro de planos (valor 0, individual, área do apoiador); não aparece nem é vendido em `/filiacao`.
+- Minha conta e carteirinha mostram o Membro Apoiador.
+- Módulo novo `supporters`. Variável nova opcional `INSTAGRAM_PROFILE_URL`.
+- Testes: unitários do @, do código e do período; integração do fluxo completo (pedido, permissões, aprovação, @ em duas contas, recusa, suspensão, reativação, renovação, rotina diária, venda bloqueada); e2e do visitante e do pedido até o selo.
+
 ## 2026-12-11 — Membro Apoiador: base de segurança e banco (PR A)
 - Direito de Membro Apoiador calculado da filiação (ativa, dentro da validade, plano com área do apoiador); suspensa ou vencida perde o acesso na hora (D-039).
 - Ações novas na camada de permissões: `audience.view`, `supporter.area.view`, `forum.exclusive.read`, `forum.exclusive.post`, `supporter_link.request`, `supporters.manage`. Apoiador baixa material exclusivo.

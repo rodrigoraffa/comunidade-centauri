@@ -26,6 +26,8 @@ function readPlan(fd: FormData): PlanInput {
     durationMonths: str(fd, "durationMonths") as unknown as number,
     grantsExclusiveMaterials: fd.get("grantsExclusiveMaterials") === "on",
     grantsPrivateForums: fd.get("grantsPrivateForums") === "on",
+    channel: str(fd, "channel") === "instagram" ? "instagram" : "internal",
+    grantsSupporterArea: fd.get("grantsSupporterArea") === "on",
   };
 }
 

@@ -13,6 +13,7 @@ Fonte: Documento Mestre v1.0, seções 4, 5.6 e 17. Somente regras aprovadas ent
 - Sem mensagens privadas na primeira versão.
 - Renovação automática quando possível e manual.
 - Saída de uma organização não exclui a conta pessoal.
+- Membro Apoiador (D-039): assinatura pelo Instagram, vinculada à conta só por aprovação manual da administração (não existe API da Meta). Nunca pedir senha ou código de login do Instagram. Cada aprovação vale 1 mês até a revisão, com 7 dias de tolerância; renovar exige nova conferência. Suspensão tira o acesso na hora. Um mesmo @ não fica em vigor em duas contas. Clubes e escolas continuam gratuitos.
 
 ## Pendentes
 Preços, benefícios exatos, critérios do Selo, regras para menores, limites de armazenamento, publicação por usuários, moderação (ver `DECISIONS.md`).
