@@ -315,8 +315,12 @@ export async function supporterCounts(db: Db, actor: Actor, now = new Date()) {
   authorize(actor, "supporters.manage");
   const [row] = await db
     .select({
-      active: sql<number>`count(*) filter (where ${affiliations.status} = 'active' and ${affiliations.endsAt} > ${now})`,
-      review: sql<number>`count(*) filter (where ${affiliations.status} = 'active' and ${affiliations.reviewDueAt} <= ${new Date(now.getTime() + SUPPORTER_GRACE_DAYS * DAY)})`,
+      // Datas passam pelos operadores do Drizzle, que as convertem para o driver (um Date cru no sql`` falha).
+      active: sql<number>`count(*) filter (where ${and(eq(affiliations.status, "active"), gt(affiliations.endsAt, now))})`,
+      review: sql<number>`count(*) filter (where ${and(
+        eq(affiliations.status, "active"),
+        lte(affiliations.reviewDueAt, new Date(now.getTime() + SUPPORTER_GRACE_DAYS * DAY)),
+      )})`,
       suspended: sql<number>`count(*) filter (where ${affiliations.status} = 'suspended')`,
     })
     .from(affiliations)

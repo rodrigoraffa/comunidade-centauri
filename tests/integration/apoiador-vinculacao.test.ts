@@ -20,6 +20,7 @@ import {
   renewSupporter,
   requestSupporterLink,
   supporterHistory,
+  supporterCounts,
   suspendSupporter,
 } from "@/modules/supporters";
 import { createAuthUser, createTestDb } from "../helpers/db";
@@ -142,8 +143,12 @@ describe("vinculação", () => {
     await expect(
       suspendSupporter(db, user, { affiliationId: affId, reason: "teste de permissão" }),
     ).rejects.toBeInstanceOf(ForbiddenError);
+    expect((await supporterCounts(db, admin)).active).toBeGreaterThanOrEqual(1);
+    await expect(supporterCounts(db, user)).rejects.toBeInstanceOf(ForbiddenError);
     await suspendSupporter(db, admin, { affiliationId: affId, reason: "Cancelou no Instagram" });
     expect((await loadActor(db, user.userId)).entitlements.supporter).toBe(false);
+    // Outros arquivos de teste rodam em paralelo no mesmo banco: confere o mínimo, não a diferença exata.
+    expect((await supporterCounts(db, admin)).suspended).toBeGreaterThanOrEqual(1);
     expect((await listSupporters(db, admin, "suspended")).some((s) => s.affiliationId === affId)).toBe(true);
     await expect(requestSupporterLink(db, user, { instagramUsername: h("ciclo.completo") })).rejects.toThrow(
       /suspensa/,
