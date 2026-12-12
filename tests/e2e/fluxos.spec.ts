@@ -116,7 +116,9 @@ test("administrador precisa de 2FA para o painel e vê usuários e auditoria", a
   }
 
   // Novo login pede o código do autenticador.
-  await page.getByRole("button", { name: "Sair" }).first().click();
+  const menu = page.getByRole("navigation", { name: "Principal", exact: true });
+  await menu.getByText("Conta", { exact: true }).click();
+  await menu.getByRole("button", { name: "Sair" }).click();
   await page.goto("/entrar?next=/admin");
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha").fill(password);
