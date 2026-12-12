@@ -62,14 +62,22 @@ export function ageBandFor(birthDate: string, today: Date = new Date()): AgeBand
   return "adult";
 }
 
-/** A chave do cadastro de menores está ligada? (só o superadministrador liga, via SQL) */
-export async function minorsSignupEnabled(db: Db): Promise<boolean> {
+/**
+ * Chave do cadastro de menores e idade mínima aceita (só o superadministrador muda,
+ * via SQL). Sem a linha, desligado e só adultos.
+ */
+export async function minorsSignupConfig(db: Db): Promise<{ enabled: boolean; minAge: number }> {
   const [row] = await db
-    .select({ enabled: platformFlags.enabled })
+    .select({ enabled: platformFlags.enabled, minAge: platformFlags.minAge })
     .from(platformFlags)
     .where(eq(platformFlags.key, "minors_signup"))
     .limit(1);
-  return row?.enabled ?? false;
+  return { enabled: row?.enabled ?? false, minAge: row?.minAge ?? 18 };
+}
+
+export async function minorsSignupEnabled(db: Db): Promise<boolean> {
+  const c = await minorsSignupConfig(db);
+  return c.enabled && c.minAge < 18;
 }
 
 /** Faixa de idade de um usuário (adulto quando não há conta de menor). */

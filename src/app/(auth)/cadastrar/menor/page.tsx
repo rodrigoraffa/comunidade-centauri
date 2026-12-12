@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, Checkbox, Field } from "@/components/form";
 import { getDb } from "@/lib/db";
-import { minorsSignupEnabled } from "@/modules/minors";
+import { minorsSignupConfig } from "@/modules/minors";
 import { signUpMinorAction } from "../../actions";
 
 export const metadata: Metadata = { title: "Criar conta (menores de 18 anos)" };
 
 /** D-045: cadastro de menores com aprovação do responsável (só com a chave ligada). */
 export default async function MinorSignUpPage() {
-  if (!(await minorsSignupEnabled(getDb()))) {
+  const config = await minorsSignupConfig(getDb());
+  if (!config.enabled || config.minAge >= 18) {
     return (
       <div className="card space-y-3">
         <h1 className="text-2xl font-bold">Cadastro para menores de 18 anos</h1>
@@ -26,15 +27,18 @@ export default async function MinorSignUpPage() {
     <div className="card space-y-6">
       <div className="space-y-2">
         <h1 className="text-2xl font-bold">Criar conta (menores de 18 anos)</h1>
+        {config.minAge > 0 ? (
+          <p className="text-sm font-medium">Por enquanto, o cadastro é para quem tem {config.minAge} anos ou mais.</p>
+        ) : null}
         <p className="text-sm text-slate-700">
           A Comunidade Centauri é um lugar para aprender ciência com outras pessoas. Para usar, combine com quem cuida
           de você: um dos seus pais ou responsável precisa aprovar sua conta. Aqui você usa um apelido, seu perfil fica
-          escondido e ninguém pode te mandar mensagem privada.
+          escondido e ninguém vê seus dados. Você pode ler os fóruns, ver os conteúdos, baixar materiais, acompanhar o
+          calendário e fazer cursos, mas ainda não publica nos fóruns.
         </p>
         <p className="text-sm text-slate-700">
-          Seja gentil, não conte onde mora, seu telefone ou sua escola para desconhecidos e não poste fotos de pessoas
-          sem permissão. Se algo te deixar desconfortável, use o botão Denunciar ou conte para seu responsável. Seus
-          dados são usados só para a sua conta funcionar, nunca para propaganda.
+          Se algo te deixar desconfortável, use o botão Denunciar ou conte para seu responsável. Seus dados são usados
+          só para a sua conta funcionar, nunca para propaganda.
         </p>
       </div>
       <ActionForm

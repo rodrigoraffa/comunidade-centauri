@@ -21,7 +21,7 @@ import {
   TERMS_VERSION,
 } from "@/modules/accounts";
 import { recordAudit } from "@/modules/audit";
-import { minorSignUpFieldsSchema, minorsSignupEnabled } from "@/modules/minors";
+import { ageOn, minorSignUpFieldsSchema, minorsSignupConfig } from "@/modules/minors";
 import { instagramUsername } from "@/modules/supporters";
 import { z } from "zod";
 
@@ -82,12 +82,19 @@ export async function signUpAction(_prev: FormState, formData: FormData): Promis
  */
 export async function signUpMinorAction(_prev: FormState, formData: FormData): Promise<FormState> {
   try {
-    if (!(await minorsSignupEnabled(getDb()))) {
+    const config = await minorsSignupConfig(getDb());
+    if (!config.enabled || config.minAge >= 18) {
       return { status: "error", message: "O cadastro de menores de 18 anos ainda não está aberto." };
     }
     const raw = fields(formData);
     const base = parseInput(signUpSchema.omit({ ageDeclaration: true }), raw);
     const minor = parseInput(minorSignUpFieldsSchema, raw);
+    if (ageOn(minor.birthDate) < config.minAge) {
+      return {
+        status: "error",
+        fieldErrors: { birthDate: [`Por enquanto, o cadastro é a partir de ${config.minAge} anos.`] },
+      };
+    }
     if (minor.guardianEmail === base.email) {
       return {
         status: "error",

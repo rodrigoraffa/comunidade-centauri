@@ -15,6 +15,9 @@ alter type public.account_status add value if not exists 'pending_guardian';
 create table public.platform_flags (
   key text primary key check (key in ('minors_signup')),
   enabled boolean not null default false,
+  -- Idade mínima aceita no cadastro de menores (Rodrigo, 12/12/2026: a partir de 16 anos
+  -- até a revisão jurídica; baixar só com a aprovação dele).
+  min_age smallint check (min_age between 0 and 17),
   updated_at timestamptz not null default now()
 );
 
@@ -22,7 +25,7 @@ create trigger platform_flags_set_updated_at
 before update on public.platform_flags
 for each row execute function public.set_updated_at();
 
-insert into public.platform_flags (key, enabled) values ('minors_signup', false);
+insert into public.platform_flags (key, enabled, min_age) values ('minors_signup', false, 16);
 
 alter table public.platform_flags enable row level security;
 revoke all on public.platform_flags from anon, authenticated;
@@ -132,6 +135,10 @@ begin
     birth := birth_text::date;
     if birth > current_date or birth <= (current_date - interval '18 years')::date then
       raise exception 'Data de nascimento fora da faixa de menores' using errcode = 'P0001';
+    end if;
+    if birth > (current_date - make_interval(years => coalesce(
+         (select f.min_age from public.platform_flags f where f.key = 'minors_signup'), 18)))::date then
+      raise exception 'Idade abaixo da mínima aceita no cadastro' using errcode = 'P0001';
     end if;
     if guardian !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or guardian = lower(coalesce(new.email, '')) then
       raise exception 'Cadastro de menor exige e-mail do responsável diferente do próprio' using errcode = 'P0001';

@@ -19,6 +19,7 @@ import {
   pgSchema,
   pgTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
   uuid,
@@ -1018,6 +1019,7 @@ export const organizationRequestHistory = pgTable("organization_request_history"
 export const platformFlags = pgTable("platform_flags", {
   key: text("key").primaryKey(),
   enabled: boolean("enabled").notNull().default(false),
+  minAge: smallint("min_age"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

@@ -12,6 +12,7 @@ import {
   getConsentRequest,
   issueGuardianLink,
   listGuardianMinors,
+  minorsSignupConfig,
   minorsSignupEnabled,
   revokeGuardianConsent,
 } from "@/modules/minors";
@@ -29,8 +30,8 @@ function yearsAgo(years: number, days = 0): string {
   return d.toISOString().slice(0, 10);
 }
 
-async function setFlag(enabled: boolean) {
-  await db.update(platformFlags).set({ enabled }).where(eq(platformFlags.key, "minors_signup"));
+async function setFlag(enabled: boolean, minAge = 0) {
+  await db.update(platformFlags).set({ enabled, minAge }).where(eq(platformFlags.key, "minors_signup"));
 }
 
 /** Cria a conta como o Supabase Auth faria no cadastro de menor. */
@@ -52,13 +53,13 @@ async function createMinorUser(d: Database, birthDate: string, guardianEmail: st
 
 beforeAll(() => setFlag(true));
 afterAll(async () => {
-  await setFlag(false);
+  await setFlag(false, 16);
   await close();
 });
 
 describe("chave e cadastro (D-045)", () => {
   it("a migração deixa a chave desligada por padrão e o cadastro de menor é recusado", async () => {
-    await setFlag(false);
+    await setFlag(false, 0);
     expect(await minorsSignupEnabled(db)).toBe(false);
     const guardian = await createAuthUser(db);
     await expect(createMinorUser(db, yearsAgo(14), emailOf(guardian))).rejects.toThrow();
@@ -87,6 +88,16 @@ describe("chave e cadastro (D-045)", () => {
     await expect(createMinorUser(db, "2999-01-01", guardian)).rejects.toThrow();
     await expect(createMinorUser(db, yearsAgo(10), "nao-e-email")).rejects.toThrow();
     await expect(createMinorUser(db, yearsAgo(10), "igual@exemplo.test", "igual@exemplo.test")).rejects.toThrow();
+  });
+
+  it("idade mínima da chave vale no banco (padrão da migração: 16 anos)", async () => {
+    await setFlag(true, 16);
+    expect(await minorsSignupConfig(db)).toEqual({ enabled: true, minAge: 16 });
+    const guardian = emailOf(await createAuthUser(db));
+    await expect(createMinorUser(db, yearsAgo(15), guardian)).rejects.toThrow();
+    const ok = await createMinorUser(db, yearsAgo(16), guardian);
+    expect((await loadActor(db, ok)).status).toBe("pending_guardian");
+    await setFlag(true, 0);
   });
 
   it("adulto continua entrando por declaração e sem data de nascimento", async () => {
@@ -173,7 +184,7 @@ describe("aprovação do responsável (D-045)", () => {
     expect((await getConsentRequest(db, token))?.valid ?? false).toBe(false);
     await expect(decideGuardianConsent(db, g, emailOf(guardian), approval(token))).rejects.toThrow();
 
-    // Criança: lê os fóruns gerais, não escreve; não pede assinatura.
+    // Modo leitor: lê os fóruns gerais, não escreve; não pede assinatura.
     expect(decide(actor, "forum.public.read").allowed).toBe(true);
     expect(decide(actor, "forum.public.post").allowed).toBe(false);
     expect(decide(actor, "supporter_link.request").allowed).toBe(false);

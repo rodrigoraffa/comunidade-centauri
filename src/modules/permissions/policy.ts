@@ -471,18 +471,32 @@ const ALLOWED_WHEN_BLOCKED: ReadonlySet<Action> = new Set([
 ]);
 
 /**
- * D-045: o que um menor de idade não faz, mesmo com a conta aprovada pelo responsável.
- * Sem compras ou assinatura, sem cadastrar organização e sem agir como responsável.
+ * D-045, "modo leitor": menor de idade lê, baixa materiais, acompanha cursos e calendário,
+ * mas não publica, não cria nada, não pede para entrar em organizações, não compra e não
+ * age como responsável. Nada que exponha o nome ou dados dele a outras pessoas.
+ * Denunciar e abrir chamado continuam permitidos (proteção).
  */
 const DENIED_TO_MINORS: ReadonlySet<Action> = new Set([
+  "forum.public.post",
+  "forum.private.post",
+  "forum.exclusive.post",
+  "forum.public.create",
+  "forum.private.create",
+  "material.submit",
+  "group.create",
+  "school.request",
+  "club.create_in_school",
+  "organization.page.edit",
+  "organization.projects.edit",
+  "membership.request",
+  "wizard.use",
+  "affiliation.purchase",
+  "seal.request",
   "supporter_link.request",
   "organization_request.submit",
   "guardian_consent.decide",
   "guardian_panel.view",
 ]);
-
-/** D-045: criança (menos de 12 anos) só lê os fóruns gerais; escreve nos da própria organização. */
-const DENIED_TO_CHILDREN: ReadonlySet<Action> = new Set(["forum.public.post"]);
 
 /** Decide se o ator pode executar a ação sobre o recurso. Função pura. */
 export function decide(actor: Actor, action: Action, resource: Resource = { kind: "none" }): Decision {
@@ -491,10 +505,7 @@ export function decide(actor: Actor, action: Action, resource: Resource = { kind
     return deny(actor.status === "pending_guardian" ? "aguardando aprovação do responsável" : "conta bloqueada");
   }
   const minor = actor.ageBand === "teen" || actor.ageBand === "child";
-  if (minor && DENIED_TO_MINORS.has(action)) return deny("não disponível para menores de idade (D-045)");
-  if (actor.ageBand === "child" && DENIED_TO_CHILDREN.has(action)) {
-    return deny("criança escreve só nos fóruns da própria organização (D-045)");
-  }
+  if (minor && DENIED_TO_MINORS.has(action)) return deny("menores de idade usam o modo leitor (D-045)");
   const rule = RULES[action];
   if (!rule) return deny("ação desconhecida");
   return rule(actor, resource);

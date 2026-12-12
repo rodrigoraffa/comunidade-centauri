@@ -24,7 +24,7 @@ function yearsAgo(years: number): string {
 }
 
 const setFlag = (on: boolean) =>
-  sql(`update public.platform_flags set enabled = ${on ? "true" : "false"} where key = 'minors_signup'`);
+  sql(`update public.platform_flags set enabled = ${on ? "true" : "false"}, min_age = 16 where key = 'minors_signup'`);
 
 test.describe.configure({ mode: "serial" });
 test.afterAll(() => setFlag(false));
@@ -47,7 +47,7 @@ test("menor se cadastra, responsável aprova e depois retira a aprovação", asy
   await page.getByLabel("Apelido ou primeiro nome").fill("Lua");
   await page.getByLabel("Seu e-mail").fill(minorEmail);
   await page.getByLabel("Senha").fill(password);
-  await page.getByLabel("Data de nascimento").fill(yearsAgo(13));
+  await page.getByLabel("Data de nascimento").fill(yearsAgo(16));
   await page.getByLabel(/E-mail do seu pai/).fill(guardianEmail);
   await page.getByLabel(/Li com meu responsável/).check();
   await page.getByRole("button", { name: "Criar conta" }).click();

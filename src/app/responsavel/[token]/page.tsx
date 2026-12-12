@@ -57,8 +57,10 @@ export default async function GuardianConsentPage({ params }: PageProps<"/respon
           <li>perfil sempre oculto, só o apelido aparece;</li>
           <li>sem mensagens privadas entre usuários;</li>
           <li>sem anúncios, sem venda de dados e sem perfis de comportamento;</li>
-          <li>fóruns com moderação e botão de denúncia;</li>
-          <li>crianças até 11 anos só escrevem nos fóruns da própria escola ou clube;</li>
+          <li>
+            modo leitor: {name} lê fóruns e conteúdos, baixa materiais e faz cursos, mas não publica nem cria nada;
+          </li>
+          <li>botão de denúncia em todo conteúdo;</li>
           <li>sem compras dentro da Plataforma.</li>
         </ul>
         <p className="text-sm">

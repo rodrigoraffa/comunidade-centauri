@@ -3,7 +3,7 @@
 ## 2026-12-12 — Cadastro de menores com aprovação do responsável (D-045, desligado)
 - Chave `minors_signup` (desligada) que abre o cadastro para menores de 18 anos depois da revisão jurídica.
 - `/cadastrar/menor`, tela de espera com link para o responsável (WhatsApp ou e-mail), página de aprovação `/responsavel/...` e painel do responsável em `/conta/responsavel` com retirada da aprovação.
-- Faixas de idade (criança, adolescente, adulto); perfil de menor sempre oculto; menores sem assinatura nem cadastro de organização; crianças escrevem só nos fóruns da própria organização.
+- Modo leitor para menores (lê, baixa e faz cursos, sem publicar nem criar nada); perfil sempre oculto; idade mínima configurável na chave, 16 anos por enquanto.
 - Testes unitários (faixas e matriz), de integração (`tests/integration/menores.test.ts`) e e2e (`tests/e2e/menores.spec.ts`).
 
 ## 2026-12-12 — Missão de cadastro da organização (D-044)
