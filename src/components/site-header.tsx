@@ -9,10 +9,11 @@ import { canSeeModerationQueue } from "@/modules/moderation";
 import { unreadCount } from "@/modules/notifications";
 import { can } from "@/modules/permissions";
 
-type NavItem = { href: string; label: string; icon: IconName; audience: "public" | "account" };
+type NavItem = { href: string; label: string; icon: IconName; audience: "public" | "account" | "guest" };
 
 /**
- * Menu "Explorar", por categorias. `public` aparece para todos; `account`, só para quem entrou (D-040).
+ * Menu "Explorar", por categorias. `public` aparece para todos; `account`, só para quem entrou (D-040);
+ * `guest`, só para visitantes (quem entrou vê a versão completa em outro item).
  * As páginas continuam protegidas no servidor: o menu nunca é barreira de segurança.
  */
 const CATEGORIES: { title: string; items: NavItem[] }[] = [
@@ -45,8 +46,8 @@ const CATEGORIES: { title: string; items: NavItem[] }[] = [
     title: "Clube Centauri",
     items: [
       { href: "/sobre", label: "Sobre a Comunidade", icon: "sparkles", audience: "public" },
-      { href: "/blog", label: "Blog", icon: "book", audience: "public" },
-      { href: "/podcast", label: "CentauriCast", icon: "radio", audience: "account" },
+      { href: "/conteudos", label: "Conteúdos do Clube", icon: "radio", audience: "account" },
+      { href: "/blog", label: "Blog", icon: "book", audience: "guest" },
       { href: "/suporte", label: "Suporte", icon: "message", audience: "public" },
     ],
   },
@@ -68,7 +69,7 @@ export async function SiteHeader() {
 
   const categories = CATEGORIES.map((c) => ({
     ...c,
-    items: c.items.filter((item) => loggedIn || item.audience === "public"),
+    items: c.items.filter((item) => (loggedIn ? item.audience !== "guest" : item.audience !== "account")),
   })).filter((c) => c.items.length > 0);
 
   const categoryLists = categories.map((c) => (

@@ -57,7 +57,7 @@ export async function Catalog({
             Veja os recursos digitais
           </Link>{" "}
           ou os{" "}
-          <Link href="/biblioteca/recursos?secao=club" className="font-semibold text-brand-700 hover:underline">
+          <Link href="/conteudos" className="font-semibold text-brand-700 hover:underline">
             conteúdos do Clube
           </Link>
           .

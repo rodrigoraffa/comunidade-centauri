@@ -299,6 +299,15 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Ações novas:** `organization_request.contact` (qualquer pessoa), `organization_request.submit` (cadastrado, com link válido), `organization_request.review` (adm. Centauri, superadm.; moderador não).
 - **Impactos:** sem custo. Migração `20261212000200_solicitacoes_organizacoes.sql` (tabelas `organization_requests`, `organization_request_files`, `organization_request_history`, bucket privado `organization-requests`, perguntas frequentes iniciais). Supera a regra "Qualquer usuário cadastrado pode criar grupo independente". Pendente: envio automático do link por e-mail (precisa de provedor de e-mail, custo zero a avaliar).
 
+### D-044 — Conteúdos do Clube completos: blog inteiro e CentauriCast inteiro
+- **Data:** 12/12/2026 · **Situação:** pedido do Rodrigo ("blog completo com todos os artigos e podcast completo"); PR aguardando aprovação
+- **Contexto:** o conteúdo estava espalhado. "Conteúdos do Clube" (Biblioteca) tinha só 4 links de exemplo; o feed do Wix entrega só os 20 artigos mais recentes (o blog tem 379 no mapa do site); a página do CentauriCast cortava em 50 dos 254 episódios do feed.
+- **Solução:**
+  - Página única `/conteudos` ("Conteúdos do Clube"), com abas Tudo, Blog, CentauriCast e Cursos e outros, busca por título/resumo e paginação (24 por página), sem JavaScript. Exige conta, como o podcast já exigia (D-040).
+  - `/podcast` e `/biblioteca/recursos?secao=club` levam a `/conteudos`; `/blog` continua como vitrine pública para visitantes (6 artigos) e leva quem entrou a `/conteudos?tipo=blog`. No menu, "Conteúdos do Clube" para quem entrou; "Blog" para visitantes.
+  - Arquivo do blog: leitura do mapa `blog-posts-sitemap.xml` (deduzido do `BLOG_FEED_URL`, ou `BLOG_SITEMAP_URL`) e, de cada artigo ainda ausente, só os metadados públicos do cabeçalho (título, resumo, imagem, data). Continua sem copiar o texto completo. Lotes de até 50 artigos: um por dia na rotina `/api/cron/importar` e um por clique em "Importar arquivo do blog" no painel. O artigo vindo do mapa usa o endereço como identificador; quando o feed traz o mesmo artigo, a linha é reaproveitada (sem duplicar).
+- **Impactos:** sem custo e sem migração. Variável opcional nova `BLOG_SITEMAP_URL`. Painel do conteúdo ganhou busca por título. A coluna `audience` de `content_items` (D-040) segue sem uso nas listas.
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |

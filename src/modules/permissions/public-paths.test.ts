@@ -53,6 +53,7 @@ describe("isPublicPath (D-035, D-040)", () => {
     "/o/clube-x/gerenciar",
     "/u/123",
     "/podcast",
+    "/conteudos",
     "/cursos/x/y",
     "/certificados",
     "/certificados/ABC123",

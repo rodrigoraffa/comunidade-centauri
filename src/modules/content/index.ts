@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, ilike, ne, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import type { FeedFetcher } from "@/adapters/feeds";
 import type { Db } from "@/lib/db";
@@ -8,8 +8,10 @@ import { parseInput } from "@/lib/validation";
 import { recordAudit } from "@/modules/audit";
 import { authorize, type Actor } from "@/modules/permissions";
 import { parseFeed } from "./rss";
+import { parseArticleHead, parseSitemap } from "./sitemap";
 
 export { htmlToText, parseFeed } from "./rss";
+export { blogSitemapUrl, parseArticleHead, parseSitemap, readMetaTags } from "./sitemap";
 
 export type ContentSource = "blog" | "podcast";
 export const SOURCE_LABELS: Record<ContentSource, string> = { blog: "Blog do Clube", podcast: "CentauriCast" };
@@ -40,6 +42,21 @@ export async function importFeed(
     let itemsUpdated = 0;
     await db.transaction(async (tx) => {
       for (const it of items) {
+        // O arquivo do blog (mapa do site) guarda o artigo pelo endereço; quando o feed traz o mesmo
+        // artigo com o id do Wix, reaproveitamos a linha em vez de duplicar.
+        const [byLink] = await tx
+          .select({ id: contentItems.id })
+          .from(contentItems)
+          .where(and(eq(contentItems.source, source), eq(contentItems.link, it.link), ne(contentItems.guid, it.guid)))
+          .limit(1);
+        if (byLink) {
+          const [byGuid] = await tx
+            .select({ id: contentItems.id })
+            .from(contentItems)
+            .where(and(eq(contentItems.source, source), eq(contentItems.guid, it.guid)))
+            .limit(1);
+          if (!byGuid) await tx.update(contentItems).set({ guid: it.guid }).where(eq(contentItems.id, byLink.id));
+        }
         const [row] = await tx
           .insert(contentItems)
           .values({ source, ...it })
@@ -73,6 +90,93 @@ export async function importFeed(
       .where(eq(contentImportRuns.id, run!.id));
     return { source, ok: false, itemsNew: 0, itemsUpdated: 0, error };
   }
+}
+
+export interface ArchiveResult {
+  ok: boolean;
+  itemsNew: number;
+  failed: number;
+  /** Artigos do mapa do site que ainda não estão na plataforma. */
+  remaining: number;
+  error?: string;
+}
+
+/**
+ * Importa, em lotes, os artigos do blog que o feed não traz (o feed do Wix só tem os 20 mais recentes).
+ * Lê o mapa do site, separa os endereços que ainda não estão na plataforma (mais recentes primeiro)
+ * e lê os metadados de até `maxPages` artigos por vez. Repetir até `remaining` chegar a zero.
+ */
+export async function importBlogArchive(
+  db: Db,
+  fetchers: { sitemap: FeedFetcher; page: FeedFetcher },
+  sitemapUrl: string,
+  opts: { maxPages?: number; concurrency?: number } = {},
+): Promise<ArchiveResult> {
+  const maxPages = Math.min(Math.max(opts.maxPages ?? 60, 1), 200);
+  const concurrency = Math.min(Math.max(opts.concurrency ?? 6, 1), 10);
+  const [run] = await db.insert(contentImportRuns).values({ source: "blog" }).returning({ id: contentImportRuns.id });
+  try {
+    const entries = parseSitemap(await fetchers.sitemap(sitemapUrl));
+    const known = new Set(
+      (await db.select({ link: contentItems.link }).from(contentItems).where(eq(contentItems.source, "blog"))).map(
+        (r) => r.link,
+      ),
+    );
+    const pending = entries
+      .filter((e) => !known.has(e.url))
+      .sort((a, b) => (b.lastmod?.getTime() ?? 0) - (a.lastmod?.getTime() ?? 0));
+    const batch = pending.slice(0, maxPages);
+    const items: NonNullable<ReturnType<typeof parseArticleHead>>[] = [];
+    let failed = 0;
+    for (let i = 0; i < batch.length; i += concurrency) {
+      const slice = batch.slice(i, i + concurrency);
+      const heads = await Promise.allSettled(slice.map((e) => fetchers.page(e.url)));
+      heads.forEach((h, j) => {
+        const item = h.status === "fulfilled" ? parseArticleHead(h.value, slice[j]!) : null;
+        if (item) items.push(item);
+        else failed++;
+      });
+    }
+    let itemsNew = 0;
+    if (items.length > 0) {
+      const inserted = await db
+        .insert(contentItems)
+        .values(items.map((it) => ({ source: "blog" as const, ...it })))
+        .onConflictDoNothing()
+        .returning({ id: contentItems.id });
+      itemsNew = inserted.length;
+    }
+    const error = failed > 0 ? `${failed} artigo(s) não puderam ser lidos; nova tentativa na próxima rodada.` : null;
+    await db
+      .update(contentImportRuns)
+      .set({ finishedAt: new Date(), ok: true, itemsNew, error })
+      .where(eq(contentImportRuns.id, run!.id));
+    return { ok: true, itemsNew, failed, remaining: Math.max(pending.length - itemsNew, 0) };
+  } catch (e) {
+    const error = (e instanceof Error ? e.message : String(e)).slice(0, 1000);
+    await db
+      .update(contentImportRuns)
+      .set({ finishedAt: new Date(), ok: false, error })
+      .where(eq(contentImportRuns.id, run!.id));
+    return { ok: false, itemsNew: 0, failed: 0, remaining: 0, error };
+  }
+}
+
+/** Lote do arquivo do blog pedido pela administração (botão no painel). */
+export async function importBlogArchiveNow(
+  db: Db,
+  fetchers: { sitemap: FeedFetcher; page: FeedFetcher },
+  actor: Actor,
+  sitemapUrl: string,
+) {
+  authorize(actor, "content.manage");
+  const result = await importBlogArchive(db, fetchers, sitemapUrl, { maxPages: 50 });
+  await recordAudit(db, {
+    actorId: actor.userId,
+    action: "content.import",
+    details: { archive: true, ok: result.ok, new: result.itemsNew, remaining: result.remaining },
+  });
+  return result;
 }
 
 /** Fontes configuradas (endereços vêm de variáveis de ambiente). */
@@ -120,12 +224,65 @@ export async function listContent(
     .limit(Math.min(opts.limit ?? 50, 200));
 }
 
-export async function listContentForAdmin(db: Db, actor: Actor, source: ContentSource) {
+export const CONTENT_PAGE_SIZE = 24;
+
+function escapeLike(s: string) {
+  return s.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+/**
+ * Lista completa e paginada (página "Conteúdos do Clube"): blog, CentauriCast ou os dois,
+ * com busca por título e resumo. Mais recentes primeiro.
+ */
+export async function listContentPage(
+  db: Db,
+  opts: { source?: ContentSource; q?: string; page?: number; pageSize?: number } = {},
+) {
+  const pageSize = Math.min(Math.max(opts.pageSize ?? CONTENT_PAGE_SIZE, 1), 100);
+  const page = Math.max(Math.floor(opts.page ?? 1), 1);
+  const filters: SQL[] = [eq(contentItems.hidden, false)];
+  if (opts.source) filters.push(eq(contentItems.source, opts.source));
+  const q = opts.q?.trim().slice(0, 100);
+  if (q) {
+    const p = `%${escapeLike(q)}%`;
+    filters.push(or(ilike(contentItems.title, p), ilike(contentItems.summary, p))!);
+  }
+  const where = and(...filters);
+  const [items, [totalRow]] = await Promise.all([
+    db
+      .select()
+      .from(contentItems)
+      .where(where)
+      .orderBy(desc(contentItems.publishedAt), desc(contentItems.id))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize),
+    db.select({ n: count() }).from(contentItems).where(where),
+  ]);
+  const total = totalRow?.n ?? 0;
+  return { items, total, page, pageSize, pages: Math.max(Math.ceil(total / pageSize), 1) };
+}
+
+/** Quantidade de itens visíveis por fonte (rótulos das abas). */
+export async function countContentBySource(db: Db): Promise<Record<ContentSource, number>> {
+  const rows = await db
+    .select({ source: contentItems.source, n: count() })
+    .from(contentItems)
+    .where(eq(contentItems.hidden, false))
+    .groupBy(contentItems.source);
+  const out: Record<ContentSource, number> = { blog: 0, podcast: 0 };
+  for (const r of rows) out[r.source] = r.n;
+  return out;
+}
+
+export async function listContentForAdmin(db: Db, actor: Actor, source: ContentSource, q?: string) {
   authorize(actor, "content.manage");
+  const filters: SQL[] = [eq(contentItems.source, source)];
+  const term = q?.trim().slice(0, 100);
+  if (term) filters.push(ilike(contentItems.title, `%${escapeLike(term)}%`));
   return db
     .select()
     .from(contentItems)
-    .where(eq(contentItems.source, source))
+    .where(and(...filters))
     .orderBy(desc(contentItems.publishedAt))
     .limit(200);
 }
