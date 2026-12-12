@@ -91,6 +91,12 @@ const VALUES: { title: string; text: string; icon: IconName }[] = [
   },
 ];
 
+const PRACTICE: { label: string; href: string; icon: IconName }[] = [
+  { label: "Calendário", href: "/calendario", icon: "calendar" },
+  { label: "Makers", href: "/makers", icon: "wrench" },
+  { label: "Assistente", href: "/assistente", icon: "compass" },
+];
+
 const fmtDay = (d: Date, tz: string) => d.toLocaleDateString("pt-BR", { timeZone: tz, day: "numeric", month: "short" });
 
 export default async function HomePage() {
@@ -207,6 +213,129 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <section aria-labelledby="valores" className="grid items-center gap-10 lg:grid-cols-2">
+        <figure className="overflow-hidden rounded-2xl shadow-lg ring-1 ring-black/5">
+          <Image
+            src="/landing/seu-universo.webp"
+            alt="Telescópio sob a Via Láctea com a frase: Seu universo é maior quando você estuda astronomia. Clube de Astronomia Centauri."
+            width={1600}
+            height={901}
+            sizes="(min-width: 1024px) 560px, 100vw"
+            className="h-auto w-full"
+          />
+        </figure>
+        <div>
+          <p className="pill border-brand-700/30 bg-brand-50 text-brand-700">Como funciona</p>
+          <h2 id="valores" className="display mt-4 text-4xl text-brand-900 sm:text-5xl">
+            Astronomia para <span className="text-star-500">todos</span>
+          </h2>
+          <p className="mt-3 text-slate-700">
+            A Comunidade nasceu para tirar as barreiras de quem quer começar um clube científico. Os Membros Apoiadores
+            mantêm tudo funcionando.
+          </p>
+          <ul className="mt-6 space-y-4">
+            {VALUES.map((v) => (
+              <li key={v.title} className="flex gap-4">
+                <span className="icon-tile shrink-0 text-star-500">
+                  <Icon name={v.icon} />
+                </span>
+                <div>
+                  <h3 className="font-semibold text-brand-800">{v.title}</h3>
+                  <p className="mt-1 text-sm text-slate-700">{v.text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6">
+            <Link href="/apoiador" className="link">
+              Como se tornar Membro Apoiador
+            </Link>
+          </p>
+        </div>
+      </section>
+
+      <section aria-labelledby="modulos" className="full-bleed relative isolate overflow-hidden text-white">
+        <Image
+          src="/landing/observatorio.webp"
+          alt=""
+          fill
+          sizes="100vw"
+          className="-z-20 object-cover object-[30%_60%]"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-gradient-to-b from-space-950/85 via-space-950/50 to-brand-900/90"
+        />
+        <div className="mx-auto max-w-6xl px-4 py-20">
+          <div className="text-center">
+            <h2 id="modulos" className="display text-4xl sm:text-5xl">
+              Um ecossistema completo
+            </h2>
+            <p className="mt-3 text-brand-100">Tudo o que o seu clube precisa para crescer, aprender e inspirar.</p>
+          </div>
+          <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {MODULES.map((m) => (
+              <li
+                key={m.title}
+                className="lift relative rounded-xl border border-white/15 bg-space-950/70 p-5 backdrop-blur-sm hover:border-star-400/60 hover:bg-space-950/85"
+              >
+                <span className="icon-tile">
+                  <Icon name={m.icon} />
+                </span>
+                <h3 className="mt-4 font-semibold">
+                  <Link href={m.href} className="after:absolute after:inset-0 after:rounded-xl">
+                    {m.title}
+                  </Link>
+                </h3>
+                <p className="mt-1 text-sm text-brand-100">{m.text}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section aria-labelledby="na-pratica" className="grid items-center gap-10 lg:grid-cols-2">
+        <div className="lg:order-2">
+          <figure className="overflow-hidden rounded-2xl shadow-lg ring-1 ring-black/5">
+            <Image
+              src="/landing/telescopios.webp"
+              alt="Dois telescópios iluminados por luz vermelha ao entardecer, prontos para uma noite de observação."
+              width={1600}
+              height={1066}
+              sizes="(min-width: 1024px) 560px, 100vw"
+              className="h-auto w-full"
+            />
+          </figure>
+        </div>
+        <div className="lg:order-1">
+          <p className="pill border-brand-700/30 bg-brand-50 text-brand-700">
+            <Icon name="telescope" className="h-4 w-4" />
+            Na prática
+          </p>
+          <h2 id="na-pratica" className="display mt-4 text-4xl text-brand-900 sm:text-5xl">
+            Do céu da escola <span className="text-star-500">à ocular</span>
+          </h2>
+          <p className="mt-3 text-slate-700">
+            Planeje observações com o calendário do céu da sua cidade, monte projetos com o Centauri Makers e use o
+            assistente para tirar o clube do papel.
+          </p>
+          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+            {PRACTICE.map((p) => (
+              <Link
+                key={p.href}
+                href={p.href}
+                className="lift flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 font-semibold text-brand-800 shadow-sm hover:border-star-400"
+              >
+                <span className="icon-tile h-9 w-9 shrink-0 text-star-500">
+                  <Icon name={p.icon} className="h-5 w-5" />
+                </span>
+                {p.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="card space-y-3" aria-labelledby="ceu">
           <div className="flex items-center gap-3">
@@ -288,60 +417,77 @@ export default async function HomePage() {
         </section>
       </div>
 
-      <section aria-labelledby="modulos" className="full-bleed starfield text-white">
+      <section aria-labelledby="parceiros" className="full-bleed starfield text-white">
         <div className="mx-auto max-w-6xl px-4 py-16">
           <div className="text-center">
-            <h2 id="modulos" className="display text-4xl sm:text-5xl">
-              Um ecossistema completo
+            <p className="pill">
+              <Icon name="sparkles" className="h-4 w-4" />
+              Vantagens
+            </p>
+            <h2 id="parceiros" className="display mt-4 text-4xl sm:text-5xl">
+              Parceiros do Clube Centauri
             </h2>
-            <p className="mt-3 text-brand-100">Tudo o que o seu clube precisa para crescer, aprender e inspirar.</p>
+            <p className="mx-auto mt-3 max-w-2xl text-brand-100">
+              Descontos especiais para membros e seguidores do Clube Centauri. Use o cupom{" "}
+              <strong className="font-mono text-star-400">CLUBECENTAURI</strong>.
+            </p>
           </div>
-          <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {MODULES.map((m) => (
-              <li
-                key={m.title}
-                className="lift relative rounded-xl border border-white/10 bg-white/5 p-5 hover:border-star-400/60 hover:bg-white/10"
-              >
-                <span className="icon-tile">
-                  <Icon name={m.icon} />
-                </span>
-                <h3 className="mt-4 font-semibold">
-                  <Link href={m.href} className="after:absolute after:inset-0 after:rounded-xl">
-                    {m.title}
-                  </Link>
-                </h3>
-                <p className="mt-1 text-sm text-brand-100">{m.text}</p>
-              </li>
-            ))}
+          <ul className="mt-10 grid items-start gap-6 md:grid-cols-5">
+            <li className="flex flex-col overflow-hidden rounded-2xl border border-white/15 bg-white/5 md:col-span-3">
+              <Image
+                src="/landing/parceiro-fotonastro.webp"
+                alt="FótonAstro. Cupom: CLUBECENTAURI. Duas pessoas celebram ao lado de um telescópio ao anoitecer."
+                width={1400}
+                height={772}
+                sizes="(min-width: 768px) 640px, 100vw"
+                className="h-auto w-full"
+              />
+              <div className="flex flex-1 flex-col p-5">
+                <h3 className="text-lg font-semibold">FótonAstro</h3>
+                <p className="mt-1 text-sm text-brand-100">
+                  Informe o cupom <strong className="font-mono text-star-400">CLUBECENTAURI</strong> na sua compra.
+                </p>
+                <a
+                  href="https://fotonastro.com.br/ref/136"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex items-center gap-2 self-start font-semibold text-star-400 underline underline-offset-2 hover:text-white"
+                >
+                  Acessar fotonastro.com.br
+                  <span className="sr-only">(abre em nova aba)</span>
+                  <Icon name="arrow" className="h-4 w-4" />
+                </a>
+              </div>
+            </li>
+            <li className="flex flex-col overflow-hidden rounded-2xl border border-white/15 bg-white/5 md:col-span-2">
+              <Image
+                src="/landing/parceiro-sideral-colecoes.webp"
+                alt="Sideral Coleções, meteorito.com.br: cupom especial de 5% de desconto para membros e seguidores do Clube Centauri na compra de meteoritos com cartão de identificação e autenticidade comprovada. Use o cupom CLUBECENTAURI."
+                width={900}
+                height={1131}
+                sizes="(min-width: 768px) 420px, 100vw"
+                className="h-auto w-full"
+              />
+              <div className="flex flex-1 flex-col p-5">
+                <h3 className="text-lg font-semibold">Sideral Coleções</h3>
+                <p className="mt-1 text-sm text-brand-100">
+                  5% de desconto em meteoritos autênticos com o cupom{" "}
+                  <strong className="font-mono text-star-400">CLUBECENTAURI</strong>.
+                </p>
+                <a
+                  href="https://meteorito.com.br"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex items-center gap-2 self-start font-semibold text-star-400 underline underline-offset-2 hover:text-white"
+                >
+                  Acessar meteorito.com.br
+                  <span className="sr-only">(abre em nova aba)</span>
+                  <Icon name="arrow" className="h-4 w-4" />
+                </a>
+              </div>
+            </li>
           </ul>
         </div>
-      </section>
-
-      <section aria-labelledby="valores" className="text-center">
-        <p className="pill border-brand-700/30 bg-brand-50 text-brand-700">Como funciona</p>
-        <h2 id="valores" className="display mt-4 text-4xl text-brand-900 sm:text-5xl">
-          Astronomia para <span className="text-star-500">todos</span>
-        </h2>
-        <p className="mx-auto mt-3 max-w-2xl text-slate-700">
-          A Comunidade nasceu para tirar as barreiras de quem quer começar um clube científico. Os Membros Apoiadores
-          mantêm tudo funcionando.
-        </p>
-        <ul className="mt-8 grid gap-4 text-left sm:grid-cols-3">
-          {VALUES.map((v) => (
-            <li key={v.title} className="card">
-              <span className="icon-tile text-star-500">
-                <Icon name={v.icon} />
-              </span>
-              <h3 className="mt-4 font-semibold text-brand-800">{v.title}</h3>
-              <p className="mt-1 text-sm text-slate-700">{v.text}</p>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-6">
-          <Link href="/apoiador" className="link">
-            Como se tornar Membro Apoiador
-          </Link>
-        </p>
       </section>
 
       <section className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-950">
