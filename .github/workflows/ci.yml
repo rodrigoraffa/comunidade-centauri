@@ -62,7 +62,6 @@ jobs:
             echo "ADMIN_REQUIRE_MFA=true"
             echo "SUPABASE_SECRET_KEY=$SECRET_KEY"
             echo "CRON_SECRET=segredo-de-teste-do-ci-0123456789"
-            echo "PAYMENTS_PROVIDER=simulated"
           } > .env.local
       - run: npx playwright install --with-deps chromium
       - name: Fluxos no navegador (computador e celular, com verificação de acessibilidade)

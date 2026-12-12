@@ -29,11 +29,29 @@ test("visitante vindo do Instagram vê a página do apoiador e a entrada de cada
   await page.context().clearCookies();
   await page.goto("/apoiador");
   await expect(page.getByRole("heading", { level: 1, name: "Membro Apoiador" })).toBeVisible();
-  await expect(page.getByText("Nunca pedimos sua senha do Instagram")).toBeVisible();
+  await expect(
+    page.getByText("Nunca pedimos sua senha do Instagram nem códigos de acesso.", { exact: true }),
+  ).toBeVisible();
   await expectNoSeriousA11yIssues(page);
   await page.getByRole("link", { name: "Já assinei: criar minha conta" }).click();
   await expect(page).toHaveURL(/\/apoiador\/entrar/);
   await expect(page.getByLabel("Seu @ do Instagram")).toBeVisible();
+  await expectNoSeriousA11yIssues(page);
+});
+
+test("D-042: /assinar leva ao apoiador; /planos mostra só Explorador e Membro Apoiador", async ({ page }) => {
+  await page.context().clearCookies();
+  await page.goto("/assinar");
+  await expect(page).toHaveURL(/\/apoiador$/);
+  await expect(page.getByRole("heading", { name: "Perguntas frequentes" })).toBeVisible();
+  await expect(page.getByText("O pagamento é feito no site?")).toBeVisible();
+
+  await page.goto("/planos");
+  await expect(page.getByRole("heading", { level: 1, name: "Planos da Comunidade Centauri" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Explorador" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Membro Apoiador" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tem um clube científico ou equipe de foguetes?" })).toBeVisible();
+  await expect(page.getByText(/Clube Filiado|Escola Parceira/)).toHaveCount(0);
   await expectNoSeriousA11yIssues(page);
 });
 

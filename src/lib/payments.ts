@@ -1,8 +1,10 @@
 import "server-only";
 import { paymentProviderFor } from "@/adapters/payments";
-import { serverEnv } from "@/lib/env";
 
-/** Provedor de pagamento configurado (ou null: contratação desligada; simulador nunca em produção). */
+/**
+ * Provedor de pagamento (ou null: contratação desligada). Desde a D-042 o site não
+ * cobra nada e PAYMENTS_PROVIDER é ignorada em todos os ambientes.
+ */
 export function getPaymentProvider() {
-  return paymentProviderFor(serverEnv().PAYMENTS_PROVIDER, process.env.VERCEL_ENV);
+  return paymentProviderFor();
 }

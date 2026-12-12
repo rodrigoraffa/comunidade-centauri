@@ -197,8 +197,8 @@ export default async function MemberPage() {
           {card.affiliations.length === 0 ? (
             <p className="text-sm text-slate-700">
               Nenhuma filiação ativa.{" "}
-              <Link href="/filiacao" className="link">
-                Conhecer a filiação
+              <Link href="/planos" className="link">
+                Conhecer os planos
               </Link>
             </p>
           ) : (
