@@ -286,6 +286,19 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Ações novas:** `site.manage` (adm. Centauri, superadm.).
 - **Impactos:** sem custo. Migração `20261212000100_configuracoes_site.sql` (tabelas `site_settings` e `site_faqs`, RLS ligada e fechadas para a API pública). Supera a D-022 e a D-041 no que diz respeito ao simulador. Cursos pagos ficam sem contratação (eram dependentes do simulador; preços de cursos pagos já estavam pendentes).
 
+### D-043 — Organizações entram por solicitação com aprovação da administração
+- **Data:** 12/12/2026 · **Situação:** aprovada pelo Rodrigo (mensagem "Atualização de arquitetura comercial" e cartão do plano revisado, recomendações 2, 4 e 5)
+- **Contexto:** clubes, equipes e escolas não pagam para entrar (D-042). O Rodrigo pediu um formulário enviado pelo Clube e aprovação manual, sem criação automática de organização.
+- **Solução (PR 2):**
+  - `/cadastrar-organizacao` (pública): explica o processo, recebe pedido de contato sem conta (campo-armadilha contra robôs; até 3 pedidos por hora por IP, guardado só como hash) e mostra perguntas frequentes da página "organizações".
+  - A administração gera em `/admin/organizacoes/solicitacoes` um link pessoal do formulário (vale 30 dias, aparece uma vez; o banco guarda só o hash) e envia ao responsável por WhatsApp ou e-mail. Ainda não há envio automático de e-mail.
+  - `/cadastrar-organizacao/formulario/[token]` exige conta (18+, D-009). O primeiro envio liga a solicitação à conta; outra conta não abre o formulário. Campos de identificação, responsável e atividades; até 5 arquivos opcionais (PDF ou imagem, 10 MB) em bucket privado, vistos só pela administração.
+  - Situações: Aguardando preenchimento, Recebida, Em análise, Aguardando ajustes, Aprovada, Recusada. Pedir ajustes reabre o mesmo link. Observações internas não aparecem para o responsável. Histórico somente inserção.
+  - Aprovar cria a organização ativa e vincula o responsável como administrador (escola: administrador institucional; clube de astronomia ou ciências: coordenador; equipe de foguetes ou robótica, grupo de estudos e outras: administrador do grupo), na mesma transação, com auditoria e aviso ao responsável. Não cria filiação nem assinatura.
+  - Criação livre fechada: `group.create` e `school.request` passam a ser só da administração Centauri; `/organizacoes/nova` leva quem não é da administração a `/cadastrar-organizacao`. Nenhuma organização existente muda.
+- **Ações novas:** `organization_request.contact` (qualquer pessoa), `organization_request.submit` (cadastrado, com link válido), `organization_request.review` (adm. Centauri, superadm.; moderador não).
+- **Impactos:** sem custo. Migração `20261212000200_solicitacoes_organizacoes.sql` (tabelas `organization_requests`, `organization_request_files`, `organization_request_history`, bucket privado `organization-requests`, perguntas frequentes iniciais). Supera a regra "Qualquer usuário cadastrado pode criar grupo independente". Pendente: envio automático do link por e-mail (precisa de provedor de e-mail, custo zero a avaliar).
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |

@@ -30,6 +30,8 @@ const PUBLIC_EXACT = new Set([
   "/apoiador/entrar",
   // D-042: vitrine dos planos (gratuito e Membro Apoiador) aberta a visitantes.
   "/planos",
+  // D-043: pedido de contato de organizações (o formulário completo exige conta).
+  "/cadastrar-organizacao",
 ]);
 
 /**

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-12 — Cadastro de organizações por solicitação (D-043, PR 2)
+- Página pública `/cadastrar-organizacao` com o processo, pedido de contato sem conta e perguntas frequentes.
+- Formulário completo por link pessoal (`/cadastrar-organizacao/formulario/...`), com conta, até 5 arquivos privados e ajustes pelo mesmo link.
+- Painel `/admin/organizacoes/solicitacoes`: busca, filtros por categoria, estado e situação, ficha completa, link do formulário, análise, ajustes, observações internas, aprovação (cria a organização e liga o responsável como administrador) e recusa, com histórico e auditoria.
+- Criação livre de organizações fechada: só a administração cria direto; "Minhas organizações" mostra as solicitações da conta.
+- Testes de integração do fluxo completo e e2e do pedido de contato e do formulário.
+
 ## 2026-12-12 — Assinatura só pelo Instagram e página de planos (D-042, PR 1)
 - Nova página pública `/planos`: Explorador (gratuito), Membro Apoiador (assinatura individual pelo Instagram) e seção para clubes científicos e equipes de foguetes.
 - `/apoiador` com aviso de cobrança só no Instagram, valor de referência opcional, orientação para quem já assina e perguntas frequentes; `/assinar` redireciona para ela.

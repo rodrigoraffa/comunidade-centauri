@@ -89,6 +89,9 @@ const TABLES = [
   "sign_in_failures",
   "site_settings",
   "site_faqs",
+  "organization_requests",
+  "organization_request_files",
+  "organization_request_history",
 ];
 
 describe("RLS e privilégios da API pública", () => {

@@ -109,6 +109,9 @@ test("administrador precisa de 2FA para o painel e vê usuários e auditoria", a
     ["/admin/selo/criterios", "Critérios do Selo"],
     // Membro Apoiador (D-039).
     ["/admin/apoiadores", "Membros Apoiadores"],
+    // D-043: solicitações de organizações.
+    ["/admin/organizacoes/solicitacoes", "Solicitações de organizações"],
+    ["/admin/paginas", "Páginas públicas"],
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();

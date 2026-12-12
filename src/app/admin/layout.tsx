@@ -6,6 +6,7 @@ const LINKS = [
   { href: "/admin", label: "Visão geral" },
   { href: "/admin/usuarios", label: "Usuários" },
   { href: "/admin/organizacoes", label: "Organizações" },
+  { href: "/admin/organizacoes/solicitacoes", label: "Solicitações de organizações" },
   { href: "/admin/foruns", label: "Fóruns" },
   { href: "/admin/biblioteca", label: "Biblioteca" },
   { href: "/admin/conteudo", label: "Blog e podcast" },
