@@ -72,6 +72,28 @@ export function ActionForm({
   );
 }
 
+/**
+ * O mesmo estado do ActionForm, para formulários com layout próprio (ex.: etapas).
+ * Use com {@link FormStateScope} para os campos lerem erros e valores.
+ */
+export function useActionFormState(action: Action) {
+  return useActionState(
+    async (prev: ClientFormState, fd: FormData): Promise<ClientFormState> => {
+      const result = await action(prev, fd);
+      return {
+        ...result,
+        values: result.status === "error" ? keepValues(fd) : undefined,
+        attempt: (prev.attempt ?? 0) + 1,
+      };
+    },
+    { status: "idle" } as ClientFormState,
+  );
+}
+
+export function FormStateScope({ state, children }: { state: ClientFormState; children: ReactNode }) {
+  return <FormStateContext value={state}>{children}</FormStateContext>;
+}
+
 export function FormMessage() {
   const state = useContext(FormStateContext);
   if (!state.message) return null;

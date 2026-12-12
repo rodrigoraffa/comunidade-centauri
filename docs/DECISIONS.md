@@ -308,6 +308,15 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
   - Arquivo do blog: leitura do mapa `blog-posts-sitemap.xml` (deduzido do `BLOG_FEED_URL`, ou `BLOG_SITEMAP_URL`) e, de cada artigo ainda ausente, só os metadados públicos do cabeçalho (título, resumo, imagem, data). Continua sem copiar o texto completo. Lotes de até 50 artigos: um por dia na rotina `/api/cron/importar` e um por clique em "Importar arquivo do blog" no painel. O artigo vindo do mapa usa o endereço como identificador; quando o feed traz o mesmo artigo, a linha é reaproveitada (sem duplicar).
 - **Impactos:** sem custo e sem migração. Variável opcional nova `BLOG_SITEMAP_URL`. Painel do conteúdo ganhou busca por título. A coluna `audience` de `content_items` (D-040) segue sem uso nas listas.
 
+### D-044 — Formulário de organização em etapas, com logo, publicado ao aprovar
+- **Data:** 12/12/2026 · **Situação:** aprovada pelo Rodrigo (pedido de logo, data de fundação, redes sociais, site e visual "gamificado"; no cartão, escolheu manter o formulário só com o link do Clube)
+- **Solução:**
+  - O link enviado pelo Clube liga a solicitação à conta que o abre primeiro e leva a `/cadastrar-organizacao/solicitacao/[id]`, visível só para esse responsável (outras contas veem "não encontrada"). Solicitação já decidida não aceita novo responsável.
+  - "Missão de cadastro" em 5 etapas (Identidade, Responsável, Atividades, Logo e materiais, Revisão e envio), com barra de progresso, selo por etapa concluída, aviso de campos obrigatórios antes de avançar e prévia de como a página da organização vai ficar. Se o envio voltar com erro, abre a etapa do primeiro campo com problema.
+  - Logo opcional (PNG, JPEG ou WebP, até 1 MB, conferido e sem metadados, bucket privado `logos`), visto só pelo responsável e pela administração até a aprovação.
+  - Na aprovação, logo, site oficial, redes sociais, data de fundação e cidade/UF vão para a organização e aparecem na página pública. Telefone e e-mail do responsável continuam só com a administração.
+- **Impactos:** sem custo. Migração `20261212000300_formulario_organizacao.sql` (coluna `logo_path` nas solicitações; colunas `website`, `social_links`, `founded_on`, `city`, `state` em `organizations`). Pendente: o líder editar esses dados da organização depois da aprovação (próximo PR).
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |

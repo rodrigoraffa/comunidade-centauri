@@ -61,6 +61,29 @@ export default async function OrganizationPage({ params }: PageProps<"/o/[slug]"
             <div className="space-y-1">
               <h1 className="text-3xl font-bold">{org.name}</h1>
               {org.area ? <p className="text-slate-700">{org.area}</p> : null}
+              {org.city || org.foundedOn ? (
+                <p className="text-sm text-slate-600">
+                  {[
+                    [org.city, org.state].filter(Boolean).join("/"),
+                    org.foundedOn
+                      ? `desde ${new Date(`${org.foundedOn}T12:00:00Z`).toLocaleDateString("pt-BR")}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              ) : null}
+              {org.website || org.socialLinks ? (
+                <p className="text-sm">
+                  {org.website ? (
+                    <a href={org.website} className="link" rel="nofollow noopener noreferrer" target="_blank">
+                      Site oficial
+                    </a>
+                  ) : null}
+                  {org.website && org.socialLinks ? " · " : null}
+                  {org.socialLinks ? <span className="text-slate-700">{org.socialLinks}</span> : null}
+                </p>
+              ) : null}
             </div>
           </div>
           {seal ? (

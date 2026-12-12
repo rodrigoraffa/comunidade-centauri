@@ -176,6 +176,16 @@ async function storeLogo(upload: LogoUpload): Promise<string> {
   return path;
 }
 
+/** Guarda um logo conferido (bucket `logos`) para uma solicitação de organização (D-044). */
+export async function storeOrganizationLogo(upload: LogoUpload): Promise<string> {
+  return storeLogo(upload);
+}
+
+/** Apaga um logo que deixou de ser usado (falha no apagamento só vai para o log). */
+export async function discardOrganizationLogo(storage: FileStorage | null, path: string | null) {
+  return discardLogo(storage, path);
+}
+
 async function discardLogo(storage: FileStorage | null, path: string | null) {
   if (!storage || !path) return;
   await storage.remove([path]).catch((e) => console.error("Falha ao apagar logo antigo", e));
@@ -383,6 +393,12 @@ export async function insertApprovedOrganization(
     description: string | null;
     area: string | null;
     leaderId: string;
+    logoPath?: string | null;
+    website?: string | null;
+    socialLinks?: string | null;
+    foundedOn?: string | null;
+    city?: string | null;
+    state?: string | null;
   },
 ) {
   const slug = await uniqueSlug(tx, input.name);
@@ -394,6 +410,12 @@ export async function insertApprovedOrganization(
       slug,
       description: input.description,
       area: input.area,
+      logoPath: input.logoPath ?? null,
+      website: input.website ?? null,
+      socialLinks: input.socialLinks ?? null,
+      foundedOn: input.foundedOn ?? null,
+      city: input.city ?? null,
+      state: input.state ?? null,
       status: "active",
       createdBy: input.actorId,
       reviewedBy: input.actorId,

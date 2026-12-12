@@ -102,11 +102,22 @@ export default async function AdminOrganizationRequestPage({
             <h2 id="identificacao" className="text-lg font-semibold">
               Identificação
             </h2>
+            {r.logoPath ? (
+              // eslint-disable-next-line @next/next/no-img-element -- logo privado servido pela rota da solicitação
+              <img
+                src={`/cadastrar-organizacao/solicitacao/${r.id}/logo?v=${encodeURIComponent(r.logoPath)}`}
+                alt={`Logo de ${r.orgName}`}
+                className="h-20 w-20 rounded-lg border object-contain"
+              />
+            ) : null}
             <dl className="grid gap-3 sm:grid-cols-2">
               <Item label="Nome">{r.orgName}</Item>
               <Item label="Categoria">{r.kind ? REQUEST_KIND_LABELS[r.kind] : null}</Item>
               <Item label="Instituição vinculada">{r.linkedInstitution}</Item>
               <Item label="Cidade/UF">{[r.city, r.state].filter(Boolean).join("/")}</Item>
+              <Item label="Data de fundação">
+                {r.foundedOn ? new Date(`${r.foundedOn}T12:00:00Z`).toLocaleDateString("pt-BR") : null}
+              </Item>
               <Item label="Site">{r.website}</Item>
               <Item label="Redes sociais">{r.socialLinks}</Item>
             </dl>
@@ -134,9 +145,6 @@ export default async function AdminOrganizationRequestPage({
             </h2>
             <dl className="grid gap-3 sm:grid-cols-2">
               <Item label="Áreas">{r.scienceAreas.join(", ")}</Item>
-              <Item label="Data de criação">
-                {r.foundedOn ? new Date(`${r.foundedOn}T12:00:00Z`).toLocaleDateString("pt-BR") : null}
-              </Item>
               <Item label="Integrantes (aprox.)">{r.approxMembers ? String(r.approxMembers) : null}</Item>
               <Item label="Descrição">{r.description}</Item>
               <Item label="Projetos">{r.projects}</Item>
