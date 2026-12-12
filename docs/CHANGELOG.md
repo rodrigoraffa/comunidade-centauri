@@ -3,6 +3,7 @@
 ## 2026-12-12 — Página inicial: projetos e nova arte da FótonAstro
 - Nova seção "Leve o universo para a escola" com três cartões ilustrados: "De volta à Lua", "Foguetes de garrafa PET" (leva ao Makers) e "Observe the Moon" (leva ao calendário).
 - Arte da FótonAstro substituída; o cupom da FótonAstro é CENTAURI (confirmado pelo Rodrigo). A Sideral Coleções segue com CLUBECENTAURI.
+
 ## 2026-12-12 — Menu superior por categorias
 - Cabeçalho no modelo pedido pelo Rodrigo (inspirado no site da NASA): "Explorar" com menu suspenso à esquerda, logo ao centro e, à direita, só "Seja apoiador"/"Área do apoiador" e a conta.
 - "Explorar" agrupa os links em Comunidade, Aprender, Céu e Clube Centauri; itens que exigem conta continuam aparecendo só para quem entrou (D-040).
