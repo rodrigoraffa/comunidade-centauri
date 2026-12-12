@@ -118,8 +118,8 @@ async function updateOwnProfileInTx(db: Db, actor: Actor, input: ProfileUpdateIn
   });
 }
 
-/** Versão provisória dos termos aceitos no cadastro (documentos jurídicos pendentes). */
-export const TERMS_VERSION = "rascunho-2026-12-07";
+/** Versão dos termos aceitos no cadastro: rascunho publicado em 12/12/2026, em revisão jurídica (D-045). */
+export const TERMS_VERSION = "rascunho-2026-12-12";
 
 export const signUpSchema = z.object({
   displayName: z.string().trim().min(2, "Informe seu nome.").max(80, "Use no máximo 80 caracteres."),
