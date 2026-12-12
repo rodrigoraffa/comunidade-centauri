@@ -47,53 +47,17 @@ test.afterAll(async () => {
   await sql("update public.plans set status = 'retired' where name = $1", [planName]);
 });
 
-test("visitante é levado a entrar; com conta, vê os planos", async ({ page }) => {
+test("filiação no site foi desligada: /filiacao leva aos planos e não há contratação (D-042)", async ({ page }) => {
   await page.goto("/filiacao");
-  await expect(page).toHaveURL(/\/entrar\?next=%2Ffiliacao$/);
-  await login(page, person.email, "/filiacao");
-  await expect(page.getByRole("heading", { level: 1, name: "Filiação à Comunidade Centauri" })).toBeVisible();
-  await expect(page.getByText("Ambiente de testes")).toBeVisible();
-  const card = page.getByRole("listitem").filter({ hasText: planName });
-  await expect(card.getByText("R$ 90,00")).toBeVisible();
+  await expect(page).toHaveURL(/\/planos$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Planos da Comunidade Centauri" })).toBeVisible();
+  // Plano à venda no site não aparece nem pode ser contratado.
+  await expect(page.getByText(planName)).toHaveCount(0);
+  const [plan] = await sql<{ id: string }[]>("select id from public.plans where name = $1", [planName]);
+  await login(page, person.email, "/conta");
+  await page.goto(`/filiacao/contratar/${plan!.id}`);
+  await expect(page).toHaveURL(/\/planos$/);
   await expectNoSeriousA11yIssues(page);
-});
-
-test("contrata com PIX simulado, filiação fica ativa e gera comprovante", async ({ page }) => {
-  await login(page, person.email, "/filiacao");
-  await page.getByRole("listitem").filter({ hasText: planName }).getByRole("link", { name: "Contratar" }).click();
-  await expect(page.getByRole("heading", { name: `Contratar: ${planName}` })).toBeVisible();
-  await expectNoSeriousA11yIssues(page);
-  await page.getByLabel("Forma de pagamento").selectOption("pix");
-  await page.getByRole("button", { name: "Gerar pagamento" }).click();
-
-  await expect(page).toHaveURL(/\/filiacao\/pagamento\//);
-  await expect(page.getByLabel("Código PIX")).toHaveValue(/^PIX-SIMULADO-/);
-  await expectNoSeriousA11yIssues(page);
-  await page.getByRole("button", { name: "Simular pagamento aprovado" }).click();
-  // A página é atualizada: o simulador some e a situação passa a "Pago".
-  await expect(page.getByText("Pago", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Simular pagamento aprovado" })).toHaveCount(0);
-
-  await page.getByRole("link", { name: /Ver comprovante CC-/ }).click();
-  await expect(page.getByRole("heading", { name: /Comprovante de pagamento CC-/ })).toBeVisible();
-  await expect(page.getByText("Pagamento simulado em ambiente de testes")).toBeVisible();
-
-  await page.goto("/conta/filiacoes");
-  await expect(page.getByText(/Ativa/).first()).toBeVisible();
-  await expectNoSeriousA11yIssues(page);
-});
-
-test("outra pessoa não vê o pagamento de ninguém", async ({ page }) => {
-  const [pay] = await sql<{ id: string }[]>(
-    `select p.id from public.payments p join public.affiliations a on a.id = p.affiliation_id
-     join public.plans pl on pl.id = a.plan_id where pl.name = $1 limit 1`,
-    [planName],
-  );
-  const otherEmail = `outra-${stamp}@exemplo.test`;
-  await createConfirmedUser(otherEmail, password, `Outra ${stamp}`);
-  await login(page, otherEmail, "/conta");
-  const res = await page.goto(`/filiacao/pagamento/${pay!.id}`);
-  expect(res?.status()).toBe(404);
 });
 
 test("abre chamado, anexa imagem e responde", async ({ page }) => {

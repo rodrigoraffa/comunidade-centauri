@@ -106,7 +106,7 @@ export default async function SealPage() {
                 ) : !s.hasActiveAffiliation ? (
                   <p className="text-sm">
                     Para pedir a avaliação, a escola precisa de{" "}
-                    <Link href="/filiacao" className="link">
+                    <Link href="/planos" className="link">
                       filiação institucional ativa
                     </Link>
                     .

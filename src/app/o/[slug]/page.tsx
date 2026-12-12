@@ -124,7 +124,7 @@ export default async function OrganizationPage({ params }: PageProps<"/o/[slug]"
                 {can.manage && !can.createPrivateForum ? (
                   <>
                     Fóruns privados ficam disponíveis com a{" "}
-                    <Link href="/filiacao" className="link">
+                    <Link href="/planos" className="link">
                       filiação da organização
                     </Link>
                     .

@@ -74,6 +74,8 @@ export const ACTIONS = [
   "forum.exclusive.post",
   "supporter_link.request",
   "supporters.manage",
+  // D-042: link de assinatura e perguntas frequentes das páginas públicas.
+  "site.manage",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -427,6 +429,8 @@ const RULES: Record<Action, Rule> = {
   // Aprovar, rejeitar, renovar, suspender e ver o histórico de apoiadores. Moderador não.
   "supporters.manage": (a) =>
     isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri"),
+
+  "site.manage": (a) => (isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri")),
 
   "admin.panel.access": (a) =>
     isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri"),

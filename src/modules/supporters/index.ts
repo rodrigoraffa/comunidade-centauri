@@ -1,5 +1,6 @@
 import { randomInt } from "node:crypto";
-import { and, asc, desc, eq, gt, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, ilike, inArray, lte, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import type { Db } from "@/lib/db";
 import { affiliationHistory, affiliations, authUsers, instagramLinkRequests, plans, profiles } from "@/lib/db/schema";
@@ -243,8 +244,23 @@ export async function cancelMySupporterRequest(db: Db, actor: Actor) {
 // ---------------------------------------------------------------------------
 
 /** Pedidos em análise, do mais antigo para o mais novo. */
-export async function listPendingSupporterRequests(db: Db, actor: Actor) {
+/** Busca por nome, e-mail ou @ (painel). Escapa curingas do LIKE. */
+const searchSchema = z.string().trim().max(100, "Busca muito longa.").default("");
+const likePattern = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
+function requestSearch(q: string) {
+  if (!q) return undefined;
+  const p = likePattern(q.replace(/^@/, ""));
+  return or(
+    ilike(profiles.displayName, p),
+    ilike(authUsers.email, p),
+    ilike(instagramLinkRequests.instagramUsername, p),
+  );
+}
+
+export async function listPendingSupporterRequests(db: Db, actor: Actor, search = "") {
   authorize(actor, "supporters.manage");
+  const q = parseInput(searchSchema, search);
   return db
     .select({
       id: instagramLinkRequests.id,
@@ -258,15 +274,50 @@ export async function listPendingSupporterRequests(db: Db, actor: Actor) {
     .from(instagramLinkRequests)
     .innerJoin(profiles, eq(profiles.id, instagramLinkRequests.userId))
     .leftJoin(authUsers, eq(authUsers.id, instagramLinkRequests.userId))
-    .where(eq(instagramLinkRequests.status, "pending"))
+    .where(and(eq(instagramLinkRequests.status, "pending"), requestSearch(q)))
     .orderBy(asc(instagramLinkRequests.requestedAt));
+}
+
+/** Pedidos recusados (os mais recentes primeiro), com quem recusou e o motivo. */
+export async function listRejectedSupporterRequests(db: Db, actor: Actor, search = "") {
+  authorize(actor, "supporters.manage");
+  const q = parseInput(searchSchema, search);
+  const reviewer = alias(profiles, "reviewer");
+  return db
+    .select({
+      id: instagramLinkRequests.id,
+      instagramUsername: instagramLinkRequests.instagramUsername,
+      requestedAt: instagramLinkRequests.requestedAt,
+      reviewedAt: instagramLinkRequests.reviewedAt,
+      reviewNote: instagramLinkRequests.reviewNote,
+      reviewerName: reviewer.displayName,
+      displayName: profiles.displayName,
+      email: authUsers.email,
+    })
+    .from(instagramLinkRequests)
+    .innerJoin(profiles, eq(profiles.id, instagramLinkRequests.userId))
+    .leftJoin(authUsers, eq(authUsers.id, instagramLinkRequests.userId))
+    .leftJoin(reviewer, eq(reviewer.id, instagramLinkRequests.reviewedBy))
+    .where(and(eq(instagramLinkRequests.status, "rejected"), requestSearch(q)))
+    .orderBy(desc(instagramLinkRequests.reviewedAt))
+    .limit(200);
 }
 
 export type SupporterFilter = "active" | "review" | "suspended" | "expired";
 
-/** Membros Apoiadores por situação. "review" = ativos com revisão vencida ou em até 7 dias. */
-export async function listSupporters(db: Db, actor: Actor, filter: SupporterFilter = "active", now = new Date()) {
+/**
+ * Membros Apoiadores por situação. "review" = ativos com revisão vencida ou em até 7 dias.
+ * Traz a última verificação (validatedAt: aprovação ou renovação) e quem aprovou.
+ */
+export async function listSupporters(
+  db: Db,
+  actor: Actor,
+  filter: SupporterFilter = "active",
+  now = new Date(),
+  search = "",
+) {
   authorize(actor, "supporters.manage");
+  const q = parseInput(searchSchema, search);
   const where = {
     active: and(eq(affiliations.status, "active"), gt(affiliations.endsAt, now)),
     review: and(
@@ -276,6 +327,7 @@ export async function listSupporters(db: Db, actor: Actor, filter: SupporterFilt
     suspended: eq(affiliations.status, "suspended"),
     expired: eq(affiliations.status, "expired"),
   }[filter];
+  const approver = alias(profiles, "approver");
   const rows = await db
     .select({
       affiliationId: affiliations.id,
@@ -287,27 +339,20 @@ export async function listSupporters(db: Db, actor: Actor, filter: SupporterFilt
       validatedAt: affiliations.validatedAt,
       suspendedAt: affiliations.suspendedAt,
       suspensionReason: affiliations.suspensionReason,
+      approverName: approver.displayName,
       displayName: profiles.displayName,
       email: authUsers.email,
+      instagramUsername: instagramLinkRequests.instagramUsername,
     })
     .from(affiliations)
     .innerJoin(profiles, eq(profiles.id, affiliations.holderUserId))
     .leftJoin(authUsers, eq(authUsers.id, affiliations.holderUserId))
-    .where(and(eq(affiliations.source, "instagram"), where))
+    .leftJoin(approver, eq(approver.id, affiliations.approvedBy))
+    // @ do pedido aprovado que criou a filiação.
+    .leftJoin(instagramLinkRequests, eq(instagramLinkRequests.affiliationId, affiliations.id))
+    .where(and(eq(affiliations.source, "instagram"), where, requestSearch(q)))
     .orderBy(asc(affiliations.reviewDueAt));
-  // @ do pedido aprovado que criou cada filiação.
-  const ids = rows.map((r) => r.affiliationId);
-  const handles = ids.length
-    ? await db
-        .select({
-          affiliationId: instagramLinkRequests.affiliationId,
-          username: instagramLinkRequests.instagramUsername,
-        })
-        .from(instagramLinkRequests)
-        .where(inArray(instagramLinkRequests.affiliationId, ids))
-    : [];
-  const byAff = new Map(handles.map((h) => [h.affiliationId, h.username]));
-  return rows.map((r) => ({ ...r, instagramUsername: byAff.get(r.affiliationId) ?? null }));
+  return rows;
 }
 
 /** Números para o painel. */

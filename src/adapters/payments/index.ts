@@ -1,17 +1,17 @@
-import { SimulatedPaymentProvider } from "./simulated";
 import type { PaymentProvider } from "./types";
 
 export type { ChargeRequest, ChargeResult, PaymentEvent, PaymentMethod, PaymentProvider } from "./types";
 export { SimulatedPaymentProvider } from "./simulated";
 
 /**
- * Provedor configurado em PAYMENTS_PROVIDER. Sem a variável, a contratação
- * fica desligada (a página de planos mostra só as informações).
+ * Provedor de pagamento do site. Desde a regra comercial de 12/12/2026 (D-042),
+ * toda assinatura paga é individual e feita só pelo Instagram: o site não cobra
+ * nada e o simulador não vale em nenhum ambiente (nem em prévias). Um provedor
+ * real só entra com autorização específica do Rodrigo.
  *
- * O simulador nunca vale em produção (D-039): nele a própria pessoa confirma o
- * pagamento, o que daria filiação ativa sem pagar. `deployEnv` é o VERCEL_ENV.
+ * `SimulatedPaymentProvider` continua exportado apenas para os testes de
+ * integração das regras de filiação já existentes.
  */
-export function paymentProviderFor(id: string | undefined, deployEnv?: string): PaymentProvider | null {
-  if (id === "simulated") return deployEnv === "production" ? null : new SimulatedPaymentProvider();
+export function paymentProviderFor(): PaymentProvider | null {
   return null;
 }

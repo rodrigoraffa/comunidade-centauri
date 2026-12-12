@@ -35,6 +35,18 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return [
+      // D-042: assinatura só pelo Instagram. /apoiador continua como página principal.
+      { source: "/assinar", destination: "/apoiador", permanent: false },
+      { source: "/assinar/entrar", destination: "/apoiador/entrar", permanent: false },
+      // Sem cobrança no site: vitrine e contratação antigas levam aos planos.
+      // /filiacao/recibo continua (comprovantes já emitidos).
+      { source: "/filiacao", destination: "/planos", permanent: false },
+      { source: "/filiacao/contratar/:path*", destination: "/planos", permanent: false },
+      { source: "/filiacao/pagamento/:path*", destination: "/planos", permanent: false },
+    ];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

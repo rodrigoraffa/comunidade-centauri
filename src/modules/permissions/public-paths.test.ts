@@ -18,6 +18,7 @@ describe("isPublicPath (D-035, D-040)", () => {
     "/acesso-negado",
     "/apoiador",
     "/apoiador/entrar",
+    "/planos",
     "/sobre",
     "/organizacoes",
     "/o/clube-x",

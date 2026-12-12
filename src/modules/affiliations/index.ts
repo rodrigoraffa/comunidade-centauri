@@ -1009,7 +1009,7 @@ export async function runDailyAffiliationJobs(db: Db, provider: PaymentProvider 
       kind: "affiliation.expired",
       title: "Filiação vencida",
       body: "Renove para continuar com os benefícios.",
-      link: "/filiacao",
+      link: "/apoiador",
     });
   }
 

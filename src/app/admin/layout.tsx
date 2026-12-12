@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/admin/conteudo", label: "Blog e podcast" },
   { href: "/admin/calendario", label: "Calendário" },
   { href: "/admin/apoiadores", label: "Membros Apoiadores" },
+  { href: "/admin/paginas", label: "Páginas públicas" },
   { href: "/admin/planos", label: "Planos" },
   { href: "/admin/financeiro", label: "Financeiro" },
   { href: "/admin/suporte", label: "Chamados" },

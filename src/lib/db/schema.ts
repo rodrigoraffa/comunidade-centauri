@@ -874,3 +874,31 @@ export const signInFailures = pgTable("sign_in_failures", {
   keyHash: text("key_hash").notNull(),
   attemptedAt: timestamp("attempted_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// ---------------------------------------------------------------------------
+// Configurações do site e perguntas frequentes (D-042)
+// ---------------------------------------------------------------------------
+
+export const SITE_SETTING_KEYS = ["instagram_subscribe_url", "supporter_price_note"] as const;
+
+export const siteSettings = pgTable("site_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedBy: uuid("updated_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const FAQ_PAGES = ["apoiador", "planos", "organizacoes"] as const;
+export const faqPageEnum = pgEnum("faq_page", FAQ_PAGES);
+
+export const siteFaqs = pgTable("site_faqs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  page: faqPageEnum("page").notNull(),
+  question: text("question").notNull(),
+  answer: text("answer").notNull(),
+  position: integer("position").notNull().default(0),
+  published: boolean("published").notNull().default(true),
+  createdBy: uuid("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

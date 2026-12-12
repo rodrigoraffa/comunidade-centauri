@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { InlineAction } from "@/components/inline-action";
 import { getDb } from "@/lib/db";
 import { requireUser } from "@/modules/accounts/session";
 import {
@@ -11,7 +10,6 @@ import {
   myAffiliations,
   PAYMENT_STATUS_LABELS,
 } from "@/modules/affiliations";
-import { autoRenewAction } from "@/app/filiacao/actions";
 
 export const metadata: Metadata = { title: "Minhas filiações", robots: { index: false } };
 
@@ -29,7 +27,7 @@ export default async function MyAffiliationsPage() {
           </Link>
           <h1 className="mt-1 text-2xl font-bold">Filiações e pagamentos</h1>
         </div>
-        <Link href="/filiacao" className="btn-primary">
+        <Link href="/planos" className="btn-primary">
           Ver planos
         </Link>
       </div>
@@ -53,25 +51,13 @@ export default async function MyAffiliationsPage() {
                   ) : null}
                 </p>
                 {h.upcoming ? (
-                  <p className="text-sm">Renovação já paga: começa em {fmt(h.upcoming.aff.startsAt!)}.</p>
-                ) : (
-                  <div className="flex flex-wrap items-center gap-3 text-sm">
-                    <span>Renovação automática: {h.current.aff.autoRenew ? "ligada" : "desligada"}</span>
-                    <InlineAction
-                      action={autoRenewAction}
-                      fields={{ affiliationId: h.current.aff.id, on: h.current.aff.autoRenew ? "false" : "true" }}
-                      label={h.current.aff.autoRenew ? "Desligar" : "Ligar"}
-                    />
-                    <Link href={`/filiacao/contratar/${h.current.plan.id}`} className="link">
-                      Renovar agora
-                    </Link>
-                  </div>
-                )}
+                  <p className="text-sm">Próximo período já registrado: começa em {fmt(h.upcoming.aff.startsAt!)}.</p>
+                ) : null}
               </div>
             ) : (
               <p className="text-slate-700">
                 Sem filiação ativa.{" "}
-                <Link href="/filiacao" className="link">
+                <Link href="/planos" className="link">
                   Conheça os planos
                 </Link>
                 .
@@ -80,10 +66,12 @@ export default async function MyAffiliationsPage() {
             {pendingPayment ? (
               <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">
                 Pagamento {PAYMENT_STATUS_LABELS[pendingPayment.status].toLowerCase()} de{" "}
-                {formatBRL(pendingPayment.amountCents)}.{" "}
-                <Link href={`/filiacao/pagamento/${pendingPayment.id}`} className="link">
-                  Ver pagamento
+                {formatBRL(pendingPayment.amountCents)}. O site não recebe mais pagamentos: a assinatura é feita pelo
+                Instagram (
+                <Link href="/apoiador" className="link">
+                  saiba como
                 </Link>
+                ).
               </p>
             ) : null}
             {h.payments.length > 0 ? (
