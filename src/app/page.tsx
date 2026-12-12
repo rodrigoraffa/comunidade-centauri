@@ -447,6 +447,16 @@ export default async function HomePage() {
                 <p className="mt-1 text-sm text-brand-100">
                   Informe o cupom <strong className="font-mono text-star-400">CLUBECENTAURI</strong> na sua compra.
                 </p>
+                <a
+                  href="https://fotonastro.com.br/ref/136"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex items-center gap-2 self-start font-semibold text-star-400 underline underline-offset-2 hover:text-white"
+                >
+                  Acessar fotonastro.com.br
+                  <span className="sr-only">(abre em nova aba)</span>
+                  <Icon name="arrow" className="h-4 w-4" />
+                </a>
               </div>
             </li>
             <li className="flex flex-col overflow-hidden rounded-2xl border border-white/15 bg-white/5 md:col-span-2">
