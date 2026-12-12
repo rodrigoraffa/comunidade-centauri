@@ -12,9 +12,12 @@ import {
   confirmRequestFile,
   prepareRequestFile,
   removeRequestFile,
+  removeRequestLogo,
+  setRequestLogo,
   submitContact,
   submitForm,
 } from "@/modules/organization-requests";
+import { MAX_LOGO_BYTES } from "@/modules/organizations";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "");
 
@@ -47,9 +50,9 @@ export async function contactAction(_prev: FormState, fd: FormData): Promise<For
   }
 }
 
-export async function submitFormAction(token: string, _prev: FormState, fd: FormData): Promise<FormState> {
+export async function submitFormAction(requestId: string, _prev: FormState, fd: FormData): Promise<FormState> {
   try {
-    await submitForm(getDb(), await getCurrentActor(), token, {
+    await submitForm(getDb(), await getCurrentActor(), requestId, {
       orgName: str(fd, "orgName"),
       kind: str(fd, "kind") as never,
       linkedInstitution: str(fd, "linkedInstitution"),
@@ -71,7 +74,8 @@ export async function submitFormAction(token: string, _prev: FormState, fd: Form
       confirm: (fd.get("confirm") === "on") as true,
     });
     revalidatePath("/organizacoes/minhas");
-    return { status: "success", message: "Formulário enviado. A administração do Clube Centauri vai analisar." };
+    revalidatePath(`/cadastrar-organizacao/solicitacao/${requestId}`);
+    return { status: "success", message: "Missão cumprida! A administração do Clube Centauri vai analisar." };
   } catch (e) {
     return errorToFormState(e);
   }
@@ -79,30 +83,60 @@ export async function submitFormAction(token: string, _prev: FormState, fd: Form
 
 type UploadStep = { ok: true; path: string; signedUrl: string } | { ok: false; message: string };
 
-export async function prepareFileAction(token: string, fileName: string, size: number): Promise<UploadStep> {
+export async function prepareFileAction(requestId: string, fileName: string, size: number): Promise<UploadStep> {
   try {
-    const r = await prepareRequestFile(getDb(), storageOrFail(), await getCurrentActor(), token, { fileName, size });
+    const r = await prepareRequestFile(getDb(), storageOrFail(), await getCurrentActor(), requestId, {
+      fileName,
+      size,
+    });
     return { ok: true, path: r.path, signedUrl: r.signedUrl };
   } catch (e) {
     return { ok: false, message: errorToFormState(e).message ?? "Falha ao preparar o envio." };
   }
 }
 
-export async function confirmFileAction(token: string, path: string, originalName: string): Promise<FormState> {
+export async function confirmFileAction(requestId: string, path: string, originalName: string): Promise<FormState> {
   try {
-    await confirmRequestFile(getDb(), storageOrFail(), await getCurrentActor(), token, { path, originalName });
-    revalidatePath(`/cadastrar-organizacao/formulario/${token}`);
+    await confirmRequestFile(getDb(), storageOrFail(), await getCurrentActor(), requestId, { path, originalName });
+    revalidatePath(`/cadastrar-organizacao/solicitacao/${requestId}`);
     return { status: "success", message: `${originalName} enviado.` };
   } catch (e) {
     return errorToFormState(e);
   }
 }
 
-export async function removeFileAction(token: string, _prev: FormState, fd: FormData): Promise<FormState> {
+export async function removeFileAction(requestId: string, _prev: FormState, fd: FormData): Promise<FormState> {
   try {
-    await removeRequestFile(getDb(), storageOrFail(), await getCurrentActor(), token, str(fd, "fileId"));
-    revalidatePath(`/cadastrar-organizacao/formulario/${token}`);
+    await removeRequestFile(getDb(), storageOrFail(), await getCurrentActor(), requestId, str(fd, "fileId"));
+    revalidatePath(`/cadastrar-organizacao/solicitacao/${requestId}`);
     return { status: "success", message: "Arquivo removido." };
+  } catch (e) {
+    return errorToFormState(e);
+  }
+}
+
+export async function setLogoAction(requestId: string, _prev: FormState, fd: FormData): Promise<FormState> {
+  try {
+    const file = fd.get("logo");
+    if (!(file instanceof File) || file.size === 0) {
+      return { status: "error", message: "Escolha uma imagem.", fieldErrors: { logo: ["Escolha uma imagem."] } };
+    }
+    // Arquivo grande demais nem é lido; a mensagem vem da verificação do módulo.
+    const bytes =
+      file.size > MAX_LOGO_BYTES ? new Uint8Array(MAX_LOGO_BYTES + 1) : new Uint8Array(await file.arrayBuffer());
+    await setRequestLogo(getDb(), await getCurrentActor(), requestId, { storage: getFileStorage("logos"), bytes });
+    revalidatePath(`/cadastrar-organizacao/solicitacao/${requestId}`);
+    return { status: "success", message: "Logo enviado." };
+  } catch (e) {
+    return errorToFormState(e);
+  }
+}
+
+export async function removeLogoAction(requestId: string): Promise<FormState> {
+  try {
+    await removeRequestLogo(getDb(), getFileStorage("logos"), await getCurrentActor(), requestId);
+    revalidatePath(`/cadastrar-organizacao/solicitacao/${requestId}`);
+    return { status: "success", message: "Logo removido." };
   } catch (e) {
     return errorToFormState(e);
   }

@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { and, asc, count, desc, eq, gt, ilike, inArray, or, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import type { FileStorage } from "@/adapters/storage/types";
@@ -19,8 +19,13 @@ import { parseInput } from "@/lib/validation";
 import { recordAudit } from "@/modules/audit";
 import { checkFile, safeFileName, typeFromName } from "@/modules/library";
 import { notify, platformTeamIds } from "@/modules/notifications";
-import { insertApprovedOrganization } from "@/modules/organizations";
-import { authorize, type Actor } from "@/modules/permissions";
+import {
+  discardOrganizationLogo,
+  insertApprovedOrganization,
+  storeOrganizationLogo,
+  type LogoUpload,
+} from "@/modules/organizations";
+import { authorize, can, type Actor } from "@/modules/permissions";
 
 /**
  * Solicitações de organizações (D-043).
@@ -303,25 +308,48 @@ async function requestByToken(db: Db, token: string, now: Date) {
   return r;
 }
 
+/**
+ * Link enviado pelo Clube: liga a solicitação à conta que abriu primeiro. Depois
+ * disso, a pessoa continua pela página da própria solicitação.
+ */
+export async function claimFormLink(
+  db: Db,
+  actor: Actor,
+  token: string,
+  now = new Date(),
+): Promise<{ state: "invalid" } | { state: "taken" } | { state: "ok"; requestId: string }> {
+  authorize(actor, "organization_request.submit");
+  const r = await requestByToken(db, token, now);
+  if (!r) return { state: "invalid" };
+  if (r.leaderUserId && r.leaderUserId !== actor.userId) return { state: "taken" };
+  // Solicitação já decidida não aceita um novo responsável.
+  if (!r.leaderUserId && !EDITABLE.includes(r.status)) return { state: "invalid" };
+  if (!r.leaderUserId) {
+    const [claimed] = await db
+      .update(organizationRequests)
+      .set({ leaderUserId: actor.userId })
+      .where(and(eq(organizationRequests.id, r.id), sql`${organizationRequests.leaderUserId} is null`))
+      .returning({ id: organizationRequests.id });
+    if (!claimed) return { state: "taken" };
+  }
+  return { state: "ok", requestId: r.id };
+}
+
 export type FormAccess =
   | { state: "invalid" }
   | { state: "closed"; status: RequestStatus; orgName: string }
-  | { state: "taken" }
   | {
       state: "open";
       request: typeof organizationRequests.$inferSelect;
       files: { id: string; originalName: string; sizeBytes: number }[];
     };
 
-/**
- * Confere o link do formulário para a conta atual. O primeiro envio liga a
- * solicitação à conta; depois disso, outra conta não abre o formulário.
- */
-export async function getFormAccess(db: Db, actor: Actor, token: string, now = new Date()): Promise<FormAccess> {
+/** Formulário da própria solicitação: só o líder ligado a ela abre (outros veem "não encontrado"). */
+export async function getFormAccess(db: Db, actor: Actor, requestId: string): Promise<FormAccess> {
   authorize(actor, "organization_request.submit");
-  const r = await requestByToken(db, token, now);
-  if (!r) return { state: "invalid" };
-  if (r.leaderUserId && r.leaderUserId !== actor.userId) return { state: "taken" };
+  if (!z.uuid().safeParse(requestId).success) return { state: "invalid" };
+  const [r] = await db.select().from(organizationRequests).where(eq(organizationRequests.id, requestId)).limit(1);
+  if (!r || r.leaderUserId !== actor.userId) return { state: "invalid" };
   if (!EDITABLE.includes(r.status)) return { state: "closed", status: r.status, orgName: r.orgName };
   const files = await db
     .select({
@@ -335,11 +363,9 @@ export async function getFormAccess(db: Db, actor: Actor, token: string, now = n
   return { state: "open", request: r, files };
 }
 
-async function editableRequest(db: Db, actor: Actor, token: string, now: Date) {
-  const access = await getFormAccess(db, actor, token, now);
-  if (access.state === "invalid")
-    throw new DomainError("invalid_link", "Link inválido ou vencido. Peça um novo ao Clube.");
-  if (access.state === "taken") throw new DomainError("taken", "Este formulário já está ligado a outra conta.");
+async function editableRequest(db: Db, actor: Actor, requestId: string) {
+  const access = await getFormAccess(db, actor, requestId);
+  if (access.state === "invalid") throw new DomainError("not_found", "Solicitação não encontrada.");
   if (access.state === "closed") throw new DomainError("closed", "Este formulário já foi enviado.");
   return access;
 }
@@ -394,11 +420,11 @@ const formSchema = z.object({
 export async function submitForm(
   db: Db,
   actor: Actor,
-  token: string,
+  requestId: string,
   input: z.input<typeof formSchema>,
   now = new Date(),
 ) {
-  const { request } = await editableRequest(db, actor, token, now);
+  const { request } = await editableRequest(db, actor, requestId);
   const data = parseInput(formSchema, input);
   await db.transaction(async (tx) => {
     const [r] = await tx
@@ -457,11 +483,10 @@ export async function prepareRequestFile(
   db: Db,
   storage: FileStorage,
   actor: Actor,
-  token: string,
+  requestId: string,
   input: z.input<typeof prepareSchema>,
-  now = new Date(),
 ) {
-  const { request, files } = await editableRequest(db, actor, token, now);
+  const { request, files } = await editableRequest(db, actor, requestId);
   const data = parseInput(prepareSchema, input);
   if (files.length >= MAX_REQUEST_FILES)
     throw new DomainError("too_many", `Envie no máximo ${MAX_REQUEST_FILES} arquivos.`);
@@ -482,11 +507,10 @@ export async function confirmRequestFile(
   db: Db,
   storage: FileStorage,
   actor: Actor,
-  token: string,
+  requestId: string,
   input: z.input<typeof confirmSchema>,
-  now = new Date(),
 ) {
-  const { request, files } = await editableRequest(db, actor, token, now);
+  const { request, files } = await editableRequest(db, actor, requestId);
   const data = parseInput(confirmSchema, input);
   if (!PATH_PATTERN.test(data.path) || !data.path.startsWith(`${request.id}/`))
     throw new DomainError("path", "Envio inválido.");
@@ -509,15 +533,8 @@ export async function confirmRequestFile(
 }
 
 /** O responsável tira um arquivo enquanto o formulário está aberto. */
-export async function removeRequestFile(
-  db: Db,
-  storage: FileStorage,
-  actor: Actor,
-  token: string,
-  fileId: string,
-  now = new Date(),
-) {
-  const { request } = await editableRequest(db, actor, token, now);
+export async function removeRequestFile(db: Db, storage: FileStorage, actor: Actor, requestId: string, fileId: string) {
+  const { request } = await editableRequest(db, actor, requestId);
   if (!z.uuid().safeParse(fileId).success) throw new DomainError("not_found", "Arquivo não encontrado.");
   const [f] = await db
     .delete(organizationRequestFiles)
@@ -525,6 +542,42 @@ export async function removeRequestFile(
     .returning({ path: organizationRequestFiles.storagePath });
   if (!f) throw new DomainError("not_found", "Arquivo não encontrado.");
   await storage.remove([f.path]).catch((e) => console.error("Falha ao apagar arquivo da solicitação", e));
+}
+
+/**
+ * Logo da organização na solicitação (D-044): conferido e guardado já no bucket
+ * `logos`; na aprovação passa a ser o logo da página pública.
+ */
+export async function setRequestLogo(db: Db, actor: Actor, requestId: string, upload: LogoUpload) {
+  const { request } = await editableRequest(db, actor, requestId);
+  const path = await storeOrganizationLogo(upload);
+  try {
+    await db.update(organizationRequests).set({ logoPath: path }).where(eq(organizationRequests.id, request.id));
+  } catch (e) {
+    await discardOrganizationLogo(upload.storage, path);
+    throw e;
+  }
+  await discardOrganizationLogo(upload.storage, request.logoPath);
+}
+
+export async function removeRequestLogo(db: Db, storage: FileStorage | null, actor: Actor, requestId: string) {
+  const { request } = await editableRequest(db, actor, requestId);
+  if (!request.logoPath) return;
+  await db.update(organizationRequests).set({ logoPath: null }).where(eq(organizationRequests.id, request.id));
+  await discardOrganizationLogo(storage, request.logoPath);
+}
+
+/** Caminho do logo de uma solicitação para o próprio líder ou a administração. */
+export async function requestLogoPath(db: Db, actor: Actor, requestId: string) {
+  if (!actor.userId || !z.uuid().safeParse(requestId).success) return null;
+  const [r] = await db
+    .select({ logoPath: organizationRequests.logoPath, leaderUserId: organizationRequests.leaderUserId })
+    .from(organizationRequests)
+    .where(eq(organizationRequests.id, requestId))
+    .limit(1);
+  if (!r?.logoPath) return null;
+  if (r.leaderUserId !== actor.userId && !can(actor, "organization_request.review")) return null;
+  return r.logoPath;
 }
 
 /** Link temporário (60 s) de um arquivo: só a administração Centauri. */
@@ -779,6 +832,12 @@ export async function approveRequest(db: Db, actor: Actor, input: z.input<typeof
       description: r.description,
       area: REQUEST_KIND_LABELS[r.kind],
       leaderId: r.leaderUserId,
+      logoPath: r.logoPath,
+      website: r.website,
+      socialLinks: r.socialLinks,
+      foundedOn: r.foundedOn,
+      city: r.city,
+      state: r.state,
     });
     await tx
       .update(organizationRequests)

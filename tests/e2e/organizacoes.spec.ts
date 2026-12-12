@@ -9,6 +9,10 @@ const leader = { email: `lider-${stamp}@exemplo.test`, name: `Líder ${stamp}` }
 const other = { email: `outra-${stamp}@exemplo.test`, name: `Outra ${stamp}` };
 const token = randomBytes(24).toString("base64url");
 const orgName = `Equipe Foguetes ${stamp}`;
+const png = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4XmOUt6plYGBgYgADAAnUANoE5ejmAAAAAElFTkSuQmCC",
+  "base64",
+);
 
 async function expectNoSeriousA11yIssues(page: Page) {
   await expect(page).toHaveTitle(/\S/);
@@ -56,30 +60,56 @@ test("visitante conhece o processo e pede o cadastro sem conta (D-043)", async (
   expect(rows[0]?.status).toBe("awaiting_form");
 });
 
-test("formulário exige conta; responsável preenche e envia", async ({ page }) => {
+test("formulário exige conta; responsável cumpre a missão em etapas, com logo, e envia (D-044)", async ({ page }) => {
   const path = `/cadastrar-organizacao/formulario/${token}`;
   await page.context().clearCookies();
   await page.goto(path);
   await expect(page).toHaveURL(/\/entrar\?next=/);
 
   await login(page, leader.email, path);
-  await expect(page.getByRole("heading", { level: 1, name: "Formulário de cadastro da organização" })).toBeVisible();
+  await expect(page).toHaveURL(/\/cadastrar-organizacao\/solicitacao\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { level: 1, name: /Missão: colocar/ })).toBeVisible();
   await expectNoSeriousA11yIssues(page);
+  const next = page.getByRole("button", { name: "Próxima etapa" });
+
+  // Etapa 1: não avança sem os obrigatórios.
+  await next.click();
+  await expect(page.getByText("Preencha os campos obrigatórios desta etapa")).toBeVisible();
   await page.getByLabel("Categoria").selectOption("rocket_team");
   await page.getByLabel("Cidade").fill("Campinas");
   await page.getByLabel("Estado").selectOption("SP");
+  await page.getByLabel("Data de fundação").fill("2022-03-01");
+  await page.getByLabel("Site oficial").fill("https://exemplo.org");
+  await page.getByLabel("Redes sociais").fill("@equipefoguete");
+  await next.click();
+  await expect(page.getByRole("heading", { name: /Etapa 2 de 5: Responsável/ })).toBeVisible();
+
   await page.getByLabel("Nome completo").fill("Maria da Silva Souza");
   await page.getByLabel("E-mail").fill(leader.email);
   await page.getByLabel("Telefone com DDD").fill("(19) 99999-0000");
   await page.getByLabel("Cargo ou função").fill("Professora de física");
+  await next.click();
+
   await page.getByLabel("Astronáutica e foguetes").check();
   await page
     .getByLabel("Descrição das atividades")
     .fill("Construímos foguetes de garrafa PET e participamos de mostras de foguetes.");
+  await next.click();
+
+  // Etapa 4: logo (vai para a página pública depois da aprovação).
+  await expect(page.getByRole("heading", { name: /Etapa 4 de 5: Logo e materiais/ })).toBeVisible();
+  await page.getByLabel("Imagem do logo").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: png });
+  await page.getByRole("button", { name: "Enviar logo" }).click();
+  await expect(page.getByRole("img", { name: "Logo enviado" }).first()).toBeVisible();
+  await expectNoSeriousA11yIssues(page);
+  await next.click();
+
+  // Etapa 5: prévia da página com o que foi digitado.
+  await expect(page.getByText("Equipe de foguetes · Campinas/SP")).toBeVisible();
+  await expectNoSeriousA11yIssues(page);
   await page.getByLabel(/Confirmo que as informações/).check();
-  await page.getByRole("button", { name: "Enviar formulário" }).click();
-  // Depois do envio a página mostra a situação (o mesmo link não reenvia).
-  await expect(page.getByRole("status").first()).toContainText(/Formulário( de .*)? enviado/);
+  await page.getByRole("button", { name: "Enviar para aprovação" }).click();
+  await expect(page.getByRole("heading", { name: "Missão enviada!" })).toBeVisible();
 
   await page.goto("/organizacoes/minhas");
   await expect(page.getByRole("heading", { name: "Minhas solicitações de cadastro" })).toBeVisible();

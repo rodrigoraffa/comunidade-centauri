@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-12 — Missão de cadastro da organização (D-044)
+- Formulário da organização em 5 etapas com barra de progresso, selos por etapa e prévia da página pública.
+- Logo opcional enviado no formulário; na aprovação, logo, site oficial, redes sociais, data de fundação e cidade aparecem na página da organização.
+- O link do Clube leva a uma página da solicitação ligada à conta do responsável; "Minhas organizações" abre a solicitação quando há ajustes pedidos.
+
 ## 2026-12-12 — Conteúdos do Clube completos (D-044)
 - Nova página `/conteudos` com todos os artigos do blog e todos os episódios do CentauriCast, mais os cursos do Clube, com abas, busca e paginação.
 - Importação do arquivo completo do blog pelo mapa do site, em lotes de 50 (rotina diária e botão "Importar arquivo do blog" no painel), sem duplicar artigos que também vêm pelo feed.

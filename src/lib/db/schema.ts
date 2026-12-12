@@ -137,6 +137,11 @@ export const organizations = pgTable("organizations", {
   reviewedBy: uuid("reviewed_by"),
   reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
   logoPath: text("logo_path"),
+  website: text("website"),
+  socialLinks: text("social_links"),
+  foundedOn: date("founded_on", { mode: "string" }),
+  city: text("city"),
+  state: char("state", { length: 2 }),
 });
 
 export const memberships = pgTable("memberships", {
@@ -971,6 +976,7 @@ export const organizationRequests = pgTable("organization_requests", {
   approxMembers: integer("approx_members"),
   projects: text("projects"),
   competitions: text("competitions"),
+  logoPath: text("logo_path"),
   changesMessage: text("changes_message"),
   decisionNote: text("decision_note"),
   adminNotes: text("admin_notes"),

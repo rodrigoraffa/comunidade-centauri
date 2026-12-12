@@ -137,4 +137,4 @@ Migração `20261212000200_solicitacoes_organizacoes.sql`.
 - `organization_request_files`: até 5 arquivos (PDF, PNG, JPEG, WebP; 10 MB) no bucket privado `organization-requests`.
 - `organization_request_history`: somente inserção (gatilhos bloqueiam alteração, exclusão e truncate).
 - RLS ligada e privilégios revogados de `anon` e `authenticated` nas três tabelas.
-
+- D-044 (`20261212000300_formulario_organizacao.sql`): `organization_requests.logo_path` (logo no bucket `logos`) e, em `organizations`, `website`, `social_links`, `founded_on`, `city`, `state`, preenchidos na aprovação.

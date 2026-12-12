@@ -56,11 +56,19 @@ export default async function MyOrganizationsPage() {
           <ul className="space-y-2">
             {requests.map((q) => (
               <li key={q.id} className="card space-y-1">
-                <p className="font-semibold">{q.orgName}</p>
+                <p className="font-semibold">
+                  {q.status === "awaiting_form" || q.status === "changes_requested" ? (
+                    <Link href={`/cadastrar-organizacao/solicitacao/${q.id}`} className="hover:underline">
+                      {q.orgName}
+                    </Link>
+                  ) : (
+                    q.orgName
+                  )}
+                </p>
                 <p className="text-sm text-slate-700">{REQUEST_STATUS_LABELS[q.status]}</p>
                 {q.status === "changes_requested" && q.changesMessage ? (
                   <p className="whitespace-pre-line text-sm text-amber-900">
-                    Ajustes pedidos: {q.changesMessage} Use o mesmo link do formulário que o Clube enviou.
+                    Ajustes pedidos: {q.changesMessage} Abra a solicitação para corrigir.
                   </p>
                 ) : null}
                 {q.status === "rejected" && q.decisionNote ? (

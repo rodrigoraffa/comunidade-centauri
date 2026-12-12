@@ -15,6 +15,7 @@ import { DomainError, ValidationError } from "@/lib/errors";
 import { loadActor } from "@/modules/accounts";
 import {
   approveRequest,
+  claimFormLink,
   CONTACT_LIMIT_PER_HOUR,
   confirmRequestFile,
   createFormLink,
@@ -28,6 +29,7 @@ import {
   requestChanges,
   requestFileLink,
   saveAdminNotes,
+  setRequestLogo,
   startReview,
   submitContact,
   submitForm,
@@ -71,14 +73,30 @@ function form(overrides: Record<string, unknown> = {}) {
   };
 }
 
-/** Link gerado + formulário enviado pelo responsável. */
-async function submitted(overrides: Record<string, unknown> = {}) {
+/** Link do Clube aberto pelo responsável (liga a solicitação à conta). */
+async function claimed(orgName = "Rascunho") {
   const admin = await actorOf(await user("centauri_admin"));
   const leaderId = await user();
-  const link = await createFormLink(db, admin, { orgName: "Rascunho" });
-  await submitForm(db, await actorOf(leaderId), link.token, form(overrides));
-  return { admin, leaderId, ...link };
+  const link = await createFormLink(db, admin, { orgName });
+  const leader = await actorOf(leaderId);
+  expect(await claimFormLink(db, leader, link.token)).toEqual({ state: "ok", requestId: link.requestId });
+  return { admin, leaderId, leader, ...link };
 }
+
+/** Link gerado + formulário enviado pelo responsável. */
+async function submitted(overrides: Record<string, unknown> = {}) {
+  const c = await claimed();
+  await submitForm(db, c.leader, c.requestId, form(overrides));
+  return c;
+}
+
+const png = () =>
+  new Uint8Array(
+    Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4XmOUt6plYGBgYgADAAnUANoE5ejmAAAAAElFTkSuQmCC",
+      "base64",
+    ),
+  );
 
 describe("pedido de contato (página pública)", () => {
   it("visitante pede contato; não cria organização; administração é avisada", async () => {
@@ -126,66 +144,65 @@ describe("link e formulário", () => {
     expect(r?.formTokenHash).not.toContain(link.token);
   });
 
-  it("formulário exige conta, link válido e não vencido", async () => {
+  it("link exige conta, é válido e não vencido; o formulário é só do responsável", async () => {
     const admin = await actorOf(await user("centauri_admin"));
     const link = await createFormLink(db, admin, { orgName: "Clube Prazo" });
-    await expect(getFormAccess(db, ANONYMOUS, link.token)).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(claimFormLink(db, ANONYMOUS, link.token)).rejects.toBeInstanceOf(ForbiddenError);
     const leader = await actorOf(await user());
-    expect((await getFormAccess(db, leader, "token-que-nao-existe-123456")).state).toBe("invalid");
-    expect((await getFormAccess(db, leader, link.token)).state).toBe("open");
+    expect((await claimFormLink(db, leader, "token-que-nao-existe-123456")).state).toBe("invalid");
     const later = new Date(Date.now() + 31 * 86_400_000);
-    expect((await getFormAccess(db, leader, link.token, later)).state).toBe("invalid");
-    await expect(submitForm(db, leader, link.token, form(), later)).rejects.toThrow(/vencido/);
+    expect((await claimFormLink(db, leader, link.token, later)).state).toBe("invalid");
+    // Antes de abrir o link, ninguém vê a solicitação pelo endereço dela.
+    expect((await getFormAccess(db, leader, link.requestId)).state).toBe("invalid");
+    expect((await claimFormLink(db, leader, link.token)).state).toBe("ok");
+    expect((await getFormAccess(db, leader, link.requestId)).state).toBe("open");
+    const other = await actorOf(await user());
+    expect((await claimFormLink(db, other, link.token)).state).toBe("taken");
+    expect((await getFormAccess(db, other, link.requestId)).state).toBe("invalid");
+    await expect(submitForm(db, other, link.requestId, form())).rejects.toThrow(/não encontrada/);
   });
 
-  it("envio valida campos, vira Recebida e liga o formulário à conta", async () => {
-    const admin = await actorOf(await user("centauri_admin"));
-    const link = await createFormLink(db, admin, { orgName: "Clube Campos" });
-    const leaderId = await user();
-    const leader = await actorOf(leaderId);
+  it("envio valida campos, vira Recebida e fecha o formulário", async () => {
+    const { leader, leaderId, requestId } = await claimed("Clube Campos");
     await expect(
-      submitForm(db, leader, link.token, form({ state: "XX", scienceAreas: [], confirm: false })),
+      submitForm(db, leader, requestId, form({ state: "XX", scienceAreas: [], confirm: false })),
     ).rejects.toBeInstanceOf(ValidationError);
-    await submitForm(db, leader, link.token, form());
-    const [r] = await db.select().from(organizationRequests).where(eq(organizationRequests.id, link.requestId));
+    await submitForm(db, leader, requestId, form());
+    const [r] = await db.select().from(organizationRequests).where(eq(organizationRequests.id, requestId));
     expect(r?.status).toBe("received");
     expect(r?.leaderUserId).toBe(leaderId);
     expect(r?.approxMembers).toBe(25);
-    // Depois de enviado, ninguém reenvia; outra conta vê o formulário como de outra pessoa.
-    expect((await getFormAccess(db, leader, link.token)).state).toBe("closed");
-    expect((await getFormAccess(db, await actorOf(await user()), link.token)).state).toBe("taken");
-    await expect(submitForm(db, leader, link.token, form())).rejects.toThrow(/já foi enviado/);
-    expect((await myRequests(db, leader)).map((m) => m.id)).toContain(link.requestId);
+    expect((await getFormAccess(db, leader, requestId)).state).toBe("closed");
+    await expect(submitForm(db, leader, requestId, form())).rejects.toThrow(/já foi enviado/);
+    expect((await myRequests(db, leader)).map((m) => m.id)).toContain(requestId);
   });
 });
 
 describe("arquivos opcionais", () => {
   it("até 5 arquivos privados; conteúdo conferido; só a administração baixa", async () => {
-    const admin = await actorOf(await user("centauri_admin"));
-    const link = await createFormLink(db, admin, { orgName: "Clube Arquivos" });
-    const leader = await actorOf(await user());
+    const { admin, leader, requestId } = await claimed("Clube Arquivos");
     const storage = new MemoryStorage();
     await expect(
-      prepareRequestFile(db, storage, leader, link.token, { fileName: "video.mp4", size: 10 }),
+      prepareRequestFile(db, storage, leader, requestId, { fileName: "video.mp4", size: 10 }),
     ).rejects.toThrow(/PDF ou imagem/);
     await expect(
-      prepareRequestFile(db, storage, leader, link.token, { fileName: "a.pdf", size: 11 * 1024 * 1024 }),
+      prepareRequestFile(db, storage, leader, requestId, { fileName: "a.pdf", size: 11 * 1024 * 1024 }),
     ).rejects.toThrow(/10 MB/);
-    const fake = await prepareRequestFile(db, storage, leader, link.token, { fileName: "falso.pdf", size: 5 });
+    const fake = await prepareRequestFile(db, storage, leader, requestId, { fileName: "falso.pdf", size: 5 });
     storage.put(fake.path, new TextEncoder().encode("olá!!"));
     await expect(
-      confirmRequestFile(db, storage, leader, link.token, { path: fake.path, originalName: "falso.pdf" }),
+      confirmRequestFile(db, storage, leader, requestId, { path: fake.path, originalName: "falso.pdf" }),
     ).rejects.toThrow();
     expect(storage.files.has(fake.path)).toBe(false);
     for (let i = 0; i < MAX_REQUEST_FILES; i++) {
-      const p = await prepareRequestFile(db, storage, leader, link.token, { fileName: `doc${i}.pdf`, size: 14 });
+      const p = await prepareRequestFile(db, storage, leader, requestId, { fileName: `doc${i}.pdf`, size: 14 });
       storage.put(p.path, new TextEncoder().encode("%PDF-1.4 teste"));
-      await confirmRequestFile(db, storage, leader, link.token, { path: p.path, originalName: `doc${i}.pdf` });
+      await confirmRequestFile(db, storage, leader, requestId, { path: p.path, originalName: `doc${i}.pdf` });
     }
     await expect(
-      prepareRequestFile(db, storage, leader, link.token, { fileName: "extra.pdf", size: 14 }),
+      prepareRequestFile(db, storage, leader, requestId, { fileName: "extra.pdf", size: 14 }),
     ).rejects.toThrow(/no máximo 5/);
-    const page = await getRequestForAdmin(db, admin, link.requestId);
+    const page = await getRequestForAdmin(db, admin, requestId);
     expect(page?.files).toHaveLength(MAX_REQUEST_FILES);
     const fileId = page!.files[0]!.id;
     expect(await requestFileLink(db, storage, admin, fileId)).toMatch(/^memory:\/\/download\//);
@@ -209,14 +226,14 @@ describe("painel da administração", () => {
   });
 
   it("pedir ajustes reabre o formulário para o mesmo responsável", async () => {
-    const { admin, leaderId, requestId, token } = await submitted();
+    const { admin, leaderId, requestId } = await submitted();
     await startReview(db, admin, { requestId });
     await requestChanges(db, admin, { requestId, message: "Informe o site oficial da equipe." });
     const leader = await actorOf(leaderId);
-    const access = await getFormAccess(db, leader, token);
+    const access = await getFormAccess(db, leader, requestId);
     expect(access.state).toBe("open");
     if (access.state === "open") expect(access.request.changesMessage).toMatch(/site oficial/);
-    await submitForm(db, leader, token, form({ website: "https://equipe.example" }));
+    await submitForm(db, leader, requestId, form({ website: "https://equipe.example" }));
     const [r] = await db.select().from(organizationRequests).where(eq(organizationRequests.id, requestId));
     expect(r?.status).toBe("received");
     const notes = await db.select().from(notifications).where(eq(notifications.userId, leaderId));
@@ -224,11 +241,30 @@ describe("painel da administração", () => {
   });
 
   it("aprovação cria a organização e liga o responsável como administrador, sem assinatura", async () => {
-    const { admin, leaderId, requestId } = await submitted({ orgName: "Equipe Aprovada Órbita" });
+    const { admin, leader, leaderId, requestId } = await claimed("Equipe Aprovada Órbita");
+    const storage = new MemoryStorage();
+    await setRequestLogo(db, leader, requestId, { storage, bytes: png() });
+    await expect(
+      setRequestLogo(db, leader, requestId, { storage, bytes: new TextEncoder().encode("não é imagem") }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await submitForm(db, leader, requestId, form({ orgName: "Equipe Aprovada Órbita" }));
+    await expect(setRequestLogo(db, leader, requestId, { storage, bytes: png() })).rejects.toThrow(/já foi enviado/);
     await saveAdminNotes(db, admin, { requestId, notes: "Conferido pelo Instagram da equipe." });
     const org = await approveRequest(db, admin, { requestId, note: "Bem-vindos!" });
     const [created] = await db.select().from(organizations).where(eq(organizations.id, org.id));
-    expect(created).toMatchObject({ type: "team", status: "active", name: "Equipe Aprovada Órbita" });
+    expect(created).toMatchObject({
+      type: "team",
+      status: "active",
+      name: "Equipe Aprovada Órbita",
+      website: "https://exemplo.org",
+      socialLinks: "@equipefoguete",
+      foundedOn: "2022-03-01",
+      city: "Campinas",
+      state: "SP",
+    });
+    // O logo enviado na solicitação vira o logo da página pública.
+    expect(created?.logoPath).toMatch(/^org-logos\/[0-9a-f-]{36}\.png$/);
+    expect(storage.files.has(created!.logoPath!)).toBe(true);
     const [m] = await db
       .select()
       .from(memberships)
@@ -278,7 +314,7 @@ describe("painel da administração", () => {
       db.execute(sql`update organization_request_history set note = 'x' where request_id = ${link.requestId}`),
     ).rejects.toThrow();
     // Formulário de solicitação recusada não abre mais.
-    expect((await getFormAccess(db, await actorOf(await user()), link.token)).state).toBe("closed");
+    expect((await claimFormLink(db, await actorOf(await user()), link.token)).state).toBe("invalid");
   });
 
   it("cadastrado comum não cria organização direto nem aprova a própria solicitação", async () => {
