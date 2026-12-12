@@ -123,6 +123,7 @@ Níveis: visitante (sem sessão), conta gratuita (cadastrado), Membro Apoiador (
 | `supporter_link.request` — pedir a vinculação da assinatura do Instagram | Cadastrado |
 | `supporters.manage` — aprovar, rejeitar, renovar, suspender, ver histórico | Adm. Centauri, superadm. |
 | `material.download` de material `affiliates` | Também o Membro Apoiador |
+| `site.manage` — link de assinatura e perguntas frequentes das páginas públicas (D-042) | Adm. Centauri, superadm. |
 
 Conta bloqueada perde todas essas ações. Testes em `policy.test.ts` ("matriz de permissões — Membro Apoiador") e `tests/integration/apoiador.test.ts`.
 

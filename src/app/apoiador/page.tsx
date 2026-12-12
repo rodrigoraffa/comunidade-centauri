@@ -3,8 +3,8 @@ import Link from "next/link";
 import { ActionForm, Field } from "@/components/form";
 import { InlineAction } from "@/components/inline-action";
 import { getDb } from "@/lib/db";
-import { serverEnv } from "@/lib/env";
 import { getCurrentActor } from "@/modules/accounts/session";
+import { instagramSubscribeUrl, publishedFaqs, supporterPriceNote } from "@/modules/site";
 import { HISTORY_EVENT_LABELS, instagramPlan, mySupporterStatus, signupInstagramHandle } from "@/modules/supporters";
 import { cancelSupporterRequestAction, requestSupporterLinkAction } from "./actions";
 
@@ -19,12 +19,14 @@ const fmtDate = (d: Date | null | undefined) =>
 export default async function SupporterPage() {
   const db = getDb();
   const actor = await getCurrentActor();
-  const [plan, status, savedHandle] = await Promise.all([
+  const [plan, status, savedHandle, instagramUrl, priceNote, faqs] = await Promise.all([
     instagramPlan(db),
     mySupporterStatus(db, actor),
     signupInstagramHandle(db, actor),
+    instagramSubscribeUrl(db),
+    supporterPriceNote(db),
+    publishedFaqs(db, "apoiador"),
   ]);
-  const instagramUrl = serverEnv().INSTAGRAM_PROFILE_URL;
   const req = status?.request;
   const aff = status?.affiliation;
 
@@ -38,6 +40,11 @@ export default async function SupporterPage() {
         <p className="max-w-2xl text-slate-700">
           A ciência conecta pessoas. Como Membro Apoiador, você participa da Comunidade Centauri e contribui diretamente
           para manter e ampliar as iniciativas de divulgação científica do Clube de Astronomia Centauri.
+        </p>
+        <p className="max-w-2xl text-sm text-slate-700">
+          A assinatura é individual e feita só pelo Instagram do Clube. A Comunidade Centauri não faz cobranças e não
+          pede dados de pagamento.
+          {priceNote ? <strong className="block pt-1 text-slate-900">{priceNote}</strong> : null}
         </p>
         {plan && plan.benefits.length > 0 ? (
           <div>
@@ -144,6 +151,44 @@ export default async function SupporterPage() {
           )}
         </section>
       )}
+
+      {!status?.active ? (
+        <section className="card space-y-2" aria-labelledby="ja-assino">
+          <h2 id="ja-assino" className="text-xl font-semibold">
+            Já sou assinante no Instagram
+          </h2>
+          <p className="text-sm text-slate-700">
+            {actor.userId
+              ? "Informe acima o @ que assinou o Clube e mande por mensagem direta o código que aparecer. A equipe confere e libera o seu acesso."
+              : "Crie sua conta pelo botão “Já assinei: criar minha conta” e informe o @ que assinou o Clube. Se já tem conta, entre e peça a vinculação nesta página."}{" "}
+            Ser assinante no Instagram não libera o acesso sozinho: a equipe sempre confere antes.
+          </p>
+        </section>
+      ) : null}
+
+      {faqs.length > 0 ? (
+        <section className="space-y-3" aria-labelledby="perguntas">
+          <h2 id="perguntas" className="text-xl font-semibold">
+            Perguntas frequentes
+          </h2>
+          <div className="space-y-2">
+            {faqs.map((f) => (
+              <details key={f.id} className="card">
+                <summary className="cursor-pointer font-medium">{f.question}</summary>
+                <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{f.answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <p className="text-sm text-slate-700">
+        Quer ver o que é gratuito e o que é exclusivo?{" "}
+        <Link href="/planos" className="link">
+          Compare os planos
+        </Link>
+        .
+      </p>
     </div>
   );
 }

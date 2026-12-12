@@ -741,6 +741,8 @@ describe("matriz de permissões — Membro Apoiador (D-039)", () => {
   });
   row("supporter_link.request", none, { ...S9("S"), visitante: "-" });
   row("supporters.manage", none, { ...S9("-"), admCentauri: "S", superadm: "S" });
+  // D-042: link de assinatura e perguntas frequentes das páginas públicas.
+  row("site.manage", none, { ...S9("-"), admCentauri: "S", superadm: "S" });
 
   const supporter: Actor = { ...PERSONAS.cadastrado, entitlements: { exclusiveMaterials: false, supporter: true } };
   const audience = (level: "public" | "registered" | "supporters"): Resource => ({ kind: "audience", level });

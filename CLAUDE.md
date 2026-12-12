@@ -19,7 +19,7 @@ Conectar escolas, professores, estudantes e grupos independentes; apoiar a cria�
 
 - Arquitetura: Alternativa A — monólito modular em Next.js + TypeScript, PostgreSQL no Supabase (região São Paulo), hospedagem Vercel. Aprovada em 07/12/2026.
 - Orçamento: **custo zero** de infraestrutura até a cobrança de filiações começar. Usar apenas planos gratuitos.
-- Cobrança real só depois do CNPJ do Clube. Até lá, pagamentos apenas em sandbox.
+- Assinatura paga só individual e pelo Instagram; o site não cobra nem simula pagamentos (D-042, 12/12/2026).
 - Demais decisões aprovadas do Documento Mestre, seção 17.1.
 
 ## Restrições (não fazer sem aprovação expressa do Rodrigo)
@@ -32,7 +32,7 @@ Conectar escolas, professores, estudantes e grupos independentes; apoiar a cria�
 
 ## Organização do código
 
-Monólito modular. Cada módulo em `src/modules/<modulo>/` com suas regras, consultas, validações e testes. Módulos: `accounts`, `organizations`, `permissions`, `forums`, `moderation`, `library` (inclui Makers), `content`, `calendar`, `affiliations` (inclui pagamentos), `courses`, `wizard`, `seal`, `support`, `notifications`, `admin`, `audit`, `supporters` (Membro Apoiador, D-039). Arquivos ficam no adaptador `src/adapters/storage`; feeds em `src/adapters/feeds`; pagamentos em `src/adapters/payments` (hoje só o simulador).
+Monólito modular. Cada módulo em `src/modules/<modulo>/` com suas regras, consultas, validações e testes. Módulos: `accounts`, `organizations`, `permissions`, `forums`, `moderation`, `library` (inclui Makers), `content`, `calendar`, `affiliations` (inclui pagamentos), `courses`, `wizard`, `seal`, `support`, `notifications`, `admin`, `audit`, `supporters` (Membro Apoiador, D-039), `site` (link de assinatura e perguntas frequentes, D-042). Arquivos ficam no adaptador `src/adapters/storage`; feeds em `src/adapters/feeds`; pagamentos em `src/adapters/payments` (desligado: o site não cobra, D-042).
 
 - Módulos conversam por funções exportadas em `index.ts`, nunca importando arquivos internos de outro módulo.
 - Serviços externos (pagamento, e-mail, armazenamento, fontes de conteúdo) ficam atrás de adaptadores em `src/adapters/`.

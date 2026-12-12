@@ -33,7 +33,7 @@ function readPlan(fd: FormData): PlanInput {
 
 function done(message: string): FormState {
   revalidatePath("/admin/planos");
-  revalidatePath("/filiacao");
+  revalidatePath("/planos");
   return { status: "success", message };
 }
 
