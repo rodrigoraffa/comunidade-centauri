@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-12 — Conteúdos do Clube completos (D-044)
+- Nova página `/conteudos` com todos os artigos do blog e todos os episódios do CentauriCast, mais os cursos do Clube, com abas, busca e paginação.
+- Importação do arquivo completo do blog pelo mapa do site, em lotes de 50 (rotina diária e botão "Importar arquivo do blog" no painel), sem duplicar artigos que também vêm pelo feed.
+- `/podcast` e a seção "Conteúdos do Clube" da Biblioteca levam à página nova; `/blog` segue como vitrine para visitantes. Menu "Clube Centauri" mostra "Conteúdos do Clube" para quem entrou.
+- Painel do conteúdo com busca por título e contagem de artigos e episódios.
+- Testes unitários do mapa do site e de integração do arquivo, do reaproveitamento pelo feed e da lista paginada.
+
 ## 2026-12-12 — Cadastro de organizações por solicitação (D-043, PR 2)
 - Página pública `/cadastrar-organizacao` com o processo, pedido de contato sem conta e perguntas frequentes.
 - Formulário completo por link pessoal (`/cadastrar-organizacao/formulario/...`), com conta, até 5 arquivos privados e ajustes pelo mesmo link.

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
 import {
   isResourceLevel,
@@ -20,6 +21,8 @@ const one = (v: string | string[] | undefined) => (typeof v === "string" ? v.tri
 export default async function ResourcesPage({ searchParams }: PageProps<"/biblioteca/recursos">) {
   const sp = await searchParams;
   const sectionParam = one(sp.secao);
+  // Os conteúdos do Clube (blog completo, CentauriCast e cursos) ganharam página própria.
+  if (sectionParam === "club") redirect("/conteudos");
   const section = isResourceSection(sectionParam) ? sectionParam : "digital";
   const levelParam = one(sp.nivel);
   const level = isResourceLevel(levelParam) ? levelParam : undefined;
@@ -52,7 +55,7 @@ export default async function ResourcesPage({ searchParams }: PageProps<"/biblio
         {Object.entries(RESOURCE_SECTIONS).map(([key, label]) => (
           <Link
             key={key}
-            href={`/biblioteca/recursos?secao=${key}`}
+            href={key === "club" ? "/conteudos" : `/biblioteca/recursos?secao=${key}`}
             aria-current={key === section ? "page" : undefined}
             className={key === section ? "btn-primary" : "btn-secondary"}
           >

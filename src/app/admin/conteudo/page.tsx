@@ -2,27 +2,48 @@ import type { Metadata } from "next";
 import { InlineAction } from "@/components/inline-action";
 import { getDb } from "@/lib/db";
 import { requireAdmin } from "@/modules/accounts/session";
-import { listContentForAdmin, recentImportRuns, SOURCE_LABELS, type ContentSource } from "@/modules/content";
-import { curateContentAction, importNowAction } from "./actions";
+import {
+  countContentBySource,
+  listContentForAdmin,
+  recentImportRuns,
+  SOURCE_LABELS,
+  type ContentSource,
+} from "@/modules/content";
+import { curateContentAction, importBlogArchiveAction, importNowAction } from "./actions";
 
 export const metadata: Metadata = { title: "Blog e CentauriCast" };
+
+// O lote do arquivo do blog lê dezenas de páginas do site do Clube.
+export const maxDuration = 60;
 
 const fmt = (d: Date) =>
   d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
 
 export default async function AdminContentPage({ searchParams }: PageProps<"/admin/conteudo">) {
   const actor = await requireAdmin("content.manage");
-  const source: ContentSource = (await searchParams).fonte === "blog" ? "blog" : "podcast";
+  const sp = await searchParams;
+  const source: ContentSource = sp.fonte === "blog" ? "blog" : "podcast";
+  const q = typeof sp.q === "string" ? sp.q.slice(0, 100) : "";
   const db = getDb();
-  const [items, runs] = await Promise.all([listContentForAdmin(db, actor, source), recentImportRuns(db, actor)]);
+  const [items, runs, counts] = await Promise.all([
+    listContentForAdmin(db, actor, source, q),
+    recentImportRuns(db, actor),
+    countContentBySource(db),
+  ]);
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">Blog e CentauriCast</h1>
-        <InlineAction action={importNowAction} fields={{}} label="Importar agora" variant="primary" />
+        <div className="flex flex-wrap gap-2">
+          <InlineAction action={importBlogArchiveAction} fields={{}} label="Importar arquivo do blog" />
+          <InlineAction action={importNowAction} fields={{}} label="Importar agora" variant="primary" />
+        </div>
       </div>
       <p className="text-sm text-slate-700">
-        A importação automática roda uma vez por dia. Títulos e resumos corrigidos aqui não são sobrescritos.
+        A importação automática roda uma vez por dia: feeds do blog e do CentauriCast e mais um lote de artigos antigos
+        do blog (o feed do site só traz os 20 mais recentes). &ldquo;Importar arquivo do blog&rdquo; traz até 50 artigos
+        antigos por clique. Títulos e resumos corrigidos aqui não são sobrescritos. Visíveis hoje: {counts.blog} artigos
+        e {counts.podcast} episódios.
       </p>
 
       <section className="space-y-2" aria-labelledby="execucoes">
@@ -55,6 +76,19 @@ export default async function AdminContentPage({ searchParams }: PageProps<"/adm
           </a>
         ))}
       </nav>
+
+      <form role="search" action="/admin/conteudo" className="flex flex-wrap items-end gap-2">
+        <input type="hidden" name="fonte" value={source} />
+        <div className="space-y-1">
+          <label htmlFor="q" className="block text-sm font-medium">
+            Buscar pelo título
+          </label>
+          <input id="q" name="q" defaultValue={q} maxLength={100} className="input" />
+        </div>
+        <button type="submit" className="btn-secondary">
+          Buscar
+        </button>
+      </form>
 
       <ul className="space-y-3">
         {items.map((it) => (

@@ -17,6 +17,8 @@ const serverSchema = z.object({
   /** Feeds importados (endereços são configuração). Sem valor, a fonte fica desligada. */
   BLOG_FEED_URL: z.string().url().startsWith("https://").optional(),
   PODCAST_FEED_URL: z.string().url().startsWith("https://").optional(),
+  /** Mapa de artigos do blog (arquivo completo). Sem valor, usa /blog-posts-sitemap.xml do site do BLOG_FEED_URL. */
+  BLOG_SITEMAP_URL: z.string().url().startsWith("https://").optional(),
   /**
    * Provedor de pagamento. Só "simulated" existe por enquanto (D-022): nenhum
    * dinheiro real circula. Sem valor, a contratação de filiações fica desligada.

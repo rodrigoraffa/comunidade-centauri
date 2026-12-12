@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { getCurrentActor } from "@/modules/accounts/session";
 import { ANONYMOUS } from "@/modules/permissions";
-import { listContent } from "@/modules/content";
+import { countContentBySource, listContent } from "@/modules/content";
 
 // Lido do banco a cada visita: a importação diária precisa aparecer sem novo build.
 export const dynamic = "force-dynamic";
@@ -13,10 +14,12 @@ export const metadata: Metadata = { title: "Blog do Clube Centauri" };
 const fmt = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "long" });
 
 export default async function BlogPage() {
-  // Área pública (D-040): visitantes veem as notícias mais recentes (destaques primeiro); com conta, a lista toda.
+  // Área pública (D-040): visitantes veem as notícias mais recentes (destaques primeiro);
+  // com conta, o blog completo fica em "Conteúdos do Clube", com busca e paginação.
   const actor = await getCurrentActor().catch(() => ANONYMOUS);
-  const visitor = !actor.userId;
-  const items = await listContent(getDb(), "blog", { limit: visitor ? 6 : 50 });
+  if (actor.userId) redirect("/conteudos?tipo=blog");
+  const db = getDb();
+  const [items, counts] = await Promise.all([listContent(db, "blog", { limit: 6 }), countContentBySource(db)]);
   return (
     <div className="space-y-6">
       <div>
@@ -51,12 +54,12 @@ export default async function BlogPage() {
           ))}
         </ul>
       )}
-      {visitor && items.length > 0 ? (
+      {items.length > 0 ? (
         <p className="text-sm text-slate-700">
           <Link href="/cadastrar" className="link">
             Crie sua conta gratuita
           </Link>{" "}
-          para ver todos os artigos e acompanhar a Comunidade.
+          para ver todos os {counts.blog} artigos e os {counts.podcast} episódios do CentauriCast.
         </p>
       ) : null}
     </div>
