@@ -902,3 +902,105 @@ export const siteFaqs = pgTable("site_faqs", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// ---------------------------------------------------------------------------
+// Solicitações de organizações (D-043)
+// ---------------------------------------------------------------------------
+
+export const ORGANIZATION_REQUEST_STATUSES = [
+  "awaiting_form",
+  "received",
+  "in_review",
+  "changes_requested",
+  "approved",
+  "rejected",
+] as const;
+export const organizationRequestStatusEnum = pgEnum("organization_request_status", ORGANIZATION_REQUEST_STATUSES);
+
+export const ORGANIZATION_REQUEST_KINDS = [
+  "astronomy_club",
+  "science_club",
+  "rocket_team",
+  "robotics_team",
+  "study_group",
+  "school",
+  "other",
+] as const;
+export const organizationRequestKindEnum = pgEnum("organization_request_kind", ORGANIZATION_REQUEST_KINDS);
+
+export const ORGANIZATION_REQUEST_EVENTS = [
+  "contact",
+  "link_created",
+  "submitted",
+  "in_review",
+  "changes_requested",
+  "note",
+  "approved",
+  "rejected",
+] as const;
+export const organizationRequestEventEnum = pgEnum("organization_request_event", ORGANIZATION_REQUEST_EVENTS);
+
+export const organizationRequests = pgTable("organization_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  status: organizationRequestStatusEnum("status").notNull().default("awaiting_form"),
+  formTokenHash: text("form_token_hash"),
+  formTokenExpiresAt: timestamp("form_token_expires_at", { withTimezone: true }),
+  contactName: text("contact_name"),
+  contactEmail: citext("contact_email"),
+  contactMessage: text("contact_message"),
+  contactIpHash: text("contact_ip_hash"),
+  orgName: text("org_name").notNull(),
+  kind: organizationRequestKindEnum("kind"),
+  linkedInstitution: text("linked_institution"),
+  city: text("city"),
+  state: char("state", { length: 2 }),
+  website: text("website"),
+  socialLinks: text("social_links"),
+  leaderUserId: uuid("leader_user_id"),
+  leaderFullName: text("leader_full_name"),
+  leaderEmail: citext("leader_email"),
+  leaderPhone: text("leader_phone"),
+  leaderRole: text("leader_role"),
+  leaderRelationship: text("leader_relationship"),
+  scienceAreas: text("science_areas")
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  description: text("description"),
+  foundedOn: date("founded_on", { mode: "string" }),
+  approxMembers: integer("approx_members"),
+  projects: text("projects"),
+  competitions: text("competitions"),
+  changesMessage: text("changes_message"),
+  decisionNote: text("decision_note"),
+  adminNotes: text("admin_notes"),
+  reviewedBy: uuid("reviewed_by"),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  organizationId: uuid("organization_id"),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }),
+  createdBy: uuid("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const ORGANIZATION_REQUEST_FILE_TYPES = ["pdf", "png", "jpeg", "webp"] as const;
+
+export const organizationRequestFiles = pgTable("organization_request_files", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  requestId: uuid("request_id").notNull(),
+  storagePath: text("storage_path").notNull(),
+  originalName: text("original_name").notNull(),
+  fileType: text("file_type").$type<(typeof ORGANIZATION_REQUEST_FILE_TYPES)[number]>().notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  uploadedBy: uuid("uploaded_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const organizationRequestHistory = pgTable("organization_request_history", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  requestId: uuid("request_id").notNull(),
+  event: organizationRequestEventEnum("event").notNull(),
+  actorId: uuid("actor_id"),
+  note: text("note"),
+  occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+});

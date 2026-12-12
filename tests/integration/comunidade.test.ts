@@ -55,6 +55,21 @@ import { createAuthUser, createTestDb } from "../helpers/db";
 const { db, close } = createTestDb();
 afterAll(close);
 
+// D-043: só a administração cria organizações diretamente; o responsável vira administrador.
+let staffId: string | undefined;
+async function staff() {
+  staffId ??= await createAuthUser(db);
+  await db.insert(platformRoles).values({ userId: staffId, role: "centauri_admin" }).onConflictDoNothing();
+  return loadActor(db, staffId);
+}
+const groupLedBy = async (
+  leaderId: string,
+  input: Parameters<typeof createIndependentGroup>[2],
+  logo?: Parameters<typeof createIndependentGroup>[3],
+) => createIndependentGroup(db, await staff(), input, logo, { leaderId });
+const schoolLedBy = async (leaderId: string, input: Parameters<typeof requestSchool>[2]) =>
+  requestSchool(db, await staff(), input, { leaderId });
+
 async function user(role?: "moderator" | "centauri_admin" | "super_admin", name?: string) {
   const id = await createAuthUser(db, { displayName: name });
   if (role) await db.insert(platformRoles).values({ userId: id, role });
@@ -78,25 +93,27 @@ async function publicForum() {
 }
 
 describe("organizações", () => {
-  it("qualquer cadastrado cria grupo independente e vira administrador; visitante não", async () => {
+  it("só a administração cria organização direto; o responsável indicado vira administrador (D-043)", async () => {
     const id = await user();
-    const org = await createIndependentGroup(db, await actorOf(id), { name: "Grupo Órion de Testes" });
+    const org = await groupLedBy(id, { name: "Grupo Órion de Testes" });
     expect(org.slug).toMatch(/^grupo-orion-de-testes/);
     expect((await membershipOf(org.id, id))?.role).toBe("group_admin");
     await expect(createIndependentGroup(db, ANONYMOUS, { name: "Sem conta" })).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(createIndependentGroup(db, await actorOf(id), { name: "Grupo Livre" })).rejects.toBeInstanceOf(
+      ForbiddenError,
+    );
+    await expect(requestSchool(db, await actorOf(id), { name: "Escola Livre" })).rejects.toBeInstanceOf(ForbiddenError);
   });
 
   it("escola fica pendente até a administração aprovar; INEP não se repete", async () => {
     const requester = await user();
     const inep = String(Math.floor(10_000_000 + Math.random() * 89_999_999));
-    const school = await requestSchool(db, await actorOf(requester), { name: "Escola Estadual Teste", inepCode: inep });
+    const school = await schoolLedBy(requester, { name: "Escola Estadual Teste", inepCode: inep });
     const [row] = await db.select().from(organizations).where(eq(organizations.id, school.id));
     expect(row?.status).toBe("pending");
     // Pendente: não aparece para visitantes.
     expect(await getOrganizationPage(db, ANONYMOUS, school.slug)).toBeNull();
-    await expect(requestSchool(db, await actorOf(await user()), { name: "Outra", inepCode: inep })).rejects.toThrow(
-      /INEP/,
-    );
+    await expect(schoolLedBy(await user(), { name: "Outra", inepCode: inep })).rejects.toThrow(/INEP/);
     // Clube só depois da aprovação.
     await expect(createClub(db, await actorOf(requester), { schoolId: school.id, name: "Clube Cedo" })).rejects.toThrow(
       /aprovada/,
@@ -121,7 +138,7 @@ describe("organizações", () => {
 
   it("página pública mostra só responsáveis adultos e contagem, não a lista de participantes", async () => {
     const adminId = await user(undefined, "Responsável Visível");
-    const org = await createIndependentGroup(db, await actorOf(adminId), { name: "Grupo Página Pública" });
+    const org = await groupLedBy(adminId, { name: "Grupo Página Pública" });
     const memberId = await user(undefined, "Participante Discreto");
     await requestMembership(db, await actorOf(memberId), org.id);
     const m = await membershipOf(org.id, memberId);
@@ -138,7 +155,7 @@ describe("organizações", () => {
 
   it("pedido de entrada, aprovação, papel, remoção e saída", async () => {
     const adminId = await user();
-    const org = await createIndependentGroup(db, await actorOf(adminId), { name: "Grupo Participantes" });
+    const org = await groupLedBy(adminId, { name: "Grupo Participantes" });
     const admin = await actorOf(adminId);
     const a = await user();
     await requestMembership(db, await actorOf(a), org.id);
@@ -169,7 +186,7 @@ describe("organizações", () => {
 
   it("convite por link: só o e-mail convidado aceita, uma vez", async () => {
     const adminId = await user();
-    const org = await createIndependentGroup(db, await actorOf(adminId), { name: "Grupo Convites" });
+    const org = await groupLedBy(adminId, { name: "Grupo Convites" });
     const admin = await actorOf(adminId);
     const invited = await user();
     const { path } = await createInvitation(db, admin, {
@@ -209,12 +226,7 @@ describe("logo das organizações", () => {
   it("cria grupo com logo, mostra na lista e entrega pela regra de visibilidade", async () => {
     const storage = new MemoryStorage();
     const adminId = await user();
-    const org = await createIndependentGroup(
-      db,
-      await actorOf(adminId),
-      { name: "Grupo Com Logo", type: "team" },
-      { storage, bytes: png() },
-    );
+    const org = await groupLedBy(adminId, { name: "Grupo Com Logo", type: "team" }, { storage, bytes: png() });
     const [row] = await db.select().from(organizations).where(eq(organizations.id, org.id));
     expect(row!.logoPath).toMatch(/^org-logos\/[0-9a-f-]{36}\.png$/);
     expect(storage.files.has(row!.logoPath!)).toBe(true);
@@ -228,9 +240,9 @@ describe("logo das organizações", () => {
     const storage = new MemoryStorage();
     const adminId = await user();
     const svg = new TextEncoder().encode("<svg><script>alert(1)</script></svg>");
-    await expect(
-      createIndependentGroup(db, await actorOf(adminId), { name: "Grupo Logo Ruim" }, { storage, bytes: svg }),
-    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(groupLedBy(adminId, { name: "Grupo Logo Ruim" }, { storage, bytes: svg })).rejects.toBeInstanceOf(
+      ValidationError,
+    );
     expect(storage.files.size).toBe(0);
     const found = await db.select().from(organizations).where(eq(organizations.name, "Grupo Logo Ruim"));
     expect(found).toHaveLength(0);
@@ -251,12 +263,7 @@ describe("logo das organizações", () => {
     const storage = new MemoryStorage();
     const adminId = await user();
     const memberId = await user();
-    const org = await createIndependentGroup(
-      db,
-      await actorOf(adminId),
-      { name: "Grupo Troca Logo" },
-      { storage, bytes: png() },
-    );
+    const org = await groupLedBy(adminId, { name: "Grupo Troca Logo" }, { storage, bytes: png() });
     await requestMembership(db, await actorOf(memberId), org.id);
     const m = await membershipOf(org.id, memberId);
     await reviewMembership(db, await actorOf(adminId), { membershipId: m!.id, approve: true });
@@ -294,7 +301,7 @@ describe("logo das organizações", () => {
   it("logo de escola pendente não aparece para quem está fora", async () => {
     const storage = new MemoryStorage();
     const adminId = await user();
-    const school = await requestSchool(db, await actorOf(adminId), { name: "Escola Logo Pendente" });
+    const school = await schoolLedBy(adminId, { name: "Escola Logo Pendente" });
     await setOrganizationLogo(db, await actorOf(adminId), school.id, { storage, bytes: png() });
     expect(await getOrganizationLogo(db, ANONYMOUS, school.slug)).toBeNull();
     expect(await getOrganizationLogo(db, await actorOf(await user()), school.slug)).toBeNull();
@@ -307,8 +314,8 @@ describe("Superclube", () => {
     const superId = await user("super_admin");
     const adminCentauri = await user("centauri_admin");
     const ownerId = await user();
-    const org = await createIndependentGroup(db, await actorOf(ownerId), { name: "Grupo Superclube Teste" });
-    const other = await createIndependentGroup(db, await actorOf(ownerId), { name: "Grupo Segundo Candidato" });
+    const org = await groupLedBy(ownerId, { name: "Grupo Superclube Teste" });
+    const other = await groupLedBy(ownerId, { name: "Grupo Segundo Candidato" });
 
     for (const actor of [ANONYMOUS, await actorOf(ownerId), await actorOf(adminCentauri)]) {
       await expect(setSuperclub(db, actor, { organizationId: org.id, superclub: true })).rejects.toBeInstanceOf(
@@ -316,7 +323,7 @@ describe("Superclube", () => {
       );
     }
 
-    const school = await requestSchool(db, await actorOf(ownerId), { name: "Escola Não Superclube" });
+    const school = await schoolLedBy(ownerId, { name: "Escola Não Superclube" });
     await expect(
       setSuperclub(db, await actorOf(superId), { organizationId: school.id, superclub: true }),
     ).rejects.toThrow(/grupo independente ativo/);
@@ -351,8 +358,8 @@ describe("Superclube", () => {
 
   it("o banco impede dois Superclubes e Superclube com organização-mãe", async () => {
     const ownerId = await user();
-    const a = await createIndependentGroup(db, await actorOf(ownerId), { name: "Grupo Banco Um" });
-    const b = await createIndependentGroup(db, await actorOf(ownerId), { name: "Grupo Banco Dois" });
+    const a = await groupLedBy(ownerId, { name: "Grupo Banco Um" });
+    const b = await groupLedBy(ownerId, { name: "Grupo Banco Dois" });
     await db.update(organizations).set({ type: "independent_group" }).where(eq(organizations.type, "superclub"));
     await db.update(organizations).set({ type: "superclub" }).where(eq(organizations.id, a.id));
     await expect(
@@ -399,7 +406,7 @@ describe("fóruns", () => {
   it("fórum privado: só participantes leem; acesso selecionado restringe", async () => {
     const adminId = await user("centauri_admin");
     const ownerId = await user();
-    const org = await createIndependentGroup(db, await actorOf(ownerId), { name: "Grupo Fórum Privado" });
+    const org = await groupLedBy(ownerId, { name: "Grupo Fórum Privado" });
     // Sem filiação, o administrador do grupo ainda não cria fórum privado (D-013).
     await expect(
       createPrivateForum(db, await actorOf(ownerId), { organizationId: org.id, name: "Interno" }),
@@ -527,7 +534,7 @@ describe("moderação", () => {
 
   it("administrador do grupo modera fila do fórum privado da própria organização", async () => {
     const ownerId = await user();
-    const org = await createIndependentGroup(db, await actorOf(ownerId), { name: "Grupo Moderação Local" });
+    const org = await groupLedBy(ownerId, { name: "Grupo Moderação Local" });
     const forum = await createPrivateForum(db, await actorOf(await user("centauri_admin")), {
       organizationId: org.id,
       name: "Privado",

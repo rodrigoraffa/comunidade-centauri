@@ -23,6 +23,13 @@ export default async function AdminOrganizationsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Organizações</h1>
+      <p className="text-sm text-slate-700">
+        Clubes, equipes, grupos e escolas novos entram pelas{" "}
+        <Link href="/admin/organizacoes/solicitacoes" className="link">
+          solicitações de organizações
+        </Link>{" "}
+        (D-043). Os pedidos de escola abaixo são do processo antigo.
+      </p>
 
       <section className="space-y-3" aria-labelledby="pendentes">
         <h2 id="pendentes" className="text-lg font-semibold">

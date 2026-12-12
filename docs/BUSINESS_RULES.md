@@ -7,7 +7,7 @@ Fonte: Documento Mestre v1.0, seções 4, 5.6 e 17. Somente regras aprovadas ent
 - Filiação institucional vale 12 meses.
 - Selo Centauri exclusivo para escolas filiadas; filiação não garante o Selo.
 - Filiação individual e de grupo não dão direito ao Selo.
-- Qualquer usuário cadastrado pode criar grupo independente.
+- Organizações (clubes, equipes, grupos de estudo, escolas) entram por solicitação: pedido de contato, formulário enviado pelo Clube e aprovação da administração (D-043). Vínculo com organização não dá assinatura.
 - Participação em grupos mediante convite ou aprovação.
 - Fóruns privados: administração Centauri e escolas filiadas.
 - Sem mensagens privadas na primeira versão.

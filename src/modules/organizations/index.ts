@@ -202,8 +202,22 @@ const groupSchema = z.object({
   type: z.enum(["independent_group", "team", "study_group"]).default("independent_group"),
 });
 
+/** Quem fica como responsável pela organização criada pela administração (D-043). */
+export interface LeaderOption {
+  /** Conta que vira administradora da organização. Padrão: quem criou. */
+  leaderId?: string;
+}
+
+async function checkLeader(db: Db, leaderId: string) {
+  if (!z.uuid().safeParse(leaderId).success) throw new DomainError("leader", "Responsável inválido.");
+  const [p] = await db.select({ id: profiles.id }).from(profiles).where(eq(profiles.id, leaderId)).limit(1);
+  if (!p) throw new DomainError("leader", "Responsável não encontrado.");
+}
+
 /**
- * Qualquer usuário cadastrado cria grupo independente, equipe ou grupo de estudo e vira administrador.
+ * Criação direta de grupo independente, equipe ou grupo de estudo. Desde a D-043 só a
+ * administração Centauri cria organizações; as demais entram por solicitação
+ * (/cadastrar-organizacao). O responsável indicado vira administrador do grupo.
  * O logo é opcional; se a criação falhar depois do envio, a imagem é apagada.
  */
 export async function createIndependentGroup(
@@ -211,12 +225,15 @@ export async function createIndependentGroup(
   actor: Actor,
   input: z.input<typeof groupSchema>,
   logo?: LogoUpload,
+  opts: LeaderOption = {},
 ) {
   authorize(actor, "group.create");
   const data = parseInput(groupSchema, input);
+  const leaderId = opts.leaderId ?? actor.userId!;
+  if (opts.leaderId) await checkLeader(db, opts.leaderId);
   const logoPath = logo ? await storeLogo(logo) : null;
   try {
-    return await insertIndependentGroup(db, actor, data, logoPath);
+    return await insertIndependentGroup(db, actor, data, logoPath, leaderId);
   } catch (e) {
     await discardLogo(logo?.storage ?? null, logoPath);
     throw e;
@@ -228,6 +245,7 @@ async function insertIndependentGroup(
   actor: Actor,
   data: z.output<typeof groupSchema>,
   logoPath: string | null,
+  leaderId: string,
 ) {
   return db.transaction(async (tx) => {
     const slug = await uniqueSlug(tx, data.name);
@@ -247,7 +265,7 @@ async function insertIndependentGroup(
       .returning({ id: organizations.id, slug: organizations.slug });
     await tx.insert(memberships).values({
       organizationId: org!.id,
-      userId: actor.userId!,
+      userId: leaderId,
       role: "group_admin",
       status: "active",
     });
@@ -278,9 +296,16 @@ const schoolSchema = z.object({
  * confirmar (proposta D-015: código INEP + confirmação manual). Quem pede vira
  * administrador institucional quando a escola for aprovada.
  */
-export async function requestSchool(db: Db, actor: Actor, input: z.input<typeof schoolSchema>) {
+export async function requestSchool(
+  db: Db,
+  actor: Actor,
+  input: z.input<typeof schoolSchema>,
+  opts: LeaderOption = {},
+) {
   authorize(actor, "school.request");
   const data = parseInput(schoolSchema, input);
+  const leaderId = opts.leaderId ?? actor.userId!;
+  if (opts.leaderId) await checkLeader(db, opts.leaderId);
   const org = await db.transaction(async (tx) => {
     if (data.inepCode) {
       const [dup] = await tx
@@ -313,7 +338,7 @@ export async function requestSchool(db: Db, actor: Actor, input: z.input<typeof 
       .returning({ id: organizations.id, slug: organizations.slug });
     await tx.insert(memberships).values({
       organizationId: created!.id,
-      userId: actor.userId!,
+      userId: leaderId,
       role: "institutional_admin",
       status: "active",
     });
@@ -332,6 +357,64 @@ export async function requestSchool(db: Db, actor: Actor, input: z.input<typeof 
     return created!;
   });
   return org;
+}
+
+/** Papel de gestão de cada tipo de organização (quem administra). */
+export const MANAGER_ROLE_BY_TYPE: Record<OrganizationType, OrganizationRole> = {
+  school: "institutional_admin",
+  club: "club_coordinator",
+  independent_group: "group_admin",
+  team: "group_admin",
+  study_group: "group_admin",
+  superclub: "group_admin",
+};
+
+/**
+ * Cria a organização de uma solicitação aprovada (D-043), já ativa, com o
+ * responsável como administrador. Roda dentro da transação de quem aprova;
+ * a autorização é feita por quem chama (organization_request.review).
+ */
+export async function insertApprovedOrganization(
+  tx: Db,
+  input: {
+    actorId: string;
+    type: Exclude<OrganizationType, "superclub">;
+    name: string;
+    description: string | null;
+    area: string | null;
+    leaderId: string;
+  },
+) {
+  const slug = await uniqueSlug(tx, input.name);
+  const [org] = await tx
+    .insert(organizations)
+    .values({
+      type: input.type,
+      name: input.name,
+      slug,
+      description: input.description,
+      area: input.area,
+      status: "active",
+      createdBy: input.actorId,
+      reviewedBy: input.actorId,
+      reviewedAt: new Date(),
+    })
+    .returning({ id: organizations.id, slug: organizations.slug });
+  await tx.insert(memberships).values({
+    organizationId: org!.id,
+    userId: input.leaderId,
+    role: MANAGER_ROLE_BY_TYPE[input.type],
+    status: "active",
+  });
+  await recordAudit(tx, {
+    actorId: input.actorId,
+    action: "organization.create",
+    targetType: "organization",
+    targetId: org!.id,
+    organizationId: org!.id,
+    details: { type: input.type, origin: "request" },
+  });
+  return org!;
 }
 
 const reviewSchema = z.object({
@@ -370,7 +453,18 @@ export async function reviewSchool(db: Db, actor: Actor, input: z.input<typeof r
       organizationId: org.id,
       details: data.note ? { note: data.note } : {},
     });
-    await notify(tx, [org.createdBy], {
+    // Avisa o responsável (administrador institucional), que pode não ser quem cadastrou (D-043).
+    const managers = await tx
+      .select({ userId: memberships.userId })
+      .from(memberships)
+      .where(
+        and(
+          eq(memberships.organizationId, data.organizationId),
+          eq(memberships.role, "institutional_admin"),
+          eq(memberships.status, "active"),
+        ),
+      );
+    await notify(tx, [org.createdBy, ...managers.map((m) => m.userId)], {
       kind: "school.review",
       title: data.approve ? `A escola ${org.name} foi aprovada` : `O cadastro da escola ${org.name} foi recusado`,
       body: data.note,

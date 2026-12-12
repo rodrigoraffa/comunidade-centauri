@@ -76,6 +76,10 @@ export const ACTIONS = [
   "supporters.manage",
   // D-042: link de assinatura e perguntas frequentes das páginas públicas.
   "site.manage",
+  // D-043: organizações entram por solicitação com aprovação da administração.
+  "organization_request.contact",
+  "organization_request.submit",
+  "organization_request.review",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -167,7 +171,9 @@ const RULES: Record<Action, Rule> = {
     if (isPostingSuspended(a)) return deny("publicação suspensa");
     return allow("usuário cadastrado");
   },
-  "group.create": (a) => (isRegistered(a) ? allow("usuário cadastrado") : deny("exige cadastro")),
+  // D-043: criação direta só pela administração; os demais usam a solicitação.
+  "group.create": (a) =>
+    isCentauriAdmin(a) ? allow("administração Centauri") : deny("organizações entram por solicitação (D-043)"),
   "membership.request": (a) => (isRegistered(a) ? allow("usuário cadastrado") : deny("exige cadastro")),
 
   "membership.manage": (a, r) => {
@@ -316,7 +322,8 @@ const RULES: Record<Action, Rule> = {
     return deny("só os próprios chamados");
   },
 
-  "school.request": (a) => (isRegistered(a) ? allow("usuário cadastrado") : deny("exige cadastro")),
+  "school.request": (a) =>
+    isCentauriAdmin(a) ? allow("administração Centauri") : deny("escolas entram por solicitação (D-043)"),
 
   "organization.review": (a) =>
     isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri"),
@@ -431,6 +438,14 @@ const RULES: Record<Action, Rule> = {
     isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri"),
 
   "site.manage": (a) => (isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri")),
+
+  // Pedido de contato na página pública: qualquer pessoa (limite por IP no serviço).
+  "organization_request.contact": () => allow("página pública"),
+  // Preencher o formulário: conta cadastrada com o link enviado pelo Clube (conferido no serviço).
+  "organization_request.submit": (a) => (isRegistered(a) ? allow("usuário cadastrado") : deny("exige cadastro")),
+  // Ver, analisar, aprovar e recusar solicitações (inclui dados do responsável). Moderador não.
+  "organization_request.review": (a) =>
+    isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri"),
 
   "admin.panel.access": (a) =>
     isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri"),

@@ -1,7 +1,7 @@
 /** Página do membro e carteirinha virtual (D-036). */
 import { and, eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { auditLog, profiles } from "@/lib/db/schema";
+import { auditLog, platformRoles, profiles } from "@/lib/db/schema";
 import { ValidationError } from "@/lib/errors";
 import { getMemberCard, loadActor, setCardOrganization, updateOwnProfile } from "@/modules/accounts";
 import { createIndependentGroup } from "@/modules/organizations";
@@ -10,6 +10,19 @@ import { createAuthUser, createTestDb } from "../helpers/db";
 
 const { db, close } = createTestDb();
 afterAll(close);
+
+// D-043: só a administração cria organizações diretamente; o responsável vira administrador.
+let staffId: string | undefined;
+async function staff() {
+  staffId ??= await createAuthUser(db);
+  await db.insert(platformRoles).values({ userId: staffId, role: "centauri_admin" }).onConflictDoNothing();
+  return loadActor(db, staffId);
+}
+const groupLedBy = async (
+  leaderId: string,
+  input: Parameters<typeof createIndependentGroup>[2],
+  logo?: Parameters<typeof createIndependentGroup>[3],
+) => createIndependentGroup(db, await staff(), input, logo, { leaderId });
 
 const actorOf = (id: string) => loadActor(db, id);
 
@@ -41,9 +54,9 @@ describe("carteirinha de membro", () => {
   it("escolhe a organização da carteirinha só entre as que a pessoa participa, com auditoria", async () => {
     const id = await createAuthUser(db);
     const other = await createAuthUser(db);
-    const a = await createIndependentGroup(db, await actorOf(id), { name: `Grupo A ${Date.now()}` });
-    const b = await createIndependentGroup(db, await actorOf(id), { name: `Grupo B ${Date.now()}` });
-    const foreign = await createIndependentGroup(db, await actorOf(other), { name: `Grupo C ${Date.now()}` });
+    const a = await groupLedBy(id, { name: `Grupo A ${Date.now()}` });
+    const b = await groupLedBy(id, { name: `Grupo B ${Date.now()}` });
+    const foreign = await groupLedBy(other, { name: `Grupo C ${Date.now()}` });
 
     const card = await getMemberCard(db, await actorOf(id));
     expect(card?.eligibleOrganizations.map((o) => o.id).sort()).toEqual([a.id, b.id].sort());

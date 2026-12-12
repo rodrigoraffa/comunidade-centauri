@@ -9,6 +9,7 @@ import {
   organizationScores,
   profiles,
   topics,
+  platformRoles,
 } from "@/lib/db/schema";
 import { getMemberCard, loadActor } from "@/modules/accounts";
 import { countActivity, getOrganizationCategory, recomputeOrganizationScores } from "@/modules/gamification";
@@ -17,6 +18,21 @@ import { createAuthUser, createTestDb } from "../helpers/db";
 
 const { db, close } = createTestDb();
 afterAll(close);
+
+// D-043: só a administração cria organizações diretamente; o responsável vira administrador.
+let staffId: string | undefined;
+async function staff() {
+  staffId ??= await createAuthUser(db);
+  await db.insert(platformRoles).values({ userId: staffId, role: "centauri_admin" }).onConflictDoNothing();
+  return loadActor(db, staffId);
+}
+const groupLedBy = async (
+  leaderId: string,
+  input: Parameters<typeof createIndependentGroup>[2],
+  logo?: Parameters<typeof createIndependentGroup>[3],
+) => createIndependentGroup(db, await staff(), input, logo, { leaderId });
+const schoolLedBy = async (leaderId: string, input: Parameters<typeof requestSchool>[2]) =>
+  requestSchool(db, await staff(), input, { leaderId });
 
 const DAY = 86_400_000;
 
@@ -27,7 +43,7 @@ describe("categorias dos clubes", () => {
     const member = await createAuthUser(db);
     const suspended = await createAuthUser(db);
     const outsider = await createAuthUser(db);
-    const group = await createIndependentGroup(db, await loadActor(db, owner), { name: `Grupo Pontos ${Date.now()}` });
+    const group = await groupLedBy(owner, { name: `Grupo Pontos ${Date.now()}` });
     await db.insert(memberships).values([
       { organizationId: group.id, userId: member, role: "member", status: "active" },
       { organizationId: group.id, userId: suspended, role: "member", status: "active" },
@@ -79,7 +95,7 @@ describe("categorias dos clubes", () => {
   it("escolas não têm categoria própria", async () => {
     const requester = await createAuthUser(db);
     const inep = String(Math.floor(10_000_000 + Math.random() * 89_999_999));
-    const school = await requestSchool(db, await loadActor(db, requester), { name: "Escola Pontos", inepCode: inep });
+    const school = await schoolLedBy(requester, { name: "Escola Pontos", inepCode: inep });
     expect(await getOrganizationCategory(db, school.id)).toBeNull();
     expect((await countActivity(db, new Date(), [school.id])).size).toBe(0);
   });

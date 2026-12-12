@@ -130,3 +130,11 @@ Ambas com RLS ligada e sem acesso pela API pública.
 | `materials` (alterada) | + `content_item_id` (material complementar de episódio do CentauriCast) |
 
 Função `is_supporter(uuid)` (security definer) só para a conexão do servidor. Tabelas novas com RLS ligada e sem acesso pela API pública.
+
+### Solicitações de organizações (D-043)
+Migração `20261212000200_solicitacoes_organizacoes.sql`.
+- `organization_requests`: pedido de contato (nome, e-mail, mensagem, hash do IP), link do formulário (só hash e validade), identificação, responsável (dados pessoais visíveis só para a administração), atividades, análise (observações internas, pedido de ajustes, decisão, quem decidiu) e a organização criada. Situação: `awaiting_form`, `received`, `in_review`, `changes_requested`, `approved`, `rejected`. Restrições garantem campos obrigatórios após o envio e organização ligada na aprovação.
+- `organization_request_files`: até 5 arquivos (PDF, PNG, JPEG, WebP; 10 MB) no bucket privado `organization-requests`.
+- `organization_request_history`: somente inserção (gatilhos bloqueiam alteração, exclusão e truncate).
+- RLS ligada e privilégios revogados de `anon` e `authenticated` nas três tabelas.
+

@@ -65,14 +65,20 @@ test("visitante vê as organizações, mas entra antes de ver os fóruns (D-040)
   await expectNoSeriousA11yIssues(page);
 });
 
-test("cria grupo independente e convida participante por link", async ({ page }) => {
+test("organização nova entra por solicitação; responsável aprovado convida participante (D-043)", async ({ page }) => {
+  // Criação livre fechada: quem não é da administração vai para o processo de cadastro.
   await login(page, owner.email, "/organizacoes/nova");
-  await expect(page.getByRole("heading", { name: "Criar grupo" })).toBeVisible();
-  await expectNoSeriousA11yIssues(page);
-  const groupForm = page.locator("section", { has: page.getByRole("heading", { name: "Criar grupo" }) });
-  await groupForm.getByLabel("Nome").fill(groupName);
-  await groupForm.getByLabel("Área principal").fill("Astronomia");
-  await groupForm.getByRole("button", { name: "Criar grupo" }).click();
+  await expect(page).toHaveURL(/\/cadastrar-organizacao$/);
+  // Organização aprovada pela administração (o painel exige 2FA; aqui direto no banco).
+  const [org] = await sql<{ id: string; slug: string }[]>(
+    "insert into public.organizations (type, name, slug, area, status) values ('independent_group', $1, $2, 'Astronomia', 'active') returning id, slug",
+    [groupName, `grupo-orion-${stamp}`],
+  );
+  await sql(
+    "insert into public.memberships (organization_id, user_id, role, status) select $1, id, 'group_admin', 'active' from auth.users where email = $2",
+    [org!.id, owner.email],
+  );
+  await page.goto(`/o/${org!.slug}`);
   await expect(page.getByRole("heading", { level: 1, name: groupName })).toBeVisible();
   await expect(page.getByText("Você participa como Administrador do grupo")).toBeVisible();
   await expectNoSeriousA11yIssues(page);

@@ -1,13 +1,20 @@
 import type { Metadata } from "next";
 import { ActionForm, Field, ImageField, Select } from "@/components/form";
+import { redirect } from "next/navigation";
 import { requireUser } from "@/modules/accounts/session";
 import { LOGO_ACCEPT, MAX_LOGO_BYTES } from "@/modules/organizations";
+import { can } from "@/modules/permissions";
 import { createGroupAction, requestSchoolAction } from "@/app/o/actions";
 
 export const metadata: Metadata = { title: "Nova organização" };
 
+/**
+ * Criação direta de organização: só a administração Centauri (D-043). As demais
+ * pessoas seguem o processo de solicitação em /cadastrar-organizacao.
+ */
 export default async function NewOrganizationPage() {
-  await requireUser("/organizacoes/nova");
+  const actor = await requireUser("/organizacoes/nova");
+  if (!can(actor, "group.create")) redirect("/cadastrar-organizacao");
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <section className="card space-y-4" aria-labelledby="grupo">
@@ -15,8 +22,8 @@ export default async function NewOrganizationPage() {
           Criar grupo
         </h1>
         <p className="text-sm text-slate-700">
-          Grupos independentes, equipes e grupos de estudo começam a funcionar na hora. Você será o administrador do
-          grupo.
+          Criação direta pela administração Centauri. O caminho normal é a solicitação aprovada no painel; use esta
+          página só para casos excepcionais. Você será o administrador do grupo.
         </p>
         <ActionForm action={createGroupAction} submitLabel="Criar grupo">
           <Select
@@ -52,8 +59,7 @@ export default async function NewOrganizationPage() {
           Cadastrar escola
         </h2>
         <p className="text-sm text-slate-700">
-          A equipe Centauri confere cada escola antes de ela aparecer na plataforma. Informe o código INEP para
-          agilizar. Depois da aprovação, você poderá criar os clubes da escola.
+          Cadastro direto pela administração Centauri: a escola fica pendente até ser aprovada em Organizações.
         </p>
         <ActionForm action={requestSchoolAction} submitLabel="Enviar pedido de cadastro">
           <Field name="name" label="Nome da escola" required maxLength={160} />

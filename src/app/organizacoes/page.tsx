@@ -28,8 +28,8 @@ export default async function OrganizationsPage({ searchParams }: PageProps<"/or
             <Link href="/organizacoes/minhas" className="btn-secondary">
               Minhas organizações
             </Link>
-            <Link href="/organizacoes/nova" className="btn-primary">
-              Criar grupo ou cadastrar escola
+            <Link href="/cadastrar-organizacao" className="btn-primary">
+              Cadastrar minha organização
             </Link>
           </div>
         ) : (

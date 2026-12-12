@@ -161,12 +161,12 @@ describe("matriz de permissões", () => {
   });
   row("group.create", none, {
     visitante: "-",
-    cadastrado: "S",
-    admGrupo: "S",
-    coordClube: "S",
-    admInst: "S",
-    professor: "S",
-    moderador: "S",
+    cadastrado: "-",
+    admGrupo: "-",
+    coordClube: "-",
+    admInst: "-",
+    professor: "-",
+    moderador: "-",
     admCentauri: "S",
     superadm: "S",
   });
@@ -447,7 +447,7 @@ describe("matriz de permissões", () => {
 
 describe("matriz de permissões — Fase 3", () => {
   const S9 = (v: Code) => Object.fromEntries(PERSONA_NAMES.map((p) => [p, v])) as Record<Persona, Code>;
-  row("school.request", none, { ...S9("S"), visitante: "-" });
+  row("school.request", none, { ...S9("-"), admCentauri: "S", superadm: "S" });
   row("organization.review", none, { ...S9("-"), admCentauri: "S", superadm: "S" });
   row("organization.superclub.assign", none, { ...S9("-"), superadm: "S" });
   row("organization.members.view", orgResource, {
@@ -743,6 +743,9 @@ describe("matriz de permissões — Membro Apoiador (D-039)", () => {
   row("supporters.manage", none, { ...S9("-"), admCentauri: "S", superadm: "S" });
   // D-042: link de assinatura e perguntas frequentes das páginas públicas.
   row("site.manage", none, { ...S9("-"), admCentauri: "S", superadm: "S" });
+  row("organization_request.contact", none, S9("S"));
+  row("organization_request.submit", none, { ...S9("S"), visitante: "-" });
+  row("organization_request.review", none, { ...S9("-"), admCentauri: "S", superadm: "S" });
 
   const supporter: Actor = { ...PERSONAS.cadastrado, entitlements: { exclusiveMaterials: false, supporter: true } };
   const audience = (level: "public" | "registered" | "supporters"): Resource => ({ kind: "audience", level });
