@@ -180,7 +180,7 @@ export default async function HomePage() {
             <span className="mt-1 block">Conectado com o cosmos</span>
           </h1>
           <p className="mt-6 max-w-2xl text-xl font-medium">
-            A ciência conecta pessoas. A Comunidade Centauri conecta quem quer explorar o universo.
+            A ciência conecta pessoas. A Comunidade Centauri conecta os exploradores do cosmos.
           </p>
           <p className="mt-3 max-w-2xl text-lg text-brand-100">
             Uma rede de estudantes, professores, astrônomos amadores, clubes de astronomia, pesquisadores e entusiastas
