@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-12 — Página inicial: projetos e nova arte da FótonAstro
+- Nova seção "Leve o universo para a escola" com três cartões ilustrados: "De volta à Lua", "Foguetes de garrafa PET" (leva ao Makers) e "Observe the Moon" (leva ao calendário).
+- Arte da FótonAstro substituída; o cupom da FótonAstro é CENTAURI (confirmado pelo Rodrigo). A Sideral Coleções segue com CLUBECENTAURI.
+
 ## 2026-12-12 — Página inicial em formato de landing page
 - Topo (logo, título, slogan, botões e trajetória do Clube) mantido exatamente como estava.
 - Seções novas ilustradas com as imagens enviadas pelo Rodrigo, otimizadas em WebP (`public/landing/`, 25 a 155 KB) e servidas com `next/image`: "Astronomia para todos" com o banner "Seu universo é maior quando você estuda astronomia"; "Um ecossistema completo" sobre a foto do observatório acima das nuvens; "Do céu da escola à ocular" com a foto dos telescópios e atalhos para calendário, Makers e assistente.

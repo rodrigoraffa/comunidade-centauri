@@ -97,6 +97,44 @@ const PRACTICE: { label: string; href: string; icon: IconName }[] = [
   { label: "Assistente", href: "/assistente", icon: "compass" },
 ];
 
+const PROJECTS: {
+  title: string;
+  text: string;
+  href: string;
+  cta: string;
+  image: string;
+  alt: string;
+  position: string;
+}[] = [
+  {
+    title: "De volta à Lua",
+    text: "A humanidade está voltando à Lua. Acompanhe as missões e transforme a nova corrida lunar em atividades para o seu clube.",
+    href: "/calendario",
+    cta: "Ver o calendário do céu",
+    image: "/landing/de-volta-a-lua.webp",
+    alt: "Astronauta do programa Apollo em pé na superfície da Lua, com o céu negro ao fundo.",
+    position: "object-[50%_30%]",
+  },
+  {
+    title: "Foguetes de garrafa PET",
+    text: "Construa e lance foguetes de garrafa PET com água e ar comprimido: física, engenharia e trabalho em equipe na prática.",
+    href: "/makers",
+    cta: "Ver no Centauri Makers",
+    image: "/landing/foguete-garrafa-pet.webp",
+    alt: "Foguete vermelho e branco feito de garrafa PET subindo acima das nuvens.",
+    position: "object-center",
+  },
+  {
+    title: "Observe the Moon",
+    text: "Participe da Noite Internacional de Observação da Lua e explore crateras e mares lunares com o seu clube.",
+    href: "/calendario",
+    cta: "Planejar a observação",
+    image: "/landing/observe-the-moon.webp",
+    alt: "Superfície da Lua vista ao telescópio, com o Mar da Tranquilidade e o Mar da Serenidade e muitas crateras.",
+    position: "object-center",
+  },
+];
+
 const fmtDay = (d: Date, tz: string) => d.toLocaleDateString("pt-BR", { timeZone: tz, day: "numeric", month: "short" });
 
 export default async function HomePage() {
@@ -336,6 +374,48 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <section aria-labelledby="projetos">
+        <div className="text-center">
+          <p className="pill border-brand-700/30 bg-brand-50 text-brand-700">
+            <Icon name="sparkles" className="h-4 w-4" />
+            Projetos e campanhas
+          </p>
+          <h2 id="projetos" className="display mt-4 text-4xl text-brand-900 sm:text-5xl">
+            Leve o universo <span className="text-star-500">para a escola</span>
+          </h2>
+        </div>
+        <ul className="mt-8 grid gap-6 md:grid-cols-3">
+          {PROJECTS.map((p) => (
+            <li
+              key={p.title}
+              className="lift relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+            >
+              <div className="relative aspect-[4/3] bg-space-950">
+                <Image
+                  src={p.image}
+                  alt={p.alt}
+                  fill
+                  sizes="(min-width: 768px) 360px, 100vw"
+                  className={`object-cover ${p.position}`}
+                />
+              </div>
+              <div className="flex flex-1 flex-col p-5">
+                <h3 className="text-lg font-semibold text-brand-800">
+                  <Link href={p.href} className="after:absolute after:inset-0 after:rounded-2xl">
+                    {p.title}
+                  </Link>
+                </h3>
+                <p className="mt-1 text-sm text-slate-700">{p.text}</p>
+                <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-brand-700">
+                  {p.cta}
+                  <Icon name="arrow" className="h-4 w-4" />
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="card space-y-3" aria-labelledby="ceu">
           <div className="flex items-center gap-3">
@@ -428,24 +508,23 @@ export default async function HomePage() {
               Parceiros do Clube Centauri
             </h2>
             <p className="mx-auto mt-3 max-w-2xl text-brand-100">
-              Descontos especiais para membros e seguidores do Clube Centauri. Use o cupom{" "}
-              <strong className="font-mono text-star-400">CLUBECENTAURI</strong>.
+              Descontos especiais para membros e seguidores do Clube Centauri. Cada parceiro tem o seu cupom.
             </p>
           </div>
           <ul className="mt-10 grid items-start gap-6 md:grid-cols-5">
             <li className="flex flex-col overflow-hidden rounded-2xl border border-white/15 bg-white/5 md:col-span-3">
               <Image
-                src="/landing/parceiro-fotonastro.webp"
-                alt="FótonAstro. Cupom: CLUBECENTAURI. Duas pessoas celebram ao lado de um telescópio ao anoitecer."
+                src="/landing/parceiro-fotonastro-cupom-centauri.webp"
+                alt="FótonAstro. Cupom: CENTAURI. Duas pessoas celebram ao lado de um telescópio ao pôr do sol, com o logo do Clube de Astronomia Centauri."
                 width={1400}
-                height={772}
+                height={788}
                 sizes="(min-width: 768px) 640px, 100vw"
                 className="h-auto w-full"
               />
               <div className="flex flex-1 flex-col p-5">
                 <h3 className="text-lg font-semibold">FótonAstro</h3>
                 <p className="mt-1 text-sm text-brand-100">
-                  Informe o cupom <strong className="font-mono text-star-400">CLUBECENTAURI</strong> na sua compra.
+                  Informe o cupom <strong className="font-mono text-star-400">CENTAURI</strong> na sua compra.
                 </p>
                 <a
                   href="https://fotonastro.com.br/ref/136"
