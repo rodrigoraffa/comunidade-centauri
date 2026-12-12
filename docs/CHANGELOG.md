@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-12 — Cadastro de organizações por solicitação (D-043, PR 2)
+- Página pública `/cadastrar-organizacao` com o processo, pedido de contato sem conta e perguntas frequentes.
+- Formulário completo por link pessoal (`/cadastrar-organizacao/formulario/...`), com conta, até 5 arquivos privados e ajustes pelo mesmo link.
+- Painel `/admin/organizacoes/solicitacoes`: busca, filtros por categoria, estado e situação, ficha completa, link do formulário, análise, ajustes, observações internas, aprovação (cria a organização e liga o responsável como administrador) e recusa, com histórico e auditoria.
+- Criação livre de organizações fechada: só a administração cria direto; "Minhas organizações" mostra as solicitações da conta.
+- Testes de integração do fluxo completo e e2e do pedido de contato e do formulário.
+
+## 2026-12-12 — Assinatura só pelo Instagram e página de planos (D-042, PR 1)
+- Nova página pública `/planos`: Explorador (gratuito), Membro Apoiador (assinatura individual pelo Instagram) e seção para clubes científicos e equipes de foguetes.
+- `/apoiador` com aviso de cobrança só no Instagram, valor de referência opcional, orientação para quem já assina e perguntas frequentes; `/assinar` redireciona para ela.
+- Painel novo `/admin/paginas`: link oficial de assinatura e perguntas frequentes editáveis, com auditoria.
+- Painel de apoiadores com busca por nome, e-mail ou @, filtro de recusados, última verificação e responsável pela aprovação.
+- Simulador de pagamento desligado em todos os ambientes; `/filiacao` e a contratação antiga levam a `/planos` (comprovantes antigos continuam acessíveis).
+- Testes dos cenários obrigatórios 1 a 6 (cadastro, pedido, aprovação, acesso, suspensão sem apagar dados), da RLS das tabelas novas e e2e de `/planos` e `/assinar`.
+
 ## 2026-12-12 — Página inicial: projetos e nova arte da FótonAstro
 - Nova seção "Leve o universo para a escola" com três cartões ilustrados: "De volta à Lua", "Foguetes de garrafa PET" (leva ao Makers) e "Observe the Moon" (leva ao calendário).
 - Arte da FótonAstro substituída; o cupom da FótonAstro é CENTAURI (confirmado pelo Rodrigo). A Sideral Coleções segue com CLUBECENTAURI.

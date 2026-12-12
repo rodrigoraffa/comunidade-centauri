@@ -28,6 +28,10 @@ const PUBLIC_EXACT = new Set([
   // Membro Apoiador (D-039/D-040): quem acabou de assinar no Instagram chega aqui sem conta.
   "/apoiador",
   "/apoiador/entrar",
+  // D-042: vitrine dos planos (gratuito e Membro Apoiador) aberta a visitantes.
+  "/planos",
+  // D-043: pedido de contato de organizações (o formulário completo exige conta).
+  "/cadastrar-organizacao",
 ]);
 
 /**

@@ -15,7 +15,7 @@ Legenda: **S** sim · **P** só na própria organização · **F** só com filia
 | Ver páginas públicas | S | S | S | S | S | S | S | S | S |
 | Ler fóruns públicos | S | S | S | S | S | S | S | S | S |
 | Publicar em fóruns públicos | — | S | S | S | S | S | S | S | S |
-| Criar grupo independente | — | S | S | S | S | S | S | S | S |
+| Criar grupo independente (direto, D-043) | — | — | — | — | — | — | — | S | S |
 | Pedir entrada em grupo | — | S | S | S | S | S | S | S | S |
 | Aprovar ou remover participantes | — | — | P | P | P | — | — | S | S |
 | Editar página, projetos, conquistas | — | — | P | P | P | P (projetos) | — | S | S |
@@ -53,7 +53,7 @@ Regras adicionais: avaliador do Selo não avalia escola da qual participa; no m�
 
 | Ação | Quem pode |
 | --- | --- |
-| `school.request` — pedir cadastro de escola | Cadastrado |
+| `school.request` — cadastrar escola direto (D-043) | Adm. Centauri, superadm. |
 | `organization.review` — aprovar ou recusar escola | Adm. Centauri, superadm. |
 | `organization.superclub.assign` — tornar um grupo independente o Superclube, ou desfazer (D-034) | Superadm. |
 | `organization.members.view` — ver lista de participantes | Participantes ativos da organização (ou de organização acima), adm. Centauri |
@@ -123,6 +123,10 @@ Níveis: visitante (sem sessão), conta gratuita (cadastrado), Membro Apoiador (
 | `supporter_link.request` — pedir a vinculação da assinatura do Instagram | Cadastrado |
 | `supporters.manage` — aprovar, rejeitar, renovar, suspender, ver histórico | Adm. Centauri, superadm. |
 | `material.download` de material `affiliates` | Também o Membro Apoiador |
+| `site.manage` — link de assinatura e perguntas frequentes das páginas públicas (D-042) | Adm. Centauri, superadm. |
+| `organization_request.contact` — pedido de contato para cadastrar organização (D-043) | Qualquer pessoa (limite por IP) |
+| `organization_request.submit` — preencher o formulário com o link enviado pelo Clube | Cadastrado (o link liga o formulário à conta) |
+| `organization_request.review` — ver, analisar, pedir ajustes, aprovar e recusar solicitações | Adm. Centauri, superadm. |
 
 Conta bloqueada perde todas essas ações. Testes em `policy.test.ts` ("matriz de permissões — Membro Apoiador") e `tests/integration/apoiador.test.ts`.
 

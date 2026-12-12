@@ -18,6 +18,8 @@
 | 07/12/2026 | Fase 2: unitários + matriz de permissões (`npm test`) | 249 aprovados | Matriz completa, permitido e negado |
 | 07/12/2026 | Fase 2: integração com Supabase local (`npm run test:integration`) | 35 aprovados | Cadastro, limite de superadmins, auditoria somente inserção, hierarquia, RLS, painel |
 | 07/12/2026 | Fase 2: fluxos no navegador (`npm run test:e2e`) | 9 aprovados | Cadastro, confirmação por e-mail, login, 2FA, painel, recuperação de senha, celular, axe sem violações graves |
+| 12/12/2026 | D-042 PR 1: `npm test`, `npm run test:integration`, `npm run test:e2e` | 736 + 181 + 31 aprovados | Cenários obrigatórios 1 a 6 em `tests/integration/assinatura.test.ts`; RLS das tabelas novas; e2e de `/planos`, `/assinar` e `/filiacao` desligada |
+| 12/12/2026 | D-043 PR 2: `npm test`, `npm run test:integration`, `npm run test:e2e` | 766 + 190 + 34 aprovados | Fluxo completo de solicitações em `tests/integration/solicitacoes.test.ts` (contato, limite, link, formulário, arquivos, painel, ajustes, aprovação, recusa, histórico); criação livre fechada; e2e de `/cadastrar-organizacao` e do formulário |
 
 ## Onde ficam
 

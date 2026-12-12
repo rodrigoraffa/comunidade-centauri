@@ -271,6 +271,34 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Contexto:** no simulador (D-022) a própria pessoa confirma o pagamento. Em produção, com qualquer plano aprovado, isso daria filiação ativa (e, com D-039, Membro Apoiador) sem pagar.
 - **Solução:** `paymentProviderFor` devolve nulo para o simulador quando `VERCEL_ENV=production`, mesmo com `PAYMENTS_PROVIDER=simulated`. Também apagar `PAYMENTS_PROVIDER` das variáveis de produção na Vercel. Prévias e desenvolvimento continuam com o simulador.
 
+### D-042 — Assinatura só individual pelo Instagram; sem cobrança no site
+- **Data:** 12/12/2026 · **Situação:** aprovada pelo Rodrigo (mensagem "Atualização de arquitetura comercial" e cartão de decisão do plano revisado, opção "Manter o nome Membro Apoiador")
+- **Contexto:** o Rodrigo chegou a pedir planos pagos para clubes (Clube Filiado) e escolas (Escola Parceira), mas no mesmo dia definiu a regra comercial: toda assinatura paga é individual e feita só pelo sistema nativo de assinaturas do Instagram. O site não tem checkout, cobrança recorrente, planos institucionais pagos nem simulação de pagamento. Organizações entram na rede por solicitação com aprovação da administração (PR 2).
+- **Alternativas:** renomear o programa para "Assinante Centauri" (recomendado) ou manter "Membro Apoiador". O Rodrigo escolheu manter o nome.
+- **Solução (PR 1):**
+  - `/planos` (pública) mostra só o Explorador (gratuito) e o Membro Apoiador (assinatura pelo Instagram, benefícios do plano do Instagram cadastrado em `/admin/planos`) e a seção "Tem um clube científico ou equipe de foguetes?", que leva ao cadastro institucional.
+  - `/apoiador` continua como página principal e ganhou: aviso de que a cobrança é só no Instagram, valor de referência opcional, orientação para quem já assina e perguntas frequentes. `/assinar` e `/assinar/entrar` redirecionam para `/apoiador` e `/apoiador/entrar`.
+  - Link oficial de assinatura editável em `/admin/paginas` (tabela `site_settings`, chave `instagram_subscribe_url`, só `https://`). Sem valor no painel, vale a variável `INSTAGRAM_PROFILE_URL`. Texto opcional do valor (`supporter_price_note`).
+  - Perguntas frequentes editáveis (tabela `site_faqs`, por página: apoiador, planos, organizações), com perguntas iniciais escritas a partir das regras aprovadas (D-009, D-039, D-042); a administração edita, oculta ou apaga.
+  - Painel `/admin/apoiadores`: busca por nome, e-mail ou @; situações Pendentes, Aprovados, A revisar, Suspensos, Expirados e Recusados; última verificação (aprovação ou renovação) e quem aprovou.
+  - Simulador de pagamento desligado em todos os ambientes (`paymentProviderFor` sempre nulo; `PAYMENTS_PROVIDER` ignorada). `/filiacao`, `/filiacao/contratar/*` e `/filiacao/pagamento/*` redirecionam para `/planos`; comprovantes antigos (`/filiacao/recibo`) continuam acessíveis. Tabelas de filiações, pagamentos e histórico ficam guardadas.
+  - Validação continua manual (D-039): declarar-se assinante não libera nada; só `supporters.manage` aprova; suspender tira o acesso sem apagar conta, perfil nem histórico.
+- **Ações novas:** `site.manage` (adm. Centauri, superadm.).
+- **Impactos:** sem custo. Migração `20261212000100_configuracoes_site.sql` (tabelas `site_settings` e `site_faqs`, RLS ligada e fechadas para a API pública). Supera a D-022 e a D-041 no que diz respeito ao simulador. Cursos pagos ficam sem contratação (eram dependentes do simulador; preços de cursos pagos já estavam pendentes).
+
+### D-043 — Organizações entram por solicitação com aprovação da administração
+- **Data:** 12/12/2026 · **Situação:** aprovada pelo Rodrigo (mensagem "Atualização de arquitetura comercial" e cartão do plano revisado, recomendações 2, 4 e 5)
+- **Contexto:** clubes, equipes e escolas não pagam para entrar (D-042). O Rodrigo pediu um formulário enviado pelo Clube e aprovação manual, sem criação automática de organização.
+- **Solução (PR 2):**
+  - `/cadastrar-organizacao` (pública): explica o processo, recebe pedido de contato sem conta (campo-armadilha contra robôs; até 3 pedidos por hora por IP, guardado só como hash) e mostra perguntas frequentes da página "organizações".
+  - A administração gera em `/admin/organizacoes/solicitacoes` um link pessoal do formulário (vale 30 dias, aparece uma vez; o banco guarda só o hash) e envia ao responsável por WhatsApp ou e-mail. Ainda não há envio automático de e-mail.
+  - `/cadastrar-organizacao/formulario/[token]` exige conta (18+, D-009). O primeiro envio liga a solicitação à conta; outra conta não abre o formulário. Campos de identificação, responsável e atividades; até 5 arquivos opcionais (PDF ou imagem, 10 MB) em bucket privado, vistos só pela administração.
+  - Situações: Aguardando preenchimento, Recebida, Em análise, Aguardando ajustes, Aprovada, Recusada. Pedir ajustes reabre o mesmo link. Observações internas não aparecem para o responsável. Histórico somente inserção.
+  - Aprovar cria a organização ativa e vincula o responsável como administrador (escola: administrador institucional; clube de astronomia ou ciências: coordenador; equipe de foguetes ou robótica, grupo de estudos e outras: administrador do grupo), na mesma transação, com auditoria e aviso ao responsável. Não cria filiação nem assinatura.
+  - Criação livre fechada: `group.create` e `school.request` passam a ser só da administração Centauri; `/organizacoes/nova` leva quem não é da administração a `/cadastrar-organizacao`. Nenhuma organização existente muda.
+- **Ações novas:** `organization_request.contact` (qualquer pessoa), `organization_request.submit` (cadastrado, com link válido), `organization_request.review` (adm. Centauri, superadm.; moderador não).
+- **Impactos:** sem custo. Migração `20261212000200_solicitacoes_organizacoes.sql` (tabelas `organization_requests`, `organization_request_files`, `organization_request_history`, bucket privado `organization-requests`, perguntas frequentes iniciais). Supera a regra "Qualquer usuário cadastrado pode criar grupo independente". Pendente: envio automático do link por e-mail (precisa de provedor de e-mail, custo zero a avaliar).
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |
@@ -278,7 +306,7 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 | 2 | Provedor de e-mail | Homologação com usuários reais (o e-mail embutido do Supabase tem limite baixo por hora) | Resend, plano gratuito |
 | 2 | Regras para menores | Entrada de estudantes | Beta só com maiores de 18; análise jurídica |
 | 3 | Mais moderadores para o beta | Nada (Rodrigo modera por enquanto) | Indicar 1 ou 2 voluntários |
-| 4 | Provedor de pagamentos | Cobrança real (hoje: simulador, D-022) | Asaas; alternativa Efí Bank |
+| — | Provedor de pagamentos | Nada: D-042 definiu que o site não cobra (assinatura só pelo Instagram) | Só com autorização específica do Rodrigo |
 | 4 | Preços e benefícios das modalidades | Pôr planos à venda (cadastro e aprovação já existem no painel) | Estudo de preços separado |
 | 1 | Critérios, níveis e renovação do Selo (6 decisões da proposta) | Pedidos de Selo pelas escolas (estrutura pronta, D-027) | Aprovar a proposta https://claude.ai/artifact/T6TV1pAZ5uqVxXUoRnFFEh e cadastrá-la no painel |
 | 3 | Professores convidados como avaliadores do Selo | Nada (hoje só administradores Centauri avaliam) | Decidir junto com os critérios |
