@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-12 — Menu superior por categorias
+- Cabeçalho no modelo pedido pelo Rodrigo (inspirado no site da NASA): "Explorar" com menu suspenso à esquerda, logo ao centro e, à direita, só "Seja apoiador"/"Área do apoiador" e a conta.
+- "Explorar" agrupa os links em Comunidade, Aprender, Céu e Clube Centauri; itens que exigem conta continuam aparecendo só para quem entrou (D-040).
+- Menu "Conta" reúne Minha conta, Notificações (com contador), Moderação, Painel administrativo e Sair.
+- Menus suspensos com `<details>` (funcionam sem JavaScript e pelo teclado); com JavaScript, fecham com Esc, clique fora ou troca de página. Abaixo de 1024 px, menu único com as mesmas categorias.
+
 ## 2026-12-12 — Página inicial em formato de landing page
 - Topo (logo, título, slogan, botões e trajetória do Clube) mantido exatamente como estava.
 - Seções novas ilustradas com as imagens enviadas pelo Rodrigo, otimizadas em WebP (`public/landing/`, 25 a 155 KB) e servidas com `next/image`: "Astronomia para todos" com o banner "Seu universo é maior quando você estuda astronomia"; "Um ecossistema completo" sobre a foto do observatório acima das nuvens; "Do céu da escola à ocular" com a foto dos telescópios e atalhos para calendário, Makers e assistente.
