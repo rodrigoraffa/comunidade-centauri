@@ -19,6 +19,8 @@ const PUBLIC_EXACT = new Set([
   "/entrar",
   "/entrar/verificacao",
   "/cadastrar",
+  // D-045: cadastro de menores (a página confere a chave e mostra aviso se desligada).
+  "/cadastrar/menor",
   "/recuperar-senha",
   "/redefinir-senha",
   "/termos",
@@ -50,6 +52,8 @@ const PUBLIC_PATTERNS: readonly RegExp[] = [
   /^\/cursos\/[^/]+$/,
   /^\/blog$/,
   /^\/biblioteca$/,
+  // D-045: link do responsável (explica o pedido e manda entrar; decidir exige conta).
+  /^\/responsavel\/[A-Za-z0-9_-]+$/,
   /^\/biblioteca\/(?!(?:novo|meus|recursos|arquivo)$)[^/]+$/,
 ];
 

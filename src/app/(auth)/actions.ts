@@ -21,6 +21,7 @@ import {
   TERMS_VERSION,
 } from "@/modules/accounts";
 import { recordAudit } from "@/modules/audit";
+import { minorSignUpFieldsSchema, minorsSignupEnabled } from "@/modules/minors";
 import { instagramUsername } from "@/modules/supporters";
 import { z } from "zod";
 
@@ -75,6 +76,61 @@ export async function signUpAction(_prev: FormState, formData: FormData): Promis
   }
 }
 
+/**
+ * D-045: cadastro de menor. A conta nasce parada (aguardando o responsável) e só
+ * funciona depois da aprovação. Com a chave desligada, recusa aqui e no banco.
+ */
+export async function signUpMinorAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  try {
+    if (!(await minorsSignupEnabled(getDb()))) {
+      return { status: "error", message: "O cadastro de menores de 18 anos ainda não está aberto." };
+    }
+    const raw = fields(formData);
+    const base = parseInput(signUpSchema.omit({ ageDeclaration: true }), raw);
+    const minor = parseInput(minorSignUpFieldsSchema, raw);
+    if (minor.guardianEmail === base.email) {
+      return {
+        status: "error",
+        fieldErrors: { guardianEmail: ["Use o e-mail do seu responsável, diferente do seu."] },
+      };
+    }
+    const supabase = await createSupabaseServerClient();
+    const { error } = await supabase.auth.signUp({
+      email: base.email,
+      password: base.password,
+      options: {
+        emailRedirectTo: siteUrl("/auth/confirmar?next=/conta/aguardando-responsavel"),
+        // Lido pelo gatilho handle_new_user (confere a chave, a idade e o e-mail do responsável).
+        data: {
+          display_name: base.displayName,
+          minor_birth_date: minor.birthDate,
+          guardian_email: minor.guardianEmail,
+          terms_version: TERMS_VERSION,
+        },
+      },
+    });
+    if (error) {
+      if (error.code === "weak_password") {
+        return {
+          status: "error",
+          fieldErrors: { password: ["Senha fraca. Use letras e números, com 8 ou mais caracteres."] },
+        };
+      }
+      if (error.code === "over_email_send_rate_limit" || error.status === 429) {
+        return { status: "error", message: "Muitas tentativas. Aguarde alguns minutos e tente de novo." };
+      }
+      console.error("signUpMinor", error.code, error.message);
+      return { status: "error", message: "Não foi possível concluir o cadastro. Tente novamente." };
+    }
+    return {
+      status: "success",
+      message: "Quase lá! Enviamos um link de confirmação para o seu e-mail.",
+    };
+  } catch (e) {
+    return errorToFormState(e);
+  }
+}
+
 export async function signInAction(_prev: FormState, formData: FormData): Promise<FormState> {
   let destination: string;
   try {
@@ -106,7 +162,8 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
       targetId: session.user.id,
     });
 
-    destination = safeNextPath(formData.get("next"));
+    destination =
+      actor.status === "pending_guardian" ? "/conta/aguardando-responsavel" : safeNextPath(formData.get("next"));
     const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
       destination = `/entrar/verificacao?next=${encodeURIComponent(destination)}`;

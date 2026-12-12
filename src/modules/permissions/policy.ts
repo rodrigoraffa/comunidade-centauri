@@ -80,6 +80,9 @@ export const ACTIONS = [
   "organization_request.contact",
   "organization_request.submit",
   "organization_request.review",
+  // D-045: cadastro de menores com aprovação do responsável.
+  "guardian_consent.decide",
+  "guardian_panel.view",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -447,6 +450,12 @@ const RULES: Record<Action, Rule> = {
   "organization_request.review": (a) =>
     isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri"),
 
+  // D-045: aprovar ou recusar a conta de um menor pelo link (o serviço confere o e-mail
+  // confirmado da sessão contra o e-mail informado pelo menor). Só adulto cadastrado.
+  "guardian_consent.decide": (a) => (isRegistered(a) ? allow("adulto cadastrado") : deny("exige cadastro")),
+  // Painel do responsável: o serviço mostra só os menores ligados à própria conta.
+  "guardian_panel.view": (a) => (isRegistered(a) ? allow("adulto cadastrado") : deny("exige cadastro")),
+
   "admin.panel.access": (a) =>
     isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri"),
   "users.list": (a) => (isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri")),
@@ -461,10 +470,30 @@ const ALLOWED_WHEN_BLOCKED: ReadonlySet<Action> = new Set([
   "ticket.view",
 ]);
 
+/**
+ * D-045: o que um menor de idade não faz, mesmo com a conta aprovada pelo responsável.
+ * Sem compras ou assinatura, sem cadastrar organização e sem agir como responsável.
+ */
+const DENIED_TO_MINORS: ReadonlySet<Action> = new Set([
+  "supporter_link.request",
+  "organization_request.submit",
+  "guardian_consent.decide",
+  "guardian_panel.view",
+]);
+
+/** D-045: criança (menos de 12 anos) só lê os fóruns gerais; escreve nos da própria organização. */
+const DENIED_TO_CHILDREN: ReadonlySet<Action> = new Set(["forum.public.post"]);
+
 /** Decide se o ator pode executar a ação sobre o recurso. Função pura. */
 export function decide(actor: Actor, action: Action, resource: Resource = { kind: "none" }): Decision {
-  if (actor.status === "blocked" && !ALLOWED_WHEN_BLOCKED.has(action)) {
-    return deny("conta bloqueada");
+  // Conta bloqueada ou de menor ainda sem aprovação do responsável (D-045).
+  if (actor.status !== "active" && !ALLOWED_WHEN_BLOCKED.has(action)) {
+    return deny(actor.status === "pending_guardian" ? "aguardando aprovação do responsável" : "conta bloqueada");
+  }
+  const minor = actor.ageBand === "teen" || actor.ageBand === "child";
+  if (minor && DENIED_TO_MINORS.has(action)) return deny("não disponível para menores de idade (D-045)");
+  if (actor.ageBand === "child" && DENIED_TO_CHILDREN.has(action)) {
+    return deny("criança escreve só nos fóruns da própria organização (D-045)");
   }
   const rule = RULES[action];
   if (!rule) return deny("ação desconhecida");

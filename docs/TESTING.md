@@ -21,6 +21,7 @@
 | 12/12/2026 | D-042 PR 1: `npm test`, `npm run test:integration`, `npm run test:e2e` | 736 + 181 + 31 aprovados | Cenários obrigatórios 1 a 6 em `tests/integration/assinatura.test.ts`; RLS das tabelas novas; e2e de `/planos`, `/assinar` e `/filiacao` desligada |
 | 12/12/2026 | D-043 PR 2: `npm test`, `npm run test:integration`, `npm run test:e2e` | 766 + 190 + 34 aprovados | Fluxo completo de solicitações em `tests/integration/solicitacoes.test.ts` (contato, limite, link, formulário, arquivos, painel, ajustes, aprovação, recusa, histórico); criação livre fechada; e2e de `/cadastrar-organizacao` e do formulário |
 | 12/12/2026 | D-044 formulário em etapas: `npm test`, `npm run test:integration`, `npm run test:e2e` | 773 + 194 + 34 aprovados | Link liga a solicitação ao responsável; logo conferido; aprovação leva logo, site, redes, fundação e cidade à organização; e2e da missão em 5 etapas |
+| 12/12/2026 | D-045 menores: `npm test`, `npm run test:integration`, `npm run test:e2e` | 799 + 209 + 36 aprovados | Chave desligada recusa menores (banco e site); cadastro, link, aprovação só pelo e-mail informado, recusa, retirada, perfil oculto, restrições por faixa; e2e do fluxo completo menor + responsável |
 
 ## Onde ficam
 

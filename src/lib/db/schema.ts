@@ -44,7 +44,7 @@ export const platformRoleEnum = pgEnum("platform_role", PLATFORM_ROLES);
 export const organizationTypeEnum = pgEnum("organization_type", ORGANIZATION_TYPES);
 export const organizationRoleEnum = pgEnum("organization_role", ORGANIZATION_ROLES);
 export const membershipStatusEnum = pgEnum("membership_status", ["invited", "pending", "active", "removed"]);
-export const accountStatusEnum = pgEnum("account_status", ["active", "blocked"]);
+export const accountStatusEnum = pgEnum("account_status", ["active", "blocked", "pending_guardian"]);
 export const visibilityEnum = pgEnum("visibility", ["public", "members", "private"]);
 /** Nível de acesso (Membro Apoiador, migração 20261211000100_apoiador_tipos.sql). */
 export const AUDIENCE_LEVELS = ["public", "registered", "supporters"] as const;
@@ -1009,4 +1009,35 @@ export const organizationRequestHistory = pgTable("organization_request_history"
   actorId: uuid("actor_id"),
   note: text("note"),
   occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ---------------------------------------------------------------------------
+// D-045: cadastro de menores com aprovação do responsável
+// ---------------------------------------------------------------------------
+
+export const platformFlags = pgTable("platform_flags", {
+  key: text("key").primaryKey(),
+  enabled: boolean("enabled").notNull().default(false),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const GUARDIAN_CONSENT_STATUSES = ["pending", "approved", "declined", "revoked"] as const;
+export const guardianConsentStatusEnum = pgEnum("guardian_consent_status", GUARDIAN_CONSENT_STATUSES);
+
+export const GUARDIAN_RELATIONSHIPS = ["mother", "father", "tutor", "legal_guardian", "other_legal"] as const;
+
+export const minorAccounts = pgTable("minor_accounts", {
+  userId: uuid("user_id").primaryKey(),
+  birthDate: date("birth_date", { mode: "string" }).notNull(),
+  guardianEmail: citext("guardian_email").notNull(),
+  consentStatus: guardianConsentStatusEnum("consent_status").notNull().default("pending"),
+  tokenHash: text("token_hash"),
+  tokenExpiresAt: timestamp("token_expires_at", { withTimezone: true }),
+  guardianUserId: uuid("guardian_user_id"),
+  guardianName: text("guardian_name"),
+  guardianRelationship: text("guardian_relationship").$type<(typeof GUARDIAN_RELATIONSHIPS)[number]>(),
+  consentVersion: text("consent_version"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

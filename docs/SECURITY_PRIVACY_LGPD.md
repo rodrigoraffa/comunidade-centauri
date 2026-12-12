@@ -1,6 +1,12 @@
 # Segurança, privacidade e LGPD
 
-Regras para menores ainda **pendentes de análise jurídica**. Até lá, o beta aceita apenas maiores de 18 anos.
+Regras para menores **programadas e desligadas** (D-045) até a revisão jurídica do pacote https://claude.ai/artifact/WuuZGuSWZNCwrAtXar6Msg. Até a chave `minors_signup` ser ligada, o beta aceita apenas maiores de 18 anos.
+
+## Menores de idade (D-045, atrás da chave)
+- Toda conta de menor de 18 anos nasce parada (`pending_guardian`) e só funciona depois da aprovação de um responsável que entra com o e-mail informado pelo menor (e confirmado no Supabase). Aprovação, recusa e retirada ficam em `consents` (`guardian_consent`, com versão do texto) e na auditoria com sensibilidade restrita.
+- Dados do menor: apelido, e-mail, senha (hash), data de nascimento, e-mail do responsável e o registro do consentimento. Tabela `minor_accounts` sem acesso pela API pública.
+- Perfil de menor sempre oculto (gatilho `profiles_minor_private`); sem assinatura nem cadastro de organização; criança (menos de 12 anos) só escreve nos fóruns da própria organização.
+- O responsável acompanha e retira a aprovação em `/conta/responsavel`.
 
 ## Segurança técnica
 - Senhas com hash forte (gerenciado pelo Supabase Auth); 2FA obrigatório para administradores Centauri.
