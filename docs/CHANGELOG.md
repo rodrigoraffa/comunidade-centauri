@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-12 — Página inicial em formato de landing page
+- Topo (logo, título, slogan, botões e trajetória do Clube) mantido exatamente como estava.
+- Seções novas ilustradas com as imagens enviadas pelo Rodrigo, otimizadas em WebP (`public/landing/`, 25 a 155 KB) e servidas com `next/image`: "Astronomia para todos" com o banner "Seu universo é maior quando você estuda astronomia"; "Um ecossistema completo" sobre a foto do observatório acima das nuvens; "Do céu da escola à ocular" com a foto dos telescópios e atalhos para calendário, Makers e assistente.
+- Nova seção pública "Parceiros do Clube Centauri" com os cupons da FótonAstro e da Sideral Coleções (meteorito.com.br, 5% com CLUBECENTAURI), que as próprias artes anunciam para membros e seguidores.
+- Textos e links existentes preservados; sem rolagem horizontal no celular; axe sem violações.
+
 ## 2026-12-11 — Membro Apoiador: áreas exclusivas e painel do membro (PR D)
 - Painel `/painel` do Membro Apoiador com a situação da assinatura e os atalhos para fóruns exclusivos, Makers, Biblioteca completa, calendário completo, cursos e carteirinha; quem não é apoiador vê o convite (com aviso de pedido em análise ou de suspensão).
 - Fórum exclusivo: opção no painel de fóruns; selo "Membros Apoiadores" na lista; quem não é apoiador vê o convite no lugar dos tópicos.
