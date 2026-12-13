@@ -40,7 +40,7 @@ export default async function WizardResultPage({ params }: PageProps<"/assistent
       <header className="space-y-2">
         <p className="text-sm text-slate-600">
           <Link href="/assistente" className="link">
-            Assistente de criação de clubes
+            Crie seu clube de astronomia
           </Link>
         </p>
         <h1 className="text-2xl font-bold">Plano do clube: {r.title}</h1>
@@ -187,6 +187,22 @@ export default async function WizardResultPage({ params }: PageProps<"/assistent
           </div>
         ))}
       </Section>
+
+      <section aria-labelledby="proximo-passo" className="starfield space-y-3 rounded-2xl p-6 text-white">
+        <h2 id="proximo-passo" className="text-lg font-semibold">
+          Próximo passo: traga o clube para a rede
+        </h2>
+        <p className="text-sm text-brand-100">
+          Quando o clube estiver funcionando, peça o cadastro na Comunidade Centauri. A entrada não tem custo: o Clube
+          Centauri envia o formulário ao responsável e a equipe aprova.
+        </p>
+        <Link
+          href="/cadastrar-organizacao"
+          className="inline-flex items-center gap-2 rounded-md bg-star-400 px-5 py-2.5 font-semibold text-brand-900 hover:bg-star-500"
+        >
+          Pedir cadastro do clube
+        </Link>
+      </section>
 
       <footer className="space-y-2 text-sm text-slate-600">
         <p>

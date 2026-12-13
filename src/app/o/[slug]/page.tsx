@@ -224,7 +224,7 @@ export default async function OrganizationPage({ params }: PageProps<"/o/[slug]"
                 <li>
                   Certificado de curso ou evento: {RULES.certificates.points} cada (até {RULES.certificates.cap})
                 </li>
-                <li>Plano de clube no assistente: {RULES.wizardPlans.points}</li>
+                <li>Plano feito em “Crie seu clube de astronomia”: {RULES.wizardPlans.points}</li>
                 <li>Filiação do clube ativa: {RULES.affiliation.points}</li>
                 <li>Selo Centauri vigente: Bronze 40, Prata 70, Ouro 100</li>
                 <li>Conteúdo ocultado pela moderação: menos 5 cada</li>

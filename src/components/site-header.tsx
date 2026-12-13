@@ -23,7 +23,7 @@ const CATEGORIES: { title: string; items: NavItem[] }[] = [
       { href: "/forum", label: "Fóruns", icon: "message", audience: "account" },
       { href: "/organizacoes", label: "Organizações", icon: "users", audience: "public" },
       { href: "/makers", label: "Centauri Makers", icon: "wrench", audience: "account" },
-      { href: "/assistente", label: "Assistente de clubes", icon: "compass", audience: "account" },
+      { href: "/assistente", label: "Crie seu clube de astronomia", icon: "rocket", audience: "public" },
       { href: "/selo", label: "Selo Centauri", icon: "award", audience: "account" },
     ],
   },
@@ -53,6 +53,9 @@ const CATEGORIES: { title: string; items: NavItem[] }[] = [
     ],
   },
 ];
+
+/** Destaque do menu: o caminho para criar um clube de astronomia (a página pede login se preciso). */
+const CREATE_CLUB = { href: "/assistente", label: "Crie seu clube de astronomia" } as const;
 
 const itemClass = "flex items-center gap-2 rounded px-2 py-1.5 hover:bg-brand-800";
 const panelClass = "absolute z-30 mt-2 rounded-xl bg-brand-900 p-4 text-sm text-white shadow-xl ring-1 ring-white/15";
@@ -88,6 +91,25 @@ export async function SiteHeader() {
       </ul>
     </div>
   ));
+
+  const featuredClub = (
+    <Link
+      href={CREATE_CLUB.href}
+      className="flex items-center gap-3 rounded-lg bg-star-400 p-3 text-brand-900 hover:bg-star-500"
+    >
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-brand-900 text-star-400">
+        <Icon name="rocket" className="h-5 w-5" />
+      </span>
+      <span>
+        <span className="block font-extrabold uppercase tracking-wide [font-family:var(--font-display)]">
+          {CREATE_CLUB.label}
+        </span>
+        <span className="block text-xs font-medium">
+          Responda algumas perguntas e receba um plano completo para tirar o clube do papel.
+        </span>
+      </span>
+    </Link>
+  );
 
   const badge =
     unread > 0 ? (
@@ -176,10 +198,16 @@ export async function SiteHeader() {
             summaryClassName={`${triggerClass} text-base`}
             panelClassName={`${panelClass} left-0 grid w-[44rem] max-w-[calc(100vw-2rem)] grid-cols-4 gap-4`}
           >
+            <div className="col-span-4">{featuredClub}</div>
             {categoryLists}
           </NavMenu>
-          <Link href="/" className="rounded px-2 py-1.5 hover:bg-brand-800">
-            Início
+          <Link
+            href={CREATE_CLUB.href}
+            className="flex items-center gap-1.5 whitespace-nowrap rounded px-2 py-1.5 font-semibold text-star-400 hover:bg-brand-800"
+          >
+            <Icon name="rocket" className="h-4 w-4" />
+            <span className="xl:hidden">Crie seu clube</span>
+            <span className="hidden xl:inline">{CREATE_CLUB.label}</span>
           </Link>
           <Link
             href="/defesa-planetaria"
@@ -223,6 +251,7 @@ export async function SiteHeader() {
         >
           <nav aria-label="Principal (celular)" className="flex flex-col gap-4">
             <div className="flex flex-col gap-1">
+              {featuredClub}
               <Link href="/" className={itemClass}>
                 Início
               </Link>

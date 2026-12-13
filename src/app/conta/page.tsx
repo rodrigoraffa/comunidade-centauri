@@ -119,7 +119,7 @@ export default async function AccountPage() {
           </Link>
           <br />
           <Link href="/assistente" className="link text-sm">
-            Meus planos de clube (assistente)
+            Meus planos de clube (Crie seu clube de astronomia)
           </Link>
           <br />
           <Link href="/selo" className="link text-sm">

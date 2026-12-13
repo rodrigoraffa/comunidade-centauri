@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 — "Crie seu clube de astronomia" em destaque
+- O assistente de criação de clubes (D-025) passa a se chamar **Crie seu clube de astronomia** em todo o site: menu, rodapé, página inicial, Minha conta, página da organização e PDF do plano. O endereço continua `/assistente`.
+- Cabeçalho: link em destaque na barra do computador (no lugar de "Início"; o logo continua levando ao início) e cartão laranja no topo do menu Explorar e do menu do celular. O item aparece também para visitantes, que são levados a entrar (a página continua exigindo conta, D-035).
+- Página inicial: nova seção logo abaixo do topo (que não mudou), com os 3 passos e a chamada "Comece o seu clube agora"; o cartão do ecossistema vem primeiro e em laranja.
+- `/assistente` redesenhada no padrão da landing: topo com céu estrelado, 3 passos, "o que você recebe", questionário em 4 blocos (mesmas perguntas e regras), planos salvos em cartões e convite para pedir o cadastro do clube por `/cadastrar-organizacao` (a entrada de organizações continua por solicitação aprovada, D-043). O plano gerado ganhou o mesmo convite no final.
+
 ## 2026-12-13 — Defesa Planetária (D-046)
 - Nova área `/defesa-planetaria` (central de operações): visão geral com parceria Centauri + IASC, campanhas com situação automática e contagens regressivas, detalhes com abas (Sobre, Cronograma, Equipes e participantes, Plataformas, Materiais, Resultados, Certificados, Conquistas).
 - Central de Treinamento (YouTube sem cookies), Estação de Análise (links em nova aba), Biblioteca do Pesquisador (arquivos privados com URL assinada, links, capas, categorias e níveis).

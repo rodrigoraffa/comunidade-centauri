@@ -10,7 +10,7 @@ export function SiteFooter() {
             Planos
           </Link>
           <Link href="/assistente" className="link">
-            Assistente de clubes
+            Crie seu clube de astronomia
           </Link>
           <Link href="/selo" className="link">
             Selo Centauri
