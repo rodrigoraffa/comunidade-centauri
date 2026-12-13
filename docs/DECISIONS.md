@@ -352,6 +352,13 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Impactos:** sem custo. Migração `20261213000200_defesa_planetaria.sql` (21 tabelas `asteroid_*`, RLS ligado e sem acesso direto de `anon`/`authenticated`). Usa os buckets existentes `materials` e `logos`.
 - **Pendente:** URLs e nomes das plataformas, links dos vídeos, materiais da Biblioteca, assinatura do certificado, autorização da marca IASC, envio de e-mails (depende de provedor).
 
+### D-047 — Curso ou evento com inscrição externa (ex.: Hotmart)
+
+- **Data:** 13/12/2026. **Situação:** proposta, aguardando o Rodrigo mesclar o PR.
+- **Contexto:** o curso Astronomy with English é vendido na Hotmart. O cadastro de cursos não tinha campo para link externo, e todo curso pago caía na inscrição com pagamento do próprio site, desligada pela D-042.
+- **Decisão:** campo opcional "Link de inscrição externa" (`offerings.external_url`, só `https://`, até 500 caracteres). Preenchido, a página do curso mostra o botão "Inscrever-se na página do curso" (nova aba, `noopener noreferrer`) e a inscrição pela plataforma é recusada no servidor. O valor cadastrado fica só como informação; com valor 0, a página mostra "Consulte na página de inscrição" em vez de "Gratuito". Oferta paga continua passando pela aprovação de preço do superadministrador antes de publicar.
+- **Impactos:** sem custo. Migração `20261213000300_curso_link_externo.sql` (uma coluna nova, sem mexer em dados). Presença e certificados da plataforma não se aplicam a quem se inscreve fora.
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |

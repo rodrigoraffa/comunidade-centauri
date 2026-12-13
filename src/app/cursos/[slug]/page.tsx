@@ -87,7 +87,11 @@ export default async function OfferingPage({ params }: PageProps<"/cursos/[slug]
           ) : null}
           <dt className="font-medium">Valor</dt>
           <dd>
-            {o.priceCents === 0 ? "Gratuito" : formatBRL(o.priceCents)}
+            {o.priceCents > 0
+              ? formatBRL(o.priceCents)
+              : o.externalUrl
+                ? "Consulte na página de inscrição"
+                : "Gratuito"}
             {o.affiliatePriceCents !== null
               ? ` · filiados: ${o.affiliatePriceCents === 0 ? "gratuito" : formatBRL(o.affiliatePriceCents)}`
               : ""}
@@ -179,6 +183,14 @@ export default async function OfferingPage({ params }: PageProps<"/cursos/[slug]
               </p>
             ) : null}
           </>
+        ) : o.externalUrl && o.status === "published" ? (
+          <div className="space-y-2">
+            <p>A inscrição neste curso é feita na página externa do curso.</p>
+            <a href={o.externalUrl} target="_blank" rel="noopener noreferrer" className="btn-primary inline-block">
+              Inscrever-se na página do curso
+              <span className="sr-only"> (abre em nova aba)</span>
+            </a>
+          </div>
         ) : page.closedReason ? (
           <p>{page.closedReason}</p>
         ) : page.supportersOnly ? (

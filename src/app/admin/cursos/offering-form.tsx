@@ -18,6 +18,7 @@ type Values = Partial<{
   registrationClosesAt: Date | null;
   priceCents: number;
   affiliatePriceCents: number | null;
+  externalUrl: string | null;
   certificate: boolean;
   audience: "public" | "registered" | "supporters";
   minAttendancePct: number;
@@ -134,6 +135,14 @@ export function OfferingForm({
           hint="Condição especial para quem tem filiação ativa. 0 = gratuito para filiados."
         />
       </div>
+      <Field
+        name="externalUrl"
+        label="Link de inscrição externa (opcional)"
+        type="url"
+        maxLength={500}
+        defaultValue={values.externalUrl ?? ""}
+        hint="Para cursos vendidos fora do site, como na Hotmart. Preenchido, a página mostra um botão para este link e a inscrição pelo site fica desligada. O valor acima fica só como informação."
+      />
       <Checkbox name="certificate" defaultChecked={values.certificate}>
         Emite certificado
       </Checkbox>

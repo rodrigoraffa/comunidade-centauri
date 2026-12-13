@@ -196,6 +196,25 @@ describe("cursos e eventos", () => {
     expect(page.myRegistration?.status).toBe("confirmed");
   });
 
+  it("link externo (D-047): só https; página traz o link; inscrição pela plataforma é recusada", async () => {
+    const admin = await userWith(["centauri_admin"]);
+    const plain = await userWith();
+    await expect(createOffering(db, admin, offeringInput({ externalUrl: "http://exemplo.com/curso" }))).rejects.toThrow(
+      /campos destacados/,
+    );
+    await expect(createOffering(db, admin, offeringInput({ externalUrl: "javascript:alert(1)" }))).rejects.toThrow(
+      /campos destacados/,
+    );
+    const o = await createOffering(db, admin, offeringInput({ externalUrl: "https://exemplo.hotmart.host/curso" }));
+    await publishOffering(db, admin, o.id);
+    const page = await getOfferingPage(db, plain, o.slug);
+    expect(page.offering.externalUrl).toBe("https://exemplo.hotmart.host/curso");
+    await expect(register(db, provider, plain, { offeringId: o.id }, customer)).rejects.toThrow(/link externo/);
+    // Limpar o link volta a inscrição para a plataforma.
+    await updateOffering(db, admin, o.id, offeringInput({ externalUrl: "" }));
+    await register(db, provider, plain, { offeringId: o.id }, customer);
+  });
+
   it("pago: preço só vale com aprovação do superadministrador; filiado paga a condição especial", async () => {
     const admin = await userWith(["centauri_admin"]);
     const superAdmin = await userWith(["super_admin"]);

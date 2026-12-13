@@ -90,7 +90,7 @@ Todas com RLS ligada e sem acesso pela API pública.
 | Tabela | Notas |
 | --- | --- |
 | `wizard_sessions` | Respostas e relatório do assistente, com a versão das regras; só a própria pessoa vê |
-| `offerings` | Curso, oficina, palestra ou evento; formato, vagas, carga horária, presença mínima, preço e preço para filiados; oferta paga exige aprovação e o preço aprovado não muda (gatilho) |
+| `offerings` | Curso, oficina, palestra ou evento; formato, vagas, carga horária, presença mínima, preço e preço para filiados; oferta paga exige aprovação e o preço aprovado não muda (gatilho); `external_url` opcional para inscrição fora da plataforma (D-047) |
 | `offering_sessions`, `attendance` | Encontros e presença por inscrição |
 | `registrations` | Uma inscrição ativa por pessoa e oferta; situação (aguardando pagamento, confirmada, cancelada) |
 | `certificates` | Código público único, emissão e revogação com motivo |
