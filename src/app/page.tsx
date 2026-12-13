@@ -309,6 +309,25 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <section aria-labelledby="onze-anos">
+        <h2 id="onze-anos" className="sr-only">
+          11 anos de Centauri
+        </h2>
+        <figure className="overflow-hidden rounded-3xl shadow-xl ring-1 ring-black/5">
+          <Image
+            src="/landing/onze-anos-de-centauri.webp"
+            alt="Arte comemorativa 11 anos de Centauri: colagem de fotos circulares da equipe, de professores, estudantes e parceiros em eventos, olimpíadas, observações e gravações do podcast, sobre uma nebulosa, com a frase: Assim como cada estrela no céu, somos gratos a todos que iluminam a nossa história!"
+            width={1904}
+            height={1080}
+            sizes="(min-width: 1152px) 1120px, 100vw"
+            className="h-auto w-full"
+          />
+        </figure>
+        <p aria-hidden="true" className="mt-4 text-center text-lg italic text-brand-800 sm:hidden">
+          Assim como cada estrela no céu, somos gratos a todos que iluminam a nossa história!
+        </p>
+      </section>
+
       <section aria-labelledby="valores" className="grid items-center gap-10 lg:grid-cols-2">
         <figure className="overflow-hidden rounded-2xl shadow-lg ring-1 ring-black/5">
           <Image
