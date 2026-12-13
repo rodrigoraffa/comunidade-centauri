@@ -101,7 +101,7 @@ export const CLUB_LINK_GROUPS: readonly ClubLinkGroup[] = [
       {
         title: "CentauriCast no YouTube",
         description: "O podcast do Clube em vídeo",
-        href: "https://www.youtube.com/channel/UCdhHQrEeSuHGSqbOuDVpZQQ",
+        href: "https://www.youtube.com/playlist?list=PL3BCyUcc8JlBTx5dtFpJmHkvqY1LQ4A3B",
         image: `${LINKTREE_CDN}/41e530a2-5094-46a7-aa73-6741bc4aeaae_CentauriCast.png`,
         imageSize: [1080, 1080],
         icon: "radio",

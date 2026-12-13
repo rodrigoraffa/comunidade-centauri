@@ -376,10 +376,10 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 
 ### D-050 — Página de links do Clube no estilo Linktree (/links)
 
-- **Data:** 13/12/2026. **Situação:** pedida pelo Rodrigo; aguardando ele mesclar o PR.
+- **Data:** 13/12/2026. **Situação:** aprovada pelo Rodrigo em 13/12/2026 (ok para publicar).
 - **Contexto:** o Rodrigo pediu uma página própria que imite a ideia do Linktree, com todos os links de https://linktr.ee/clubecentauri organizados, e a opção de ver cada link como cartão completo com imagem ou só texto. Depois pediu o mesmo fundo da landing, adaptado.
 - **Decisão:** rota pública `/links` (entra em `public-paths.ts`, porque o objetivo é a bio do Instagram). Links em lista no código (`src/modules/site/links.ts`), nos grupos do Linktree (Em destaque, Oportunidades, Recomendações do Clube Centauri, CentauriCast, Faça parte do Clube) e um grupo extra "Na Comunidade Centauri" (Membro Apoiador, Crie seu clube, Defesa Planetária). Fundo `starfield` da página inicial ocupando a página toda. Alternância "Com imagem" / "Só texto" no topo, guardada no navegador (`localStorage`), sem conta. Imagens largas ocupam o cartão; logos quadrados viram miniatura ao lado do título; links sem imagem mostram ícone.
-- **Adaptações:** "Deixe seu recado" (formulário do Linktree) leva a `/suporte`. "CentauriCast no YouTube" aponta para o canal, porque o link do vídeo no Linktree não foi copiado; trocar quando o Rodrigo passar o endereço.
+- **Adaptações:** "Deixe seu recado" (formulário do Linktree) leva a `/suporte`. "CentauriCast no YouTube" leva à playlist do CentauriCast que o Rodrigo indicou.
 - **Impactos:** sem custo e **sem migração**. As imagens são carregadas do CDN do Linktree (`ugc.production.linktr.ee`, permitido pela CSP `img-src https:`); se o Clube sair do Linktree ou trocar uma arte, salvar as imagens em `public/links/` com nome novo. Editar links pelo painel exigiria tabela nova (migração, pedir aprovação).
 
 ## Pendentes (por prioridade)
