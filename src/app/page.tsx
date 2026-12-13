@@ -8,7 +8,14 @@ import { entriesForAudience, getMonth, localParts, resolveCity } from "@/modules
 import { listContent } from "@/modules/content";
 import { listPublished } from "@/modules/library";
 
-const MODULES: { title: string; text: string; href: string; icon: IconName }[] = [
+const MODULES: { title: string; text: string; href: string; icon: IconName; featured?: boolean }[] = [
+  {
+    title: "Crie seu clube de astronomia",
+    text: "Responda algumas perguntas e receba um plano completo para criar o seu clube.",
+    href: "/assistente",
+    icon: "rocket",
+    featured: true,
+  },
   { title: "Fóruns", text: "Troque ideias, projetos e dúvidas em fóruns moderados.", href: "/forum", icon: "message" },
   {
     title: "Clubes e grupos",
@@ -47,12 +54,6 @@ const MODULES: { title: string; text: string; href: string; icon: IconName }[] =
     icon: "cap",
   },
   {
-    title: "Assistente de clubes",
-    text: "Responda algumas perguntas e receba um plano para criar o seu clube.",
-    href: "/assistente",
-    icon: "compass",
-  },
-  {
     title: "Selo Centauri",
     text: "Reconhecimento para escolas com clubes científicos de qualidade.",
     href: "/selo",
@@ -63,6 +64,22 @@ const MODULES: { title: string; text: string; href: string; icon: IconName }[] =
     text: "Assinatura pelo Instagram que libera a maior parte da plataforma e mantém o Clube.",
     href: "/apoiador",
     icon: "heart",
+  },
+];
+
+/** Passos do "Crie seu clube de astronomia" (assistente de criação de clubes, D-025). */
+const CLUB_STEPS = [
+  {
+    title: "Conte sobre o seu grupo",
+    text: "Quem participa, que recursos vocês têm e o que querem alcançar. Leva poucos minutos.",
+  },
+  {
+    title: "Receba o seu plano",
+    text: "Diagnóstico, atividades, materiais da Biblioteca, projetos e um cronograma para os primeiros meses.",
+  },
+  {
+    title: "Tire o clube do papel",
+    text: "Baixe o plano em PDF, apresente na escola e traga o clube para a rede da Comunidade Centauri.",
   },
 ];
 
@@ -94,7 +111,7 @@ const VALUES: { title: string; text: string; icon: IconName }[] = [
 const PRACTICE: { label: string; href: string; icon: IconName }[] = [
   { label: "Calendário", href: "/calendario", icon: "calendar" },
   { label: "Makers", href: "/makers", icon: "wrench" },
-  { label: "Assistente", href: "/assistente", icon: "compass" },
+  { label: "Crie seu clube", href: "/assistente", icon: "rocket" },
 ];
 
 const PROJECTS: {
@@ -251,6 +268,47 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <section
+        aria-labelledby="crie-seu-clube"
+        className="starfield overflow-hidden rounded-3xl px-6 py-12 text-white shadow-xl sm:px-12 sm:py-16"
+      >
+        <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
+          <div>
+            <p className="pill">
+              <Icon name="rocket" className="h-4 w-4" />
+              Gratuito para quem tem conta
+            </p>
+            <h2 id="crie-seu-clube" className="display mt-5 text-4xl sm:text-6xl">
+              Crie seu clube <span className="block text-star-400">de astronomia</span>
+            </h2>
+            <p className="mt-5 max-w-xl text-lg text-brand-100">
+              Quer começar um clube na sua escola, no seu bairro ou com os amigos? Conte como é o seu grupo e receba um
+              plano feito para a sua realidade: atividades, materiais, projetos, cronograma e os primeiros passos.
+            </p>
+            <Link
+              href="/assistente"
+              className="mt-8 inline-flex items-center justify-center gap-2 rounded-md bg-star-400 px-6 py-3 font-semibold text-brand-900 hover:bg-star-500"
+            >
+              Comece o seu clube agora
+              <Icon name="arrow" className="h-4 w-4" />
+            </Link>
+          </div>
+          <ol className="space-y-4">
+            {CLUB_STEPS.map((step, i) => (
+              <li key={step.title} className="flex gap-4 rounded-2xl border border-white/15 bg-white/5 p-5">
+                <span className="display flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-star-400 text-2xl text-brand-900">
+                  {i + 1}
+                </span>
+                <div>
+                  <h3 className="font-semibold">{step.title}</h3>
+                  <p className="mt-1 text-sm text-brand-100">{step.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
       <section aria-labelledby="valores" className="grid items-center gap-10 lg:grid-cols-2">
         <figure className="overflow-hidden rounded-2xl shadow-lg ring-1 ring-black/5">
           <Image
@@ -315,17 +373,21 @@ export default async function HomePage() {
             {MODULES.map((m) => (
               <li
                 key={m.title}
-                className="lift relative rounded-xl border border-white/15 bg-space-950/70 p-5 backdrop-blur-sm hover:border-star-400/60 hover:bg-space-950/85"
+                className={
+                  m.featured
+                    ? "lift relative rounded-xl bg-star-400 p-5 text-brand-900 hover:bg-star-500"
+                    : "lift relative rounded-xl border border-white/15 bg-space-950/70 p-5 backdrop-blur-sm hover:border-star-400/60 hover:bg-space-950/85"
+                }
               >
-                <span className="icon-tile">
+                <span className={m.featured ? "icon-tile bg-brand-900 text-star-400" : "icon-tile"}>
                   <Icon name={m.icon} />
                 </span>
-                <h3 className="mt-4 font-semibold">
+                <h3 className={m.featured ? "mt-4 font-extrabold uppercase" : "mt-4 font-semibold"}>
                   <Link href={m.href} className="after:absolute after:inset-0 after:rounded-xl">
                     {m.title}
                   </Link>
                 </h3>
-                <p className="mt-1 text-sm text-brand-100">{m.text}</p>
+                <p className={m.featured ? "mt-1 text-sm font-medium" : "mt-1 text-sm text-brand-100"}>{m.text}</p>
               </li>
             ))}
           </ul>
@@ -354,8 +416,8 @@ export default async function HomePage() {
             Do céu da escola <span className="text-star-500">à ocular</span>
           </h2>
           <p className="mt-3 text-slate-700">
-            Planeje observações com o calendário do céu da sua cidade, monte projetos com o Centauri Makers e use o
-            assistente para tirar o clube do papel.
+            Planeje observações com o calendário do céu da sua cidade, monte projetos com o Centauri Makers e crie seu
+            clube de astronomia com um plano feito para o seu grupo.
           </p>
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
             {PRACTICE.map((p) => (

@@ -20,7 +20,7 @@ export async function GET(request: Request, ctx: RouteContext<"/assistente/[id]/
   const { report } = r;
   const pdf = await ReportPdf.create({
     title: `Plano do clube: ${r.title}`,
-    subtitle: `Assistente de Criação de Clubes · Comunidade Centauri · ${fmt(r.createdAt)}`,
+    subtitle: `Crie seu clube de astronomia · Comunidade Centauri · ${fmt(r.createdAt)}`,
     footer: `Comunidade Centauri · regras ${report.rulesVersion}`,
   });
 
