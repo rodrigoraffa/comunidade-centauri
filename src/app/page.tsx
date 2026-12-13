@@ -164,11 +164,11 @@ export default async function HomePage() {
       <section aria-labelledby="titulo" className="full-bleed starfield -mt-8 text-white">
         <div className="mx-auto flex max-w-6xl flex-col items-center px-4 pb-16 pt-14 text-center sm:pt-20">
           <Image
-            src="/logo-centauri.png"
+            src="/logo-centauri-brilho.png"
             alt="Logo do Clube de Astronomia Centauri"
-            width={112}
-            height={112}
-            className="h-20 w-20 sm:h-24 sm:w-24"
+            width={192}
+            height={192}
+            className="-my-10 h-40 w-40 sm:-my-12 sm:h-48 sm:w-48"
             priority
           />
           <p className="pill mt-6">
