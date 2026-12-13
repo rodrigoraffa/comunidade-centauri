@@ -48,10 +48,13 @@ test("visitante vê os cursos e entra para o resto; com conta, Selo e validaçã
   await page.goto("/cursos");
   await expect(page.getByRole("link", { name: title })).toBeVisible();
   await expectNoSeriousA11yIssues(page);
-  for (const path of ["/assistente", "/selo", "/certificados", "/certificados/AAAA-BBBB-CCCC"]) {
+  for (const path of ["/assistente", "/selo"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/entrar\?next=/);
   }
+  // D-046: a validação de certificados é pública (mostra só o necessário).
+  await page.goto("/certificados/AAAA-BBBB-CCCC");
+  await expect(page.getByText("Nenhum certificado encontrado")).toBeVisible();
 
   await login(page, "/cursos");
   await expect(page.getByRole("link", { name: title })).toBeVisible();

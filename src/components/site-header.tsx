@@ -40,6 +40,7 @@ const CATEGORIES: { title: string; items: NavItem[] }[] = [
     items: [
       { href: "/calendario", label: "Calendário astronômico", icon: "calendar", audience: "public" },
       { href: "/iss", label: "Estação Espacial (ISS)", icon: "telescope", audience: "public" },
+      { href: "/defesa-planetaria", label: "Defesa Planetária", icon: "shield", audience: "public" },
     ],
   },
   {
@@ -180,6 +181,13 @@ export async function SiteHeader() {
           <Link href="/" className="rounded px-2 py-1.5 hover:bg-brand-800">
             Início
           </Link>
+          <Link
+            href="/defesa-planetaria"
+            className="flex items-center gap-1.5 whitespace-nowrap rounded px-2 py-1.5 hover:bg-brand-800"
+          >
+            <Icon name="shield" className="h-4 w-4 text-star-400" />
+            Defesa Planetária
+          </Link>
         </div>
         {brand}
         <div className="flex items-center justify-end gap-1">
@@ -217,6 +225,10 @@ export async function SiteHeader() {
             <div className="flex flex-col gap-1">
               <Link href="/" className={itemClass}>
                 Início
+              </Link>
+              <Link href="/defesa-planetaria" className={itemClass}>
+                <Icon name="shield" className="h-4 w-4 shrink-0 text-star-400" />
+                Defesa Planetária
               </Link>
               {supporterLink}
             </div>

@@ -1043,3 +1043,312 @@ export const minorAccounts = pgTable("minor_accounts", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// ---------------------------------------------------------------------------
+// D-046: Defesa Planetária (campanhas de busca por asteroides)
+// ---------------------------------------------------------------------------
+
+export const asteroidSettings = pgTable("asteroid_settings", {
+  id: smallint("id").primaryKey().default(1),
+  title: text("title").notNull(),
+  tagline: text("tagline").notNull(),
+  heroSubtitle: text("hero_subtitle").notNull(),
+  description: text("description").notNull(),
+  highlight: text("highlight").notNull(),
+  partnershipTitle: text("partnership_title").notNull(),
+  partnershipSubtitle: text("partnership_subtitle").notNull(),
+  howToParticipate: text("how_to_participate").notNull().default(""),
+  partnerLogoPath: text("partner_logo_path"),
+  partnerLogoAlt: text("partner_logo_alt").notNull().default("IASC"),
+  rankingEnabled: boolean("ranking_enabled").notNull().default(false),
+  updatedBy: uuid("updated_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const ASTEROID_CAMPAIGN_STATUSES = [
+  "awaiting_registration",
+  "registration_open",
+  "registration_closed",
+  "in_progress",
+  "completed",
+  "cancelled",
+] as const;
+export const asteroidCampaignStatusEnum = pgEnum("asteroid_campaign_status", ASTEROID_CAMPAIGN_STATUSES);
+export const ASTEROID_REGISTRATION_MODES = ["internal", "external", "none"] as const;
+export const asteroidRegistrationModeEnum = pgEnum("asteroid_registration_mode", ASTEROID_REGISTRATION_MODES);
+
+export const asteroidCampaigns = pgTable("asteroid_campaigns", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull(),
+  number: integer("number"),
+  year: integer("year").notNull(),
+  title: text("title").notNull(),
+  summary: text("summary").notNull().default(""),
+  about: text("about").notNull().default(""),
+  registrationStartsOn: date("registration_starts_on", { mode: "string" }),
+  registrationEndsOn: date("registration_ends_on", { mode: "string" }),
+  startsOn: date("starts_on", { mode: "string" }).notNull(),
+  endsOn: date("ends_on", { mode: "string" }).notNull(),
+  statusOverride: asteroidCampaignStatusEnum("status_override"),
+  registrationMode: asteroidRegistrationModeEnum("registration_mode").notNull().default("internal"),
+  registrationUrl: text("registration_url"),
+  participationInfo: text("participation_info").notNull().default(""),
+  publicTeamsCount: integer("public_teams_count"),
+  publicParticipantsCount: integer("public_participants_count"),
+  preliminaryDetectionsCount: integer("preliminary_detections_count"),
+  provisionalDetectionsCount: integer("provisional_detections_count"),
+  resultsSummary: text("results_summary").notNull().default(""),
+  certificatesInfo: text("certificates_info").notNull().default(""),
+  workloadHours: integer("workload_hours"),
+  published: boolean("published").notNull().default(false),
+  certificateTemplateId: uuid("certificate_template_id"),
+  createdBy: uuid("created_by"),
+  ...timestamps,
+});
+
+export const asteroidCampaignMilestones = pgTable("asteroid_campaign_milestones", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  campaignId: uuid("campaign_id").notNull(),
+  startsOn: date("starts_on", { mode: "string" }).notNull(),
+  endsOn: date("ends_on", { mode: "string" }),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const asteroidTeams = pgTable("asteroid_teams", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  campaignId: uuid("campaign_id").notNull(),
+  name: text("name").notNull(),
+  organizationId: uuid("organization_id"),
+  institution: text("institution").notNull().default(""),
+  city: text("city").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const ASTEROID_PARTICIPANT_STATUSES = ["applied", "active", "withdrawn", "rejected"] as const;
+export const asteroidParticipantStatusEnum = pgEnum("asteroid_participant_status", ASTEROID_PARTICIPANT_STATUSES);
+
+export const asteroidParticipants = pgTable("asteroid_participants", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  campaignId: uuid("campaign_id").notNull(),
+  userId: uuid("user_id"),
+  teamId: uuid("team_id"),
+  fullName: text("full_name").notNull(),
+  status: asteroidParticipantStatusEnum("status").notNull().default("applied"),
+  applicationNote: text("application_note").notNull().default(""),
+  validatedAt: timestamp("validated_at", { withTimezone: true }),
+  validatedBy: uuid("validated_by"),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  coordinationNotes: text("coordination_notes").notNull().default(""),
+  createdBy: uuid("created_by"),
+  ...timestamps,
+});
+
+export const ASTEROID_DETECTION_STATUSES = ["preliminary", "provisional", "not_confirmed"] as const;
+export const asteroidDetectionStatusEnum = pgEnum("asteroid_detection_status", ASTEROID_DETECTION_STATUSES);
+
+export const asteroidDetections = pgTable("asteroid_detections", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  campaignId: uuid("campaign_id").notNull(),
+  teamId: uuid("team_id"),
+  designation: text("designation").notNull(),
+  observedOn: date("observed_on", { mode: "string" }),
+  status: asteroidDetectionStatusEnum("status").notNull().default("preliminary"),
+  notes: text("notes").notNull().default(""),
+  validatedAt: timestamp("validated_at", { withTimezone: true }),
+  validatedBy: uuid("validated_by"),
+  createdBy: uuid("created_by"),
+  ...timestamps,
+});
+
+export const asteroidDetectionCredits = pgTable(
+  "asteroid_detection_credits",
+  {
+    detectionId: uuid("detection_id").notNull(),
+    participantId: uuid("participant_id").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.detectionId, t.participantId] })],
+);
+
+export const asteroidTrainingVideos = pgTable("asteroid_training_videos", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  youtubeId: text("youtube_id"),
+  position: integer("position").notNull().default(0),
+  published: boolean("published").notNull().default(false),
+  xpRuleKey: text("xp_rule_key"),
+  ...timestamps,
+});
+
+export const asteroidVideoProgress = pgTable(
+  "asteroid_video_progress",
+  {
+    userId: uuid("user_id").notNull(),
+    videoId: uuid("video_id").notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.videoId] })],
+);
+
+export const asteroidPlatforms = pgTable("asteroid_platforms", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  purpose: text("purpose").notNull().default(""),
+  instructions: text("instructions").notNull().default(""),
+  url: text("url"),
+  logoPath: text("logo_path"),
+  position: integer("position").notNull().default(0),
+  published: boolean("published").notNull().default(true),
+  ...timestamps,
+});
+
+export const asteroidResourceCategories = pgTable("asteroid_resource_categories", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  position: integer("position").notNull().default(0),
+});
+
+export const ASTEROID_RESOURCE_LEVELS = ["basic", "intermediate", "advanced"] as const;
+export const asteroidResourceLevelEnum = pgEnum("asteroid_resource_level", ASTEROID_RESOURCE_LEVELS);
+export const ASTEROID_RESOURCE_KINDS = ["file", "link"] as const;
+export const asteroidResourceKindEnum = pgEnum("asteroid_resource_kind", ASTEROID_RESOURCE_KINDS);
+
+export const asteroidResources = pgTable("asteroid_resources", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  categoryId: uuid("category_id").notNull(),
+  campaignId: uuid("campaign_id"),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  level: asteroidResourceLevelEnum("level").notNull().default("basic"),
+  kind: asteroidResourceKindEnum("kind").notNull(),
+  filePath: text("file_path"),
+  fileName: text("file_name"),
+  mimeType: text("mime_type"),
+  sizeBytes: bigint("size_bytes", { mode: "number" }),
+  externalUrl: text("external_url"),
+  coverPath: text("cover_path"),
+  published: boolean("published").notNull().default(false),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+  xpRuleKey: text("xp_rule_key"),
+  createdBy: uuid("created_by"),
+  ...timestamps,
+});
+
+export const asteroidResourceProgress = pgTable(
+  "asteroid_resource_progress",
+  {
+    userId: uuid("user_id").notNull(),
+    resourceId: uuid("resource_id").notNull(),
+    firstAccessedAt: timestamp("first_accessed_at", { withTimezone: true }).notNull().defaultNow(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.resourceId] })],
+);
+
+export const asteroidXpRules = pgTable("asteroid_xp_rules", {
+  key: text("key").primaryKey(),
+  label: text("label").notNull(),
+  points: integer("points").notNull(),
+  requiresValidation: boolean("requires_validation").notNull().default(true),
+  active: boolean("active").notNull().default(true),
+  position: integer("position").notNull().default(0),
+});
+
+export const ASTEROID_ACTIVITY_STATUSES = ["pending", "validated", "rejected"] as const;
+export const asteroidActivityStatusEnum = pgEnum("asteroid_activity_status", ASTEROID_ACTIVITY_STATUSES);
+
+export const asteroidActivities = pgTable("asteroid_activities", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  campaignId: uuid("campaign_id"),
+  ruleKey: text("rule_key").notNull(),
+  description: text("description").notNull(),
+  status: asteroidActivityStatusEnum("status").notNull().default("pending"),
+  decidedBy: uuid("decided_by"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  createdBy: uuid("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const asteroidXpTransactions = pgTable("asteroid_xp_transactions", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  userId: uuid("user_id").notNull(),
+  points: integer("points").notNull(),
+  ruleKey: text("rule_key"),
+  campaignId: uuid("campaign_id"),
+  source: text("source"),
+  reason: text("reason").notNull(),
+  createdBy: uuid("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const ASTEROID_ACHIEVEMENT_CRITERIA = [
+  "training_completed",
+  "campaigns_joined",
+  "campaigns_validated",
+  "detections_validated",
+  "xp_total",
+  "manual",
+] as const;
+export const asteroidAchievementCriterionEnum = pgEnum("asteroid_achievement_criterion", ASTEROID_ACHIEVEMENT_CRITERIA);
+
+export const asteroidAchievements = pgTable("asteroid_achievements", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  key: text("key").notNull(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  icon: text("icon").notNull().default("medal"),
+  criterion: asteroidAchievementCriterionEnum("criterion").notNull(),
+  threshold: integer("threshold").notNull().default(1),
+  position: integer("position").notNull().default(0),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const asteroidUserAchievements = pgTable(
+  "asteroid_user_achievements",
+  {
+    userId: uuid("user_id").notNull(),
+    achievementId: uuid("achievement_id").notNull(),
+    awardedAt: timestamp("awarded_at", { withTimezone: true }).notNull().defaultNow(),
+    awardedBy: uuid("awarded_by"),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.achievementId] })],
+);
+
+export const asteroidMemberPrefs = pgTable("asteroid_member_prefs", {
+  userId: uuid("user_id").primaryKey(),
+  showInRanking: boolean("show_in_ranking").notNull().default(true),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const asteroidCertificateTemplates = pgTable("asteroid_certificate_templates", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  body: text("body").notNull(),
+  signerName: text("signer_name").notNull().default(""),
+  signerRole: text("signer_role").notNull().default(""),
+  showPartner: boolean("show_partner").notNull().default(true),
+  partnerLine: text("partner_line").notNull(),
+  isDefault: boolean("is_default").notNull().default(false),
+  ...timestamps,
+});
+
+export const asteroidCertificates = pgTable("asteroid_certificates", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  code: text("code").notNull(),
+  participantId: uuid("participant_id").notNull(),
+  holderName: text("holder_name").notNull(),
+  campaignTitle: text("campaign_title").notNull(),
+  periodLabel: text("period_label").notNull(),
+  body: text("body").notNull(),
+  signerName: text("signer_name").notNull().default(""),
+  signerRole: text("signer_role").notNull().default(""),
+  partnerLine: text("partner_line"),
+  issuedBy: uuid("issued_by"),
+  issuedAt: timestamp("issued_at", { withTimezone: true }).notNull().defaultNow(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  revokedReason: text("revoked_reason"),
+});

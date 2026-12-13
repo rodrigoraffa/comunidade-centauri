@@ -18,6 +18,7 @@ const LINKS = [
   { href: "/admin/suporte", label: "Chamados" },
   { href: "/admin/cursos", label: "Cursos e eventos" },
   { href: "/admin/selo", label: "Selo Centauri" },
+  { href: "/admin/defesa-planetaria", label: "Defesa Planetária" },
 ];
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {

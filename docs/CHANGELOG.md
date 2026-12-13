@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-13 — Defesa Planetária (D-046)
+- Nova área `/defesa-planetaria` (central de operações): visão geral com parceria Centauri + IASC, campanhas com situação automática e contagens regressivas, detalhes com abas (Sobre, Cronograma, Equipes e participantes, Plataformas, Materiais, Resultados, Certificados, Conquistas).
+- Central de Treinamento (YouTube sem cookies), Estação de Análise (links em nova aba), Biblioteca do Pesquisador (arquivos privados com URL assinada, links, capas, categorias e níveis).
+- Meu Programa: campanhas, equipe, histórico de XP, treinamentos, materiais, conquistas e certificados; ranking opcional por pessoa e equipe.
+- Certificados com modelo, código único, PDF, emissão individual ou em lote, revogação e validação pública em `/certificados/<código>`.
+- Painel `/admin/defesa-planetaria` para a administração Centauri editar tudo sem código.
+- Testes: unitários (regras e matriz), integração (`tests/integration/defesa-planetaria.test.ts`) e e2e (`tests/e2e/defesa-planetaria.spec.ts`).
+
 ## 2026-12-13 — /apoiador vira landing page de conversão
 - `/apoiador` ganha formato de landing page para quem chega do Instagram: topo com chamada para assinar, motivos para apoiar, tudo o que a assinatura libera (só áreas que já existem), comparação conta gratuita x Membro Apoiador, para quem é, como funciona em 4 passos, "assine com tranquilidade", perguntas frequentes e chamada final com o botão do Instagram e a ativação do acesso (vinculação do @).
 - Sem preço fixo no código (usa a nota de preço configurável em `/admin/paginas`) e sem benefícios novos. Fluxo de vinculação, pedido em análise, suspensão e situação ativa continuam iguais.
