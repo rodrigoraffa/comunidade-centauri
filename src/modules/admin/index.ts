@@ -43,7 +43,7 @@ export interface AdminUserRow {
   id: string;
   displayName: string;
   email: string | null;
-  status: "active" | "blocked";
+  status: "active" | "blocked" | "pending_guardian";
   roles: PlatformRole[];
   createdAt: Date;
   lastSignInAt: Date | null;
@@ -105,6 +105,16 @@ async function setUserBlockedInTx(db: Db, actor: Actor, input: z.input<typeof bl
     .where(eq(platformRoles.userId, data.userId));
   if (targetRoles.length > 0 && !actor.platformRoles.includes("super_admin")) {
     throw new DomainError("protected", "Só um superadministrador pode bloquear contas com papel administrativo.");
+  }
+
+  // D-045: desbloquear não libera conta de menor sem aprovação do responsável.
+  const [current] = await db
+    .select({ status: profiles.status })
+    .from(profiles)
+    .where(eq(profiles.id, data.userId))
+    .limit(1);
+  if (current?.status === "pending_guardian") {
+    throw new DomainError("pending_guardian", "Esta conta de menor aguarda a aprovação do responsável.");
   }
 
   const updated = await db

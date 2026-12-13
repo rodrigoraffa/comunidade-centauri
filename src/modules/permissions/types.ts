@@ -23,7 +23,15 @@ export const ORGANIZATION_TYPES = ["school", "club", "independent_group", "team"
 export type OrganizationType = (typeof ORGANIZATION_TYPES)[number];
 
 export type MembershipStatus = "invited" | "pending" | "active" | "removed";
-export type AccountStatus = "active" | "blocked";
+/** pending_guardian: conta de menor aguardando (ou sem) aprovação do responsável (D-045). */
+export type AccountStatus = "active" | "blocked" | "pending_guardian";
+
+/**
+ * Faixa de idade (D-045). Adultos não têm data de nascimento guardada (D-009):
+ * só contas de menores têm faixa calculada pela data informada.
+ * child = criança (menos de 12 anos, ECA art. 2º); teen = adolescente (12 a 17).
+ */
+export type AgeBand = "adult" | "teen" | "child";
 
 export interface ActorMembership {
   organizationId: string;
@@ -58,6 +66,8 @@ export interface Actor {
   isSealEvaluator: boolean;
   /** Suspensão de publicar (política de moderação, nível 3). */
   postingSuspendedUntil?: Date | null;
+  /** Faixa de idade (D-045). Ausente = adulto. */
+  ageBand?: AgeBand;
 }
 
 export interface OrganizationRef {

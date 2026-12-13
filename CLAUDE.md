@@ -33,7 +33,7 @@ Conectar escolas, professores, estudantes e grupos independentes; apoiar a cria�
 
 ## Organização do código
 
-Monólito modular. Cada módulo em `src/modules/<modulo>/` com suas regras, consultas, validações e testes. Módulos: `accounts`, `organizations`, `permissions`, `forums`, `moderation`, `library` (inclui Makers), `content`, `calendar`, `affiliations` (inclui pagamentos), `courses`, `wizard`, `seal`, `support`, `notifications`, `admin`, `audit`, `supporters` (Membro Apoiador, D-039), `site` (link de assinatura e perguntas frequentes, D-042), `organization-requests` (cadastro de organizações por solicitação, D-043). Arquivos ficam no adaptador `src/adapters/storage`; feeds em `src/adapters/feeds`; pagamentos em `src/adapters/payments` (desligado: o site não cobra, D-042).
+Monólito modular. Cada módulo em `src/modules/<modulo>/` com suas regras, consultas, validações e testes. Módulos: `accounts`, `organizations`, `permissions`, `forums`, `moderation`, `library` (inclui Makers), `content`, `calendar`, `affiliations` (inclui pagamentos), `courses`, `wizard`, `seal`, `support`, `notifications`, `admin`, `audit`, `supporters` (Membro Apoiador, D-039), `site` (link de assinatura e perguntas frequentes, D-042), `organization-requests` (cadastro de organizações por solicitação, D-043), `minors` (contas de menores com aprovação do responsável, D-045, atrás da chave `minors_signup`). Arquivos ficam no adaptador `src/adapters/storage`; feeds em `src/adapters/feeds`; pagamentos em `src/adapters/payments` (desligado: o site não cobra, D-042).
 
 - Módulos conversam por funções exportadas em `index.ts`, nunca importando arquivos internos de outro módulo.
 - Serviços externos (pagamento, e-mail, armazenamento, fontes de conteúdo) ficam atrás de adaptadores em `src/adapters/`.
@@ -50,7 +50,7 @@ Monólito modular. Cada módulo em `src/modules/<modulo>/` com suas regras, cons
 
 - Toda autorização é verificada no servidor, por uma camada única de políticas (`src/modules/permissions`). A interface nunca é barreira de segurança.
 - Nunca commitar segredos, tokens, senhas ou dados pessoais. Segredos só em variáveis de ambiente.
-- Dados de menores: coleta mínima, perfis ocultos por padrão, fotos só com autorização registrada. Beta apenas com maiores de 18 até as regras serem aprovadas.
+- Dados de menores: coleta mínima, perfis sempre ocultos, fotos só com autorização registrada. Cadastro de menores (D-045) programado e desligado (`platform_flags.minors_signup`); só ligar com aprovação do Rodrigo depois da revisão jurídica.
 - Ações administrativas relevantes geram registro em `audit_log` (somente inserção).
 - Uploads: lista de tipos permitidos, verificação de conteúdo, limite de tamanho, armazenamento privado com URLs assinadas.
 

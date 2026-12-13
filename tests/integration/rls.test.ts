@@ -92,6 +92,8 @@ const TABLES = [
   "organization_requests",
   "organization_request_files",
   "organization_request_history",
+  "platform_flags",
+  "minor_accounts",
 ];
 
 describe("RLS e privilégios da API pública", () => {

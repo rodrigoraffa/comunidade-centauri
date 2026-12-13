@@ -66,6 +66,8 @@ const tables = [
   schema.organizationRequests,
   schema.organizationRequestFiles,
   schema.organizationRequestHistory,
+  schema.platformFlags,
+  schema.minorAccounts,
 ] as PgTable[];
 
 describe("esquema Drizzle x banco", () => {

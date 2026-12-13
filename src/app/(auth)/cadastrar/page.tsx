@@ -1,18 +1,32 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, Checkbox, Field } from "@/components/form";
+import { getDb } from "@/lib/db";
+import { minorsSignupEnabled } from "@/modules/minors";
 import { signUpAction } from "../actions";
 
 export const metadata: Metadata = { title: "Criar conta" };
 
-export default function SignUpPage() {
+export default async function SignUpPage() {
+  // D-045: com a chave ligada, quem tem menos de 18 anos vai para o cadastro com responsável.
+  const minorsOpen = await minorsSignupEnabled(getDb());
   return (
     <div className="card space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Criar conta</h1>
-        <p className="mt-1 text-sm text-slate-700">
-          Nesta fase de testes, o cadastro está aberto apenas para maiores de 18 anos.
-        </p>
+        {minorsOpen ? (
+          <p className="mt-1 text-sm text-slate-700">
+            Tem menos de 18 anos?{" "}
+            <Link href="/cadastrar/menor" className="link">
+              Crie sua conta com a aprovação do seu responsável
+            </Link>
+            .
+          </p>
+        ) : (
+          <p className="mt-1 text-sm text-slate-700">
+            Nesta fase de testes, o cadastro está aberto apenas para maiores de 18 anos.
+          </p>
+        )}
       </div>
       <ActionForm
         action={signUpAction}

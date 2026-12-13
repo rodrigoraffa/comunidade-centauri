@@ -1,10 +1,12 @@
 import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/lib/db";
+import { DomainError } from "@/lib/errors";
 import { memberships, platformRoles, profiles, sealEvaluators } from "@/lib/db/schema";
 import { parseInput } from "@/lib/validation";
 import { userEntitlements } from "@/modules/affiliations";
 import { recordAudit } from "@/modules/audit";
+import { ageBandOf } from "@/modules/minors";
 import { loadAncestors } from "@/modules/organizations";
 import { ANONYMOUS, type Actor } from "@/modules/permissions";
 
@@ -22,13 +24,15 @@ export async function loadActor(db: Db, userId: string | null): Promise<Actor> {
     .limit(1);
   if (!profile) return ANONYMOUS;
 
-  const [roles, mships, evaluator] = await Promise.all([
+  const [roles, mships, evaluator, ageBand] = await Promise.all([
     db.select({ role: platformRoles.role }).from(platformRoles).where(eq(platformRoles.userId, userId)),
     db
       .select({ organizationId: memberships.organizationId, role: memberships.role, status: memberships.status })
       .from(memberships)
       .where(and(eq(memberships.userId, userId), ne(memberships.status, "removed"))),
     db.select({ userId: sealEvaluators.userId }).from(sealEvaluators).where(eq(sealEvaluators.userId, userId)).limit(1),
+    // D-045: faixa de idade (só contas de menores têm data de nascimento).
+    ageBandOf(db, userId),
   ]);
   const ancestors = await loadAncestors(db, [...new Set(mships.map((m) => m.organizationId))]);
   // Direitos de filiação: individual ou de organização (ou de uma acima dela) em que participa ativamente.
@@ -50,6 +54,7 @@ export async function loadActor(db: Db, userId: string | null): Promise<Actor> {
     entitlements,
     isSealEvaluator: evaluator.length > 0,
     postingSuspendedUntil: profile.postingSuspendedUntil,
+    ageBand,
   };
 }
 
@@ -89,6 +94,11 @@ export async function updateOwnProfile(db: Db, actor: Actor, input: ProfileUpdat
 async function updateOwnProfileInTx(db: Db, actor: Actor, input: ProfileUpdateInput) {
   if (!actor.userId || actor.status !== "active") throw new Error("Acesso negado");
   const data = parseInput(profileUpdateSchema, input);
+  // D-045: perfil de menor fica sempre oculto (o banco também recusa).
+  const minor = actor.ageBand === "teen" || actor.ageBand === "child";
+  if (minor && data.profilePublic) {
+    throw new DomainError("minor_profile", "Perfis de menores de idade ficam sempre ocultos.");
+  }
   await db
     .update(profiles)
     .set({
@@ -108,8 +118,8 @@ async function updateOwnProfileInTx(db: Db, actor: Actor, input: ProfileUpdateIn
   });
 }
 
-/** Versão provisória dos termos aceitos no cadastro (documentos jurídicos pendentes). */
-export const TERMS_VERSION = "rascunho-2026-12-07";
+/** Versão dos termos aceitos no cadastro: rascunho publicado em 12/12/2026, em revisão jurídica (D-045). */
+export const TERMS_VERSION = "rascunho-2026-12-12";
 
 export const signUpSchema = z.object({
   displayName: z.string().trim().min(2, "Informe seu nome.").max(80, "Use no máximo 80 caracteres."),
