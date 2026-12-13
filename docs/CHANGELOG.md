@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 — Página de links do Clube (D-050)
+- Nova página pública `/links`, no estilo do Linktree, com todos os links de linktr.ee/clubecentauri em grupos e um grupo extra com a Comunidade Centauri.
+- O visitante alterna entre "Com imagem" (cartões) e "Só texto" (lista); a escolha fica guardada no navegador.
+- Mesmo céu estrelado do topo da página inicial. Link no menu Explorar (Clube Centauri), no rodapé e na busca.
+- Sem migração e sem custo. Teste: `src/modules/site/links.test.ts` e `public-paths.test.ts`.
+
 ## 2026-12-13 — Busca do site com autocompletar (D-049)
 - Lupa no cabeçalho de todas as páginas (computador e celular). Abre uma caixa que sugere páginas, cursos e eventos, materiais da Biblioteca e Makers, textos do blog e episódios do CentauriCast, campanhas da Defesa Planetária, fóruns, tópicos e organizações enquanto a pessoa digita, sem diferenciar acentos.
 - Atalhos "/" e Ctrl+K; setas para escolher, Enter para abrir, Esc para fechar. Página `/busca` com todos os resultados (também sem JavaScript).

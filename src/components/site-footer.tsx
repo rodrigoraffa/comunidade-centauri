@@ -27,6 +27,9 @@ export function SiteFooter() {
           <Link href="/podcast" className="link">
             CentauriCast
           </Link>
+          <Link href="/links" className="link">
+            Links do Clube
+          </Link>
           <Link href="/moderacao/politica" className="link">
             Política de moderação
           </Link>

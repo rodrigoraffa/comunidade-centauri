@@ -42,6 +42,8 @@ const PUBLIC_EXACT = new Set([
   // D-049: resultados da busca do site. Cada resultado segue as regras de quem busca, então o
   // visitante só vê o que já é público.
   "/busca",
+  // D-050: página de links do Clube (estilo Linktree), feita para a bio do Instagram.
+  "/links",
 ]);
 
 /**
