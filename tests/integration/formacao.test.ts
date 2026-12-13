@@ -25,6 +25,7 @@ import {
   addSession,
   cancelMyRegistration,
   createOffering,
+  deleteDraftOffering,
   finishOffering,
   getCertificateForDownload,
   getOfferingAdmin,
@@ -32,12 +33,14 @@ import {
   issueCertificates,
   listOfferingsForAdmin,
   myRegistrations,
+  offeringCoverFor,
   publishOffering,
   recordAttendance,
   register,
   registrationsCsv,
   reviewOfferingPrice,
   revokeCertificate,
+  setOfferingCover,
   updateOffering,
   verifyCertificate,
   type OfferingInput,
@@ -213,6 +216,27 @@ describe("cursos e eventos", () => {
     // Limpar o link volta a inscrição para a plataforma.
     await updateOffering(db, admin, o.id, offeringInput({ externalUrl: "" }));
     await register(db, provider, plain, { offeringId: o.id }, customer);
+  });
+
+  it("capa (D-048): só quem administra troca; rascunho só aparece para a equipe; apagar devolve o arquivo", async () => {
+    const admin = await userWith(["centauri_admin"]);
+    const plain = await userWith();
+    const o = await createOffering(db, admin, offeringInput());
+    await expect(setOfferingCover(db, plain, o.id, "org-logos/x.png")).rejects.toBeInstanceOf(ForbiddenError);
+    expect(await setOfferingCover(db, admin, o.id, "org-logos/capa-1.png")).toBeNull();
+    expect(await offeringCoverFor(db, plain, o.slug)).toBeNull();
+    expect(await offeringCoverFor(db, admin, o.slug)).toEqual({ path: "org-logos/capa-1.png", public: false });
+    await publishOffering(db, admin, o.id);
+    expect(await offeringCoverFor(db, plain, o.slug)).toEqual({ path: "org-logos/capa-1.png", public: true });
+    // Trocar devolve a anterior; caminho fora do padrão é barrado pelo banco.
+    expect(await setOfferingCover(db, admin, o.id, "org-logos/capa-2.webp")).toBe("org-logos/capa-1.png");
+    await expect(setOfferingCover(db, admin, o.id, "../segredo.png")).rejects.toThrow();
+    expect(await setOfferingCover(db, admin, o.id, null)).toBe("org-logos/capa-2.webp");
+    expect(await offeringCoverFor(db, plain, o.slug)).toBeNull();
+
+    const draft = await createOffering(db, admin, offeringInput());
+    await setOfferingCover(db, admin, draft.id, "org-logos/capa-3.jpg");
+    expect(await deleteDraftOffering(db, admin, draft.id)).toBe("org-logos/capa-3.jpg");
   });
 
   it("pago: preço só vale com aprovação do superadministrador; filiado paga a condição especial", async () => {

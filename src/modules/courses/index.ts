@@ -485,6 +485,41 @@ export async function deleteDraftOffering(db: Db, actor: Actor, id: string) {
       details: { title: o.title },
     });
   });
+  return o.coverPath;
+}
+
+// Capa (D-048) ------------------------------------------------------------------
+
+/** Troca ou remove a capa. Devolve o caminho anterior, para apagar o arquivo. */
+export async function setOfferingCover(db: Db, actor: Actor, id: string, path: string | null) {
+  authorize(actor, "courses.manage");
+  const o = await loadOffering(db, id);
+  await db.transaction(async (tx) => {
+    await tx.update(offerings).set({ coverPath: path }).where(eq(offerings.id, o.id));
+    await recordAudit(tx, {
+      actorId: actor.userId,
+      action: path ? "offering.cover_set" : "offering.cover_remove",
+      targetType: "offering",
+      targetId: o.id,
+    });
+  });
+  return o.coverPath;
+}
+
+/**
+ * Caminho da capa que o ator pode ver: a mesma regra da página do curso
+ * (rascunho e aguardando aprovação só para quem administra cursos).
+ */
+export async function offeringCoverFor(db: Db, actor: Actor, slug: string) {
+  const [o] = await db
+    .select({ status: offerings.status, coverPath: offerings.coverPath })
+    .from(offerings)
+    .where(eq(offerings.slug, slug))
+    .limit(1);
+  if (!o?.coverPath) return null;
+  const hidden = o.status === "draft" || o.status === "pending_approval";
+  if (hidden && !can(actor, "courses.manage")) return null;
+  return { path: o.coverPath, public: !hidden };
 }
 
 // Encontros (base da presença) -------------------------------------------------
@@ -544,6 +579,7 @@ export async function listPublishedOfferings(
       priceCents: offerings.priceCents,
       affiliatePriceCents: offerings.affiliatePriceCents,
       externalUrl: offerings.externalUrl,
+      coverPath: offerings.coverPath,
       certificate: offerings.certificate,
       audience: offerings.audience,
     })

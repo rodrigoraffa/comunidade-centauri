@@ -653,6 +653,8 @@ export const offerings = pgTable("offerings", {
   affiliatePriceCents: integer("affiliate_price_cents"),
   /** Inscrição fora da plataforma (D-047). */
   externalUrl: text("external_url"),
+  /** Capa 16:9 no bucket `logos` (D-048). */
+  coverPath: text("cover_path"),
   certificate: boolean("certificate").notNull().default(false),
   minAttendancePct: integer("min_attendance_pct").notNull().default(75),
   status: offeringStatusEnum("status").notNull().default("draft"),

@@ -2,9 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { getFileStorage } from "@/adapters/storage/supabase";
 import { getDb } from "@/lib/db";
+import { ValidationError } from "@/lib/errors";
 import { errorToFormState, type FormState } from "@/lib/form-state";
 import { requireAdmin } from "@/modules/accounts/session";
+import { discardOrganizationLogo, MAX_LOGO_BYTES, storeOrganizationLogo } from "@/modules/organizations";
 import {
   addSession,
   cancelOffering,
@@ -17,6 +20,7 @@ import {
   removeSession,
   reviewOfferingPrice,
   revokeCertificate,
+  setOfferingCover,
   updateOffering,
   type OfferingInput,
 } from "@/modules/courses";
@@ -118,7 +122,8 @@ export async function finishOfferingAction(_prev: FormState, fd: FormData): Prom
 
 export async function deleteOfferingAction(_prev: FormState, fd: FormData): Promise<FormState> {
   try {
-    await deleteDraftOffering(getDb(), await requireAdmin("courses.manage"), str(fd, "id"));
+    const cover = await deleteDraftOffering(getDb(), await requireAdmin("courses.manage"), str(fd, "id"));
+    await discardOrganizationLogo(getFileStorage("logos"), cover);
   } catch (e) {
     return errorToFormState(e);
   }
@@ -179,6 +184,46 @@ export async function revokeCertificateAction(_prev: FormState, fd: FormData): P
       reason: str(fd, "reason"),
     });
     return done(str(fd, "offeringId"), "Certificado cancelado.");
+  } catch (e) {
+    return errorToFormState(e);
+  }
+}
+
+/** Capa 16:9 do curso ou evento (D-048): mesma conferência dos logos (tipo real, 1 MB, sem metadados). */
+export async function offeringCoverAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  try {
+    const actor = await requireAdmin("courses.manage");
+    const id = str(fd, "id");
+    const remove = str(fd, "remove") === "1";
+    let path: string | null = null;
+    if (!remove) {
+      const file = fd.get("cover");
+      if (!(file instanceof File) || file.size === 0)
+        return { status: "error", message: "Escolha uma imagem.", fieldErrors: { cover: ["Escolha uma imagem."] } };
+      const bytes =
+        file.size > MAX_LOGO_BYTES ? new Uint8Array(MAX_LOGO_BYTES + 1) : new Uint8Array(await file.arrayBuffer());
+      try {
+        path = await storeOrganizationLogo({ storage: getFileStorage("logos"), bytes });
+      } catch (e) {
+        // A conferência é a mesma dos logos; a mensagem fala de "imagem" e aparece no campo da capa.
+        if (e instanceof ValidationError) {
+          const reasons = (e.fieldErrors.logo ?? []).map((r) =>
+            r.replace("O arquivo do logo", "A imagem").replace(/O logo/g, "A imagem"),
+          );
+          throw new ValidationError({ cover: reasons });
+        }
+        throw e;
+      }
+    }
+    let old: string | null;
+    try {
+      old = await setOfferingCover(getDb(), actor, id, path);
+    } catch (e) {
+      await discardOrganizationLogo(getFileStorage("logos"), path);
+      throw e;
+    }
+    await discardOrganizationLogo(getFileStorage("logos"), old);
+    return done(id, remove ? "Capa removida." : "Capa atualizada.");
   } catch (e) {
     return errorToFormState(e);
   }

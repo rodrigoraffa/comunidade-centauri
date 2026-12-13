@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13 — Capa 16:9 nos cursos e eventos (D-048)
+- Nova seção "Imagem de capa" no painel de cada curso ou evento, com envio, troca e remoção.
+- A capa aparece em 16:9 na página do curso e nos cartões de `/cursos`.
+- Migração `20261213000400_curso_capa.sql`. Teste de integração em `tests/integration/formacao.test.ts`.
+
 ## 2026-12-13 — Cursos com inscrição externa (D-047)
 - Novo campo opcional "Link de inscrição externa" no cadastro de cursos e eventos (`/admin/cursos`). Preenchido, a página do curso leva a pessoa para o link (por exemplo, a Hotmart) e a inscrição pelo site fica desligada.
 - Migração `20261213000300_curso_link_externo.sql`. Teste de integração em `tests/integration/formacao.test.ts`.
