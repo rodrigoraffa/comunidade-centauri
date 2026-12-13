@@ -50,6 +50,7 @@ const CATEGORIES: { title: string; items: NavItem[] }[] = [
       { href: "/sobre", label: "Sobre a Comunidade", icon: "sparkles", audience: "public" },
       { href: "/conteudos", label: "Conteúdos do Clube", icon: "radio", audience: "account" },
       { href: "/blog", label: "Blog", icon: "book", audience: "guest" },
+      { href: "/links", label: "Links do Clube", icon: "external", audience: "public" },
       { href: "/suporte", label: "Suporte", icon: "message", audience: "public" },
     ],
   },

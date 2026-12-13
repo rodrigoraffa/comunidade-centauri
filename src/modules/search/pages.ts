@@ -116,6 +116,13 @@ export const SITE_PAGES: readonly SitePage[] = [
     audience: "public",
   },
   {
+    title: "Links do Clube",
+    href: "/links",
+    description: "Todos os links do Clube Centauri: cursos, parceiros, CentauriCast e redes sociais",
+    keywords: "linktree links redes sociais instagram whatsapp youtube spotify facebook marketplace",
+    audience: "public",
+  },
+  {
     title: "Estação Espacial (ISS)",
     href: "/iss",
     description: "Quando a Estação Espacial Internacional passa no seu céu",

@@ -149,3 +149,4 @@ export async function deleteFaq(db: Db, actor: Actor, id: string) {
     await recordAudit(tx, { actorId: actor.userId, action: "site.faq.delete", targetType: "site_faq", targetId: id });
   });
 }
+export * from "./links";
