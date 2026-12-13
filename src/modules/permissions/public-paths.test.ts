@@ -30,6 +30,7 @@ describe("isPublicPath (D-035, D-040)", () => {
     "/biblioteca",
     "/biblioteca/algum-material",
     "/defesa-planetaria",
+    "/busca",
     "/defesa-planetaria/campanhas",
     "/defesa-planetaria/campanhas/campanha-01-2026",
     "/defesa-planetaria/imagem",

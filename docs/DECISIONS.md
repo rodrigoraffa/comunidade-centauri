@@ -365,6 +365,15 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Decisão:** cada curso ou evento pode ter uma capa, enviada em `/admin/cursos/<id>` (seção "Imagem de capa"). Mesma conferência dos logos: PNG, JPEG ou WebP pelo conteúdo real, até 1 MB, sem metadados, bucket privado `logos` com nome novo a cada envio. A capa aparece em 16:9 na página do curso e na lista `/cursos`; imagens em outra proporção são recortadas no centro. É servida por `/cursos/<endereço>/capa` com a mesma visibilidade da página (rascunho só para a equipe). Trocar, remover ou apagar o rascunho apaga o arquivo antigo.
 - **Impactos:** sem custo. Migração `20261213000400_curso_capa.sql` (coluna `offerings.cover_path`). Sem mudança no bucket.
 
+### D-049 — Busca do site com autocompletar
+
+- **Data:** 13/12/2026. **Situação:** pedida pelo Rodrigo; aguardando ele mesclar o PR.
+- **Contexto:** o Rodrigo pediu uma caixa de busca em todas as páginas, com autocompletar enquanto a pessoa digita, para achar qualquer coisa do site.
+- **Decisão:** lupa no cabeçalho de todas as páginas (computador: à direita do logo, antes de "Seja apoiador", porque à esquerda não cabe sem sobrepor o logo em telas de 1024 px; celular: ao lado do botão Menu). Abre uma janela com sugestões a cada tecla (espera de 180 ms), resultados por grupo, setas + Enter, Esc, atalhos "/" e Ctrl+K. Enter sem escolher leva a `/busca?q=...`, que também funciona sem JavaScript. A barra do computador passou de grade para flex com as laterais flexíveis, para nunca sobrepor o logo.
+- **Fontes:** lista de páginas no código (`src/modules/search/pages.ts`, com palavras-chave) e consultas `LIKE` sem acento (`translate(lower(...))`) em organizações, Biblioteca/Makers, cursos e eventos, blog/CentauriCast, campanhas da Defesa Planetária, fóruns e tópicos. Rota `/api/busca` (aberta, como as demais de `/api/`) e página `/busca` (pública).
+- **Permissões:** só aparece o que a pessoa já veria navegando: organizações ativas e públicas; materiais publicados (catálogo público; download e passo a passo Makers seguem bloqueados); cursos publicados ou encerrados; campanhas publicadas; textos e episódios não ocultos conforme `audience.view`; fóruns e tópicos só para quem entrou, só os da plataforma (fórum privado de organização fica fora), exclusivo só com `forum.exclusive.read`, nunca tópico oculto ou apagado. Páginas de administração e moderação só para quem tem o papel. Perfis de pessoas não entram na busca (privacidade e menores).
+- **Impactos:** sem custo e **sem migração** (nenhuma extensão nova; volume do beta não pede índice). Se a busca ficar lenta com muito conteúdo, o próximo passo é `pg_trgm` + `unaccent` com índices (migração, pedir aprovação).
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |

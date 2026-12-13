@@ -22,6 +22,7 @@
 | 12/12/2026 | D-043 PR 2: `npm test`, `npm run test:integration`, `npm run test:e2e` | 766 + 190 + 34 aprovados | Fluxo completo de solicitações em `tests/integration/solicitacoes.test.ts` (contato, limite, link, formulário, arquivos, painel, ajustes, aprovação, recusa, histórico); criação livre fechada; e2e de `/cadastrar-organizacao` e do formulário |
 | 12/12/2026 | D-044 formulário em etapas: `npm test`, `npm run test:integration`, `npm run test:e2e` | 773 + 194 + 34 aprovados | Link liga a solicitação ao responsável; logo conferido; aprovação leva logo, site, redes, fundação e cidade à organização; e2e da missão em 5 etapas |
 | 12/12/2026 | D-045 menores: `npm test`, `npm run test:integration`, `npm run test:e2e` | 797 + 210 + 36 aprovados | Chave desligada recusa menores (banco e site); idade mínima 16; cadastro, link, aprovação só pelo e-mail informado, recusa, retirada, perfil oculto, modo leitor; e2e do fluxo completo menor + responsável |
+| 13/12/2026 | D-049 busca do site: `npm test`, `npm run test:integration`, `npm run test:e2e` | 859 + 254 + 38 aprovados | Visitante só vê o público; fóruns só com conta; exclusivo só para apoiador; privado de organização, oculto e apagado nunca aparecem; e2e do atalho "/", setas, Enter e página `/busca` |
 
 ## Onde ficam
 
