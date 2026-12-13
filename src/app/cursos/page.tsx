@@ -71,7 +71,11 @@ export default async function CoursesPage({ searchParams }: PageProps<"/cursos">
                 {o.location ? ` · ${o.location}` : ""}
               </p>
               <p className="text-sm">
-                {o.priceCents === 0 ? "Gratuito" : formatBRL(o.priceCents)}
+                {o.priceCents > 0
+                  ? formatBRL(o.priceCents)
+                  : o.externalUrl
+                    ? "Valor na página de inscrição"
+                    : "Gratuito"}
                 {o.affiliatePriceCents !== null
                   ? ` · filiados: ${o.affiliatePriceCents === 0 ? "gratuito" : formatBRL(o.affiliatePriceCents)}`
                   : ""}

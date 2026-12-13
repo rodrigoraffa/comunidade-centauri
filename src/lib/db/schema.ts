@@ -651,6 +651,8 @@ export const offerings = pgTable("offerings", {
   registrationClosesAt: timestamp("registration_closes_at", { withTimezone: true }),
   priceCents: integer("price_cents").notNull().default(0),
   affiliatePriceCents: integer("affiliate_price_cents"),
+  /** Inscrição fora da plataforma (D-047). */
+  externalUrl: text("external_url"),
   certificate: boolean("certificate").notNull().default(false),
   minAttendancePct: integer("min_attendance_pct").notNull().default(75),
   status: offeringStatusEnum("status").notNull().default("draft"),

@@ -39,6 +39,7 @@ function readOffering(fd: FormData): OfferingInput {
     registrationClosesAt: str(fd, "registrationClosesAt"),
     price: str(fd, "price"),
     affiliatePrice: str(fd, "affiliatePrice"),
+    externalUrl: str(fd, "externalUrl"),
     certificate: fd.get("certificate") === "on",
     exclusive: fd.get("exclusive") === "on",
     minAttendancePct: (str(fd, "minAttendancePct") || "75") as unknown as number,

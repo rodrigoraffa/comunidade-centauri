@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-13 — Cursos com inscrição externa (D-047)
+- Novo campo opcional "Link de inscrição externa" no cadastro de cursos e eventos (`/admin/cursos`). Preenchido, a página do curso leva a pessoa para o link (por exemplo, a Hotmart) e a inscrição pelo site fica desligada.
+- Migração `20261213000300_curso_link_externo.sql`. Teste de integração em `tests/integration/formacao.test.ts`.
+
 ## 2026-12-13 — "Crie seu clube de astronomia" em destaque
 - O assistente de criação de clubes (D-025) passa a se chamar **Crie seu clube de astronomia** em todo o site: menu, rodapé, página inicial, Minha conta, página da organização e PDF do plano. O endereço continua `/assistente`.
 - Cabeçalho: link em destaque na barra do computador (no lugar de "Início"; o logo continua levando ao início) e cartão laranja no topo do menu Explorar e do menu do celular. O item aparece também para visitantes, que são levados a entrar (a página continua exigindo conta, D-035).

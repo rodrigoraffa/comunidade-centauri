@@ -193,6 +193,17 @@ const offeringSchema = z
       .default("")
       .transform((v) => (v === "" ? null : v))
       .pipe(money.nullable()),
+    /** Link de inscrição externa, ex.: Hotmart (D-047). Vazio = inscrição na plataforma. */
+    externalUrl: z
+      .string()
+      .trim()
+      .max(500, "Até 500 caracteres.")
+      .default("")
+      .refine(
+        (v) => v === "" || /^https:\/\/[^\s/]+\.[^\s]+$/.test(v),
+        "Use um endereço completo começando com https://",
+      )
+      .transform((v) => (v === "" ? null : v)),
     certificate: z.boolean().default(false),
     /** Inscrição só para Membros Apoiadores (D-039). */
     exclusive: z.boolean().default(false),
@@ -256,6 +267,7 @@ const toRow = (d: z.output<typeof offeringSchema>) => ({
   registrationClosesAt: d.registrationClosesAt,
   priceCents: d.price,
   affiliatePriceCents: d.affiliatePrice,
+  externalUrl: d.externalUrl,
   certificate: d.certificate,
   audience: d.exclusive ? ("supporters" as const) : ("registered" as const),
   minAttendancePct: d.minAttendancePct,
@@ -531,6 +543,7 @@ export async function listPublishedOfferings(
       workloadHours: offerings.workloadHours,
       priceCents: offerings.priceCents,
       affiliatePriceCents: offerings.affiliatePriceCents,
+      externalUrl: offerings.externalUrl,
       certificate: offerings.certificate,
       audience: offerings.audience,
     })
@@ -626,6 +639,8 @@ export async function register(
     // Trava a oferta para a contagem de vagas não estourar com inscrições simultâneas.
     const [o] = await tx.select().from(offerings).where(eq(offerings.id, d.offeringId)).for("update").limit(1);
     if (!o) throw new DomainError("not_found", "Curso ou evento não encontrado.");
+    if (o.externalUrl)
+      throw new DomainError("external", "A inscrição deste curso é feita pelo link externo, fora da plataforma.");
     // Oferta exclusiva: só Membro Apoiador se inscreve (a vitrine continua aberta).
     authorize(actor, "audience.view", { kind: "audience", level: o.audience });
     const [existing] = await tx
