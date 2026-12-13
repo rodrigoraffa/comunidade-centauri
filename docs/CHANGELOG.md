@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-13 — Arte "11 anos de Centauri" na página inicial
+- Nova seção com a arte comemorativa (colagem da equipe) logo abaixo de "Crie seu clube de astronomia"; topo inalterado.
+- Imagem em `public/landing/onze-anos-de-centauri.webp` com texto alternativo descritivo.
+
 ## 2026-12-13 — Capa 16:9 nos cursos e eventos (D-048)
 - Nova seção "Imagem de capa" no painel de cada curso ou evento, com envio, troca e remoção.
 - A capa aparece em 16:9 na página do curso e nos cartões de `/cursos`.
