@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ActionForm, Field, Hidden } from "@/components/form";
+import { ActionForm, Field, Hidden, ImageField } from "@/components/form";
 import { InlineAction } from "@/components/inline-action";
 import { getDb } from "@/lib/db";
 import { DomainError } from "@/lib/errors";
@@ -14,6 +14,7 @@ import {
   OFFERING_STATUS_LABELS,
   REGISTRATION_STATUS_LABELS,
 } from "@/modules/courses";
+import { LOGO_ACCEPT, MAX_LOGO_BYTES } from "@/modules/organizations";
 import { can } from "@/modules/permissions";
 import {
   addSessionAction,
@@ -22,6 +23,7 @@ import {
   deleteOfferingAction,
   finishOfferingAction,
   issueCertificatesAction,
+  offeringCoverAction,
   publishOfferingAction,
   removeSessionAction,
   reviewOfferingAction,
@@ -226,6 +228,40 @@ export default async function OfferingAdminPage({ params }: PageProps<"/admin/cu
             <Field name="title" label="Nome do encontro" required maxLength={140} />
             <Field name="startsAt" label="Data e hora" type="datetime-local" required />
           </ActionForm>
+        ) : null}
+      </section>
+
+      <section className="card space-y-3" aria-labelledby="capa">
+        <h2 id="capa" className="text-lg font-semibold">
+          Imagem de capa
+        </h2>
+        {o.coverPath ? (
+          // eslint-disable-next-line @next/next/no-img-element -- prévia da capa servida pela rota do curso
+          <img
+            src={`/cursos/${o.slug}/capa?v=${encodeURIComponent(o.coverPath)}`}
+            alt=""
+            className="aspect-video w-full max-w-md rounded border object-cover"
+          />
+        ) : (
+          <p className="text-sm text-slate-600">Sem capa. A página do curso fica só com o texto.</p>
+        )}
+        <ActionForm action={offeringCoverAction} submitLabel={o.coverPath ? "Trocar capa" : "Enviar capa"}>
+          <Hidden values={{ id: o.id }} />
+          <ImageField
+            name="cover"
+            label="Imagem"
+            accept={LOGO_ACCEPT}
+            maxBytes={MAX_LOGO_BYTES}
+            hint="Formato 16:9 (por exemplo, 1920 × 1080). PNG, JPEG ou WebP, até 1 MB. Imagens em outro formato são recortadas no centro."
+          />
+        </ActionForm>
+        {o.coverPath ? (
+          <InlineAction
+            action={offeringCoverAction}
+            fields={{ id: o.id, remove: "1" }}
+            label="Remover capa"
+            variant="danger"
+          />
         ) : null}
       </section>
 

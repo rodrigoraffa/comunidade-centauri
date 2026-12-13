@@ -359,6 +359,12 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Decisão:** campo opcional "Link de inscrição externa" (`offerings.external_url`, só `https://`, até 500 caracteres). Preenchido, a página do curso mostra o botão "Inscrever-se na página do curso" (nova aba, `noopener noreferrer`) e a inscrição pela plataforma é recusada no servidor. O valor cadastrado fica só como informação; com valor 0, a página mostra "Consulte na página de inscrição" em vez de "Gratuito". Oferta paga continua passando pela aprovação de preço do superadministrador antes de publicar.
 - **Impactos:** sem custo. Migração `20261213000300_curso_link_externo.sql` (uma coluna nova, sem mexer em dados). Presença e certificados da plataforma não se aplicam a quem se inscreve fora.
 
+### D-048 — Imagem de capa 16:9 nos cursos e eventos
+
+- **Data:** 13/12/2026. **Situação:** pedida pelo Rodrigo; aguardando ele mesclar o PR.
+- **Decisão:** cada curso ou evento pode ter uma capa, enviada em `/admin/cursos/<id>` (seção "Imagem de capa"). Mesma conferência dos logos: PNG, JPEG ou WebP pelo conteúdo real, até 1 MB, sem metadados, bucket privado `logos` com nome novo a cada envio. A capa aparece em 16:9 na página do curso e na lista `/cursos`; imagens em outra proporção são recortadas no centro. É servida por `/cursos/<endereço>/capa` com a mesma visibilidade da página (rascunho só para a equipe). Trocar, remover ou apagar o rascunho apaga o arquivo antigo.
+- **Impactos:** sem custo. Migração `20261213000400_curso_capa.sql` (coluna `offerings.cover_path`). Sem mudança no bucket.
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |

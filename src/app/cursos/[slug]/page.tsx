@@ -58,6 +58,15 @@ export default async function OfferingPage({ params }: PageProps<"/cursos/[slug]
         <p className="text-lg text-slate-700">{o.summary}</p>
       </header>
 
+      {o.coverPath ? (
+        // eslint-disable-next-line @next/next/no-img-element -- imagem privada servida pela rota do curso
+        <img
+          src={`/cursos/${o.slug}/capa?v=${encodeURIComponent(o.coverPath)}`}
+          alt={`Capa de ${o.title}`}
+          className="aspect-video w-full rounded-lg border object-cover"
+        />
+      ) : null}
+
       {o.status === "cancelled" ? (
         <p role="status" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
           Esta atividade foi cancelada. {o.cancelReason}

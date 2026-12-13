@@ -54,6 +54,17 @@ export default async function CoursesPage({ searchParams }: PageProps<"/cursos">
         <ul className="grid gap-4 md:grid-cols-2">
           {list.map((o) => (
             <li key={o.id} className="card space-y-2">
+              {o.coverPath ? (
+                <Link href={`/cursos/${o.slug}`} tabIndex={-1} aria-hidden="true">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- imagem privada servida pela rota do curso */}
+                  <img
+                    src={`/cursos/${o.slug}/capa?v=${encodeURIComponent(o.coverPath)}`}
+                    alt=""
+                    loading="lazy"
+                    className="aspect-video w-full rounded-md object-cover"
+                  />
+                </Link>
+              ) : null}
               <p className="text-sm text-slate-600">
                 {KIND_LABELS[o.kind]} · {FORMAT_LABELS[o.format]}
                 {o.workloadHours > 0 ? ` · ${o.workloadHours} h` : ""}
