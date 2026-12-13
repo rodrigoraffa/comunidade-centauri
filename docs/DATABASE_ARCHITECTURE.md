@@ -138,3 +138,8 @@ Migração `20261212000200_solicitacoes_organizacoes.sql`.
 - `organization_request_history`: somente inserção (gatilhos bloqueiam alteração, exclusão e truncate).
 - RLS ligada e privilégios revogados de `anon` e `authenticated` nas três tabelas.
 - D-044 (`20261212000300_formulario_organizacao.sql`): `organization_requests.logo_path` (logo no bucket `logos`) e, em `organizations`, `website`, `social_links`, `founded_on`, `city`, `state`, preenchidos na aprovação.
+
+## Implementado na Defesa Planetária (`supabase/migrations/20261213000200_defesa_planetaria.sql`, D-046)
+- 21 tabelas `asteroid_*`: configurações (linha única), campanhas, marcos do cronograma, equipes, participantes (único por campanha e conta), detecções e créditos, vídeos e progresso, plataformas, categorias, materiais e progresso, regras de XP, atividades, lançamentos de XP (só inserção, único por conta e origem), conquistas e desbloqueios, preferências de ranking, modelos e certificados.
+- Gatilhos: equipe do participante precisa ser da mesma campanha; lançamentos de XP não podem ser alterados nem apagados.
+- RLS ligado em todas, sem permissões para `anon` e `authenticated`; acesso só pelo servidor.

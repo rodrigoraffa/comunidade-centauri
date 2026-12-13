@@ -129,6 +129,9 @@ Níveis: visitante (sem sessão), conta gratuita (cadastrado), Membro Apoiador (
 | `organization_request.review` — ver, analisar, pedir ajustes, aprovar e recusar solicitações | Adm. Centauri, superadm. |
 | `guardian_consent.decide` — aprovar ou recusar a conta de um menor pelo link (D-045) | Adulto cadastrado com o e-mail informado pelo menor (conferido no serviço) |
 | `guardian_panel.view` — painel do responsável e retirada da aprovação (D-045) | Adulto cadastrado; vê só os menores ligados à própria conta |
+| `planetary.member` — área de membros da Defesa Planetária: treinamento, estação de análise, biblioteca, meu programa, conquistas e certificados (D-046) | Cadastrado (inclui menores) |
+| `planetary.campaign.apply` — inscrever-se numa campanha de busca por asteroides (D-046) | Cadastrado (inclui menores), no período de inscrições |
+| `planetary.manage` — campanhas, equipes, participantes, detecções, conteúdo, XP, conquistas, ranking e certificados (D-046) | Adm. Centauri, superadm. |
 
 Conta bloqueada perde todas essas ações. Conta de menor aguardando o responsável (`pending_guardian`, D-045) perde tudo, menos leitura pública e chamados, como a bloqueada. Menores (faixa `teen` ou `child`) usam o modo leitor: perdem publicar e criar em fóruns (`forum.*.post`, `forum.*.create`), `material.submit`, `group.create`, `school.request`, `club.create_in_school`, `organization.page.edit`, `organization.projects.edit`, `membership.request`, `wizard.use`, `affiliation.purchase`, `seal.request`, `supporter_link.request`, `organization_request.submit`, `guardian_consent.decide` e `guardian_panel.view`. Continuam lendo, baixando, inscrevendo-se em cursos, denunciando e abrindo chamados. Testes em `policy.test.ts` ("menores de idade (D-045)") e `tests/integration/menores.test.ts`. Testes em `policy.test.ts` ("matriz de permissões — Membro Apoiador") e `tests/integration/apoiador.test.ts`.
 

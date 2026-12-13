@@ -83,6 +83,10 @@ export const ACTIONS = [
   // D-045: cadastro de menores com aprovação do responsável.
   "guardian_consent.decide",
   "guardian_panel.view",
+  // D-046: Defesa Planetária.
+  "planetary.member",
+  "planetary.campaign.apply",
+  "planetary.manage",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -455,6 +459,13 @@ const RULES: Record<Action, Rule> = {
   "guardian_consent.decide": (a) => (isRegistered(a) ? allow("adulto cadastrado") : deny("exige cadastro")),
   // Painel do responsável: o serviço mostra só os menores ligados à própria conta.
   "guardian_panel.view": (a) => (isRegistered(a) ? allow("adulto cadastrado") : deny("exige cadastro")),
+
+  // D-046: área de membros da Defesa Planetária (treinamento, estação, biblioteca, meu programa).
+  // Menores participam (modo leitor não impede estudar nem participar de campanhas).
+  "planetary.member": (a) => (isRegistered(a) ? allow("usuário cadastrado") : deny("exige cadastro")),
+  "planetary.campaign.apply": (a) => (isRegistered(a) ? allow("usuário cadastrado") : deny("exige cadastro")),
+  // Campanhas, conteúdo, validações, XP e certificados: só a administração Centauri (Rodrigo, 13/12/2026).
+  "planetary.manage": (a) => (isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri")),
 
   "admin.panel.access": (a) =>
     isCentauriAdmin(a) ? allow("administração Centauri") : deny("só administração Centauri"),

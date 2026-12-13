@@ -34,6 +34,11 @@ const PUBLIC_EXACT = new Set([
   "/planos",
   // D-043: pedido de contato de organizações (o formulário completo exige conta).
   "/cadastrar-organizacao",
+  // D-046: versão institucional da Defesa Planetária e validação pública de certificados.
+  "/defesa-planetaria",
+  "/defesa-planetaria/campanhas",
+  "/defesa-planetaria/imagem",
+  "/certificados",
 ]);
 
 /**
@@ -55,6 +60,9 @@ const PUBLIC_PATTERNS: readonly RegExp[] = [
   // D-045: link do responsável (explica o pedido e manda entrar; decidir exige conta).
   /^\/responsavel\/[A-Za-z0-9_-]+$/,
   /^\/biblioteca\/(?!(?:novo|meus|recursos|arquivo)$)[^/]+$/,
+  // D-046: detalhes públicos de cada campanha e validação por código (o PDF exige conta).
+  /^\/defesa-planetaria\/campanhas\/[a-z0-9-]+$/,
+  /^\/certificados\/[A-Za-z0-9-]+$/,
 ];
 
 /** Prefixos de rotas técnicas com verificação própria. */

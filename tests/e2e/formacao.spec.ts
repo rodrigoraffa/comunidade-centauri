@@ -48,10 +48,13 @@ test("visitante vê os cursos e entra para o resto; com conta, Selo e validaçã
   await page.goto("/cursos");
   await expect(page.getByRole("link", { name: title })).toBeVisible();
   await expectNoSeriousA11yIssues(page);
-  for (const path of ["/assistente", "/selo", "/certificados", "/certificados/AAAA-BBBB-CCCC"]) {
+  for (const path of ["/assistente", "/selo"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/entrar\?next=/);
   }
+  // D-046: a validação de certificados é pública (mostra só o necessário).
+  await page.goto("/certificados/AAAA-BBBB-CCCC");
+  await expect(page.getByText("Nenhum certificado encontrado")).toBeVisible();
 
   await login(page, "/cursos");
   await expect(page.getByRole("link", { name: title })).toBeVisible();
@@ -136,14 +139,16 @@ test("inscrição gratuita, histórico, certificado com validação e PDF", asyn
   expect(res.status()).toBe(200);
   expect((await res.body()).subarray(0, 4).toString()).toBe("%PDF");
 
-  // A validação exige conta (D-035).
+  // Validação com conta.
   await page.goto(`/certificados/${code}`);
   await expect(page.getByRole("heading", { name: "Certificado válido" })).toBeVisible();
   await expect(page.getByText(person.name)).toBeVisible();
   await expectNoSeriousA11yIssues(page);
   await page.context().clearCookies();
+  // D-046: sem conta, a validação é pública e mostra só o necessário.
   await page.goto(`/certificados/${code}`);
-  await expect(page).toHaveURL(/\/entrar\?next=/);
+  await expect(page).toHaveURL(new RegExp(`/certificados/${code}$`));
+  await expect(page.getByRole("heading", { name: "Certificado válido" })).toBeVisible();
   // Sem login, o PDF não é entregue.
   const anon = await page.request.get(`/certificados/${code}/pdf`, { maxRedirects: 0 });
   expect([303, 307]).toContain(anon.status());

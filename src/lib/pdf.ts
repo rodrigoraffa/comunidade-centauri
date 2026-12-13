@@ -193,3 +193,88 @@ export async function certificatePdf(d: CertificatePdfData): Promise<Uint8Array>
   center(`Confira a autenticidade em ${d.validationUrl}`, 56, regular, 9, MUTED);
   return doc.save();
 }
+
+export interface CampaignCertificatePdfData {
+  holderName: string;
+  /** Texto do modelo, já com os marcadores trocados. */
+  body: string;
+  campaignTitle: string;
+  code: string;
+  validationUrl: string;
+  issuedOn: string;
+  signerName: string;
+  signerRole: string;
+  /** Menção à colaboração (ex.: IASC), conforme as regras de uso da marca. Vazio: não aparece. */
+  partnerLine: string | null;
+  /** Logo do Clube (PNG), opcional. */
+  logoPng?: Uint8Array | null;
+}
+
+/** Certificado de participação da Defesa Planetária (D-046), A4 paisagem. */
+export async function campaignCertificatePdf(d: CampaignCertificatePdfData): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  doc.setTitle(pdfSafe(`Certificado ${d.code}`));
+  doc.setProducer("Comunidade Centauri");
+  const regular = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const width = 841.89;
+  const height = 595.28;
+  const page = doc.addPage([width, height]);
+  const SPACE = rgb(0x0c / 255, 0x16 / 255, 0x33 / 255);
+  const BLUE = rgb(0x1f / 255, 0x3a / 255, 0x7d / 255);
+  page.drawRectangle({ x: 0, y: height - 96, width, height: 96, color: SPACE });
+  page.drawRectangle({ x: 0, y: height - 100, width, height: 4, color: ORANGE });
+  page.drawRectangle({ x: 24, y: 24, width: width - 48, height: height - 48, borderColor: BLUE, borderWidth: 2 });
+
+  if (d.logoPng) {
+    try {
+      const img = await doc.embedPng(d.logoPng);
+      const s = 64 / img.height;
+      page.drawImage(img, { x: 48, y: height - 82, width: img.width * s, height: 64 });
+    } catch {
+      // Logo opcional: sem ele, o certificado sai do mesmo jeito.
+    }
+  }
+  const center = (text: string, y: number, font: PDFFont, size: number, color = TEXT) => {
+    const t = pdfSafe(text);
+    page.drawText(t, { x: (width - font.widthOfTextAtSize(t, size)) / 2, y, size, font, color });
+  };
+  center("DEFESA PLANETÁRIA", height - 50, bold, 22, rgb(1, 1, 1));
+  center("Comunidade Centauri · Clube de Astronomia Centauri", height - 72, regular, 11, ORANGE);
+
+  center("Certificado de Participação", height - 150, bold, 30, BLUE);
+  center("Certificamos que", height - 190, regular, 13, MUTED);
+  center(d.holderName, height - 228, bold, 26, TEXT);
+  let y = height - 266;
+  for (const line of wrap(d.body, regular, 13, width - 200)) {
+    center(line, y, regular, 13);
+    y -= 20;
+  }
+  if (d.partnerLine) {
+    y -= 6;
+    center(d.partnerLine, y, bold, 11, BLUE);
+  }
+
+  if (d.signerName) {
+    const lineW = 220;
+    page.drawLine({
+      start: { x: (width - lineW) / 2, y: 148 },
+      end: { x: (width + lineW) / 2, y: 148 },
+      thickness: 0.8,
+      color: MUTED,
+    });
+    center(d.signerName, 132, bold, 11, TEXT);
+    if (d.signerRole) center(d.signerRole, 118, regular, 10, MUTED);
+  }
+  center(d.issuedOn, 92, regular, 10, MUTED);
+  center(`Código de validação: ${d.code}`, 62, bold, 10, TEXT);
+  center(`Confira a autenticidade em ${d.validationUrl}`, 48, regular, 9, MUTED);
+  center(
+    "Certificado de participação em atividade de ciência cidadã; não é certificação da NASA nem da IASC.",
+    34,
+    regular,
+    7,
+    MUTED,
+  );
+  return doc.save();
+}

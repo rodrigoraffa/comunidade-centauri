@@ -748,6 +748,10 @@ describe("matriz de permissões — Membro Apoiador (D-039)", () => {
   row("organization_request.review", none, { ...S9("-"), admCentauri: "S", superadm: "S" });
   row("guardian_consent.decide", none, { ...S9("S"), visitante: "-" });
   row("guardian_panel.view", none, { ...S9("S"), visitante: "-" });
+  // D-046: Defesa Planetária.
+  row("planetary.member", none, { ...S9("S"), visitante: "-" });
+  row("planetary.campaign.apply", none, { ...S9("S"), visitante: "-" });
+  row("planetary.manage", none, { ...S9("-"), admCentauri: "S", superadm: "S" });
 
   const supporter: Actor = { ...PERSONAS.cadastrado, entitlements: { exclusiveMaterials: false, supporter: true } };
   const audience = (level: "public" | "registered" | "supporters"): Resource => ({ kind: "audience", level });
