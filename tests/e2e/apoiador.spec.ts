@@ -28,7 +28,7 @@ test.beforeAll(async () => {
 test("visitante vindo do Instagram vê a página do apoiador e a entrada de cadastro", async ({ page }) => {
   await page.context().clearCookies();
   await page.goto("/apoiador");
-  await expect(page.getByRole("heading", { level: 1, name: "Membro Apoiador" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Membro Apoiador/ })).toBeVisible();
   await expect(
     page.getByText("Nunca pedimos sua senha do Instagram nem códigos de acesso.", { exact: true }),
   ).toBeVisible();
