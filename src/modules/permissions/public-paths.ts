@@ -39,6 +39,9 @@ const PUBLIC_EXACT = new Set([
   "/defesa-planetaria/campanhas",
   "/defesa-planetaria/imagem",
   "/certificados",
+  // D-049: resultados da busca do site. Cada resultado segue as regras de quem busca, então o
+  // visitante só vê o que já é público.
+  "/busca",
 ]);
 
 /**

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { signOutAction } from "@/app/(auth)/actions";
 import { Icon, type IconName } from "@/components/icons";
 import { NavMenu } from "@/components/nav-menu";
+import { SiteSearch } from "@/components/site-search";
 import { getDb } from "@/lib/db";
 import { getCurrentActor } from "@/modules/accounts/session";
 import { canSeeModerationQueue } from "@/modules/moderation";
@@ -172,7 +173,7 @@ export async function SiteHeader() {
   const brand = (
     <Link
       href="/"
-      className="flex items-center gap-2 text-xl font-bold uppercase tracking-wide whitespace-nowrap [font-family:var(--font-display)]"
+      className="flex shrink-0 items-center gap-2 text-xl font-bold uppercase tracking-wide whitespace-nowrap [font-family:var(--font-display)]"
     >
       <Image src="/logo-centauri.png" alt="" width={36} height={36} priority />
       Comunidade Centauri
@@ -181,12 +182,12 @@ export async function SiteHeader() {
 
   return (
     <header className="border-b border-white/10 bg-space-950 text-white">
-      {/* Computador: Explorar à esquerda, logo ao centro, apoiador e conta à direita. */}
+      {/* Computador: Explorar à esquerda, logo ao centro, busca, apoiador e conta à direita. */}
       <nav
         aria-label="Principal"
-        className="mx-auto hidden max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 py-3 text-sm lg:grid"
+        className="mx-auto hidden max-w-6xl items-center justify-between gap-3 px-4 py-3 text-sm lg:flex"
       >
-        <div className="flex items-center gap-1">
+        <div className="flex flex-1 items-center gap-1">
           <NavMenu
             summary={
               <>
@@ -218,7 +219,8 @@ export async function SiteHeader() {
           </Link>
         </div>
         {brand}
-        <div className="flex items-center justify-end gap-1">
+        <div className="flex flex-1 items-center justify-end gap-1">
+          <SiteSearch variant="desktop" />
           {supporterLink}
           {loggedIn ? (
             <NavMenu
@@ -244,29 +246,32 @@ export async function SiteHeader() {
       {/* Celular: logo e um único menu com as mesmas categorias. */}
       <div className="flex items-center justify-between gap-4 px-4 py-3 lg:hidden">
         {brand}
-        <NavMenu
-          summary="Menu"
-          summaryClassName="rounded border border-white/40 px-3 py-1 text-sm"
-          panelClassName="absolute right-0 z-30 mt-2 max-h-[80vh] w-72 overflow-y-auto rounded-xl bg-brand-900 p-3 text-sm shadow-xl ring-1 ring-white/20"
-        >
-          <nav aria-label="Principal (celular)" className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1">
-              {featuredClub}
-              <Link href="/" className={itemClass}>
-                Início
-              </Link>
-              <Link href="/defesa-planetaria" className={itemClass}>
-                <Icon name="shield" className="h-4 w-4 shrink-0 text-star-400" />
-                Defesa Planetária
-              </Link>
-              {supporterLink}
-            </div>
-            {categoryLists}
-            <div className="flex flex-col gap-1 border-t border-white/15 pt-3">
-              {loggedIn ? accountLinks : guestLinks}
-            </div>
-          </nav>
-        </NavMenu>
+        <div className="flex items-center gap-2">
+          <SiteSearch variant="mobile" />
+          <NavMenu
+            summary="Menu"
+            summaryClassName="rounded border border-white/40 px-3 py-1 text-sm"
+            panelClassName="absolute right-0 z-30 mt-2 max-h-[80vh] w-72 overflow-y-auto rounded-xl bg-brand-900 p-3 text-sm shadow-xl ring-1 ring-white/20"
+          >
+            <nav aria-label="Principal (celular)" className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1">
+                {featuredClub}
+                <Link href="/" className={itemClass}>
+                  Início
+                </Link>
+                <Link href="/defesa-planetaria" className={itemClass}>
+                  <Icon name="shield" className="h-4 w-4 shrink-0 text-star-400" />
+                  Defesa Planetária
+                </Link>
+                {supporterLink}
+              </div>
+              {categoryLists}
+              <div className="flex flex-col gap-1 border-t border-white/15 pt-3">
+                {loggedIn ? accountLinks : guestLinks}
+              </div>
+            </nav>
+          </NavMenu>
+        </div>
       </div>
     </header>
   );

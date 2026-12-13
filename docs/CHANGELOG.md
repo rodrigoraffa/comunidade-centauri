@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 — Busca do site com autocompletar (D-049)
+- Lupa no cabeçalho de todas as páginas (computador e celular). Abre uma caixa que sugere páginas, cursos e eventos, materiais da Biblioteca e Makers, textos do blog e episódios do CentauriCast, campanhas da Defesa Planetária, fóruns, tópicos e organizações enquanto a pessoa digita, sem diferenciar acentos.
+- Atalhos "/" e Ctrl+K; setas para escolher, Enter para abrir, Esc para fechar. Página `/busca` com todos os resultados (também sem JavaScript).
+- Cada resultado respeita as permissões de quem busca (visitante só vê o que é público; fóruns só com conta; exclusivos só para apoiadores). Sem migração e sem custo.
+- Testes: `src/modules/search/search.test.ts`, `tests/integration/busca.test.ts`, `tests/e2e/busca.spec.ts`.
+
 ## 2026-12-13 — Arte "11 anos de Centauri" na página inicial
 - Nova seção com a arte comemorativa (colagem da equipe) logo abaixo de "Crie seu clube de astronomia"; topo inalterado.
 - Imagem em `public/landing/onze-anos-de-centauri.webp` com texto alternativo descritivo.
