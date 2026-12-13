@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-13 — Novo logo no topo da página inicial
+- O logo grande do topo passa a ser o emblema com brilho azul (`public/logo-centauri-brilho.png`), do mesmo tamanho de antes; o brilho fica por trás e o restante do topo não se move. Cabeçalho e carteirinha mantêm o logo atual.
+
 ## 2026-12-12 — Missão de cadastro da organização (D-044)
 - Formulário da organização em 5 etapas com barra de progresso, selos por etapa e prévia da página pública.
 - Logo opcional enviado no formulário; na aprovação, logo, site oficial, redes sociais, data de fundação e cidade aparecem na página da organização.
