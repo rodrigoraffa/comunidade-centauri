@@ -48,6 +48,10 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
                     <span className="ml-2 rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-900">
                       bloqueada
                     </span>
+                  ) : u.status === "pending_guardian" ? (
+                    <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900">
+                      aguardando responsável
+                    </span>
                   ) : null}
                 </p>
                 <p className="truncate text-sm text-slate-600">{u.email}</p>
@@ -63,7 +67,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
               ) : (
                 <p className="text-xs text-slate-600">{u.roles.join(", ")}</p>
               )}
-              {canBlock && u.id !== actor.userId ? (
+              {canBlock && u.id !== actor.userId && u.status !== "pending_guardian" ? (
                 <BlockForm userId={u.id} blocked={u.status === "blocked"} name={u.displayName} />
               ) : null}
             </div>

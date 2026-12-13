@@ -746,6 +746,8 @@ describe("matriz de permissões — Membro Apoiador (D-039)", () => {
   row("organization_request.contact", none, S9("S"));
   row("organization_request.submit", none, { ...S9("S"), visitante: "-" });
   row("organization_request.review", none, { ...S9("-"), admCentauri: "S", superadm: "S" });
+  row("guardian_consent.decide", none, { ...S9("S"), visitante: "-" });
+  row("guardian_panel.view", none, { ...S9("S"), visitante: "-" });
 
   const supporter: Actor = { ...PERSONAS.cadastrado, entitlements: { exclusiveMaterials: false, supporter: true } };
   const audience = (level: "public" | "registered" | "supporters"): Resource => ({ kind: "audience", level });
@@ -796,5 +798,53 @@ describe("matriz de permissões — Membro Apoiador (D-039)", () => {
   it("apoiador não se aprova nem gerencia apoiadores", () => {
     expect(decide(supporter, "supporters.manage").allowed).toBe(false);
     expect(decide(PERSONAS.moderador, "supporters.manage").allowed).toBe(false);
+  });
+});
+
+describe("menores de idade (D-045)", () => {
+  const forum: Resource = { kind: "none" };
+  const teen: Actor = { ...PERSONAS.cadastrado, ageBand: "teen" };
+  const child: Actor = { ...PERSONAS.cadastrado, ageBand: "child" };
+  const pending: Actor = { ...PERSONAS.cadastrado, status: "pending_guardian", ageBand: "teen" };
+
+  it("conta aguardando o responsável não faz nada além de suporte e leitura pública", () => {
+    expect(decide(pending, "forum.public.post", forum).allowed).toBe(false);
+    expect(decide(pending, "forum.public.post", forum).reason).toContain("responsável");
+    expect(decide(pending, "course.register").allowed).toBe(false);
+    expect(decide(pending, "wizard.use").allowed).toBe(false);
+    expect(decide(pending, "ticket.create").allowed).toBe(true);
+    expect(decide(pending, "forum.public.read").allowed).toBe(true);
+  });
+
+  it("menor usa o modo leitor: lê e baixa, mas não publica, não cria e não pede entrada", () => {
+    const kidInClub: Actor = { ...child, memberships: [member(club, "member")] };
+    const priv: Resource = {
+      kind: "forum",
+      organization: { ...club, privateForums: true, hasActiveAffiliation: true },
+      access: "organization",
+    };
+    for (const a of [teen, child]) {
+      for (const action of [
+        "forum.public.post",
+        "forum.exclusive.post",
+        "material.submit",
+        "membership.request",
+        "wizard.use",
+        "supporter_link.request",
+        "organization_request.submit",
+        "guardian_consent.decide",
+        "guardian_panel.view",
+      ] as const) {
+        expect(decide(a, action).allowed, `${a.ageBand} ${action}`).toBe(false);
+      }
+      expect(decide(a, "forum.public.read").allowed).toBe(true);
+      expect(decide(a, "report.create").allowed).toBe(true);
+      expect(decide(a, "ticket.create").allowed).toBe(true);
+      expect(decide(a, "course.register").allowed).toBe(true);
+    }
+    expect(decide(kidInClub, "forum.private.read", priv).allowed).toBe(true);
+    expect(decide(kidInClub, "forum.private.post", priv).allowed).toBe(false);
+    expect(decide({ ...kidInClub, ageBand: "adult" }, "forum.private.post", priv).allowed).toBe(true);
+    expect(decide(PERSONAS.cadastrado, "supporter_link.request").allowed).toBe(true);
   });
 });

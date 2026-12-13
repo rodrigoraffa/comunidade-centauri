@@ -36,6 +36,8 @@ export async function requireUser(nextPath: string): Promise<Actor & { userId: s
   const actor = await getCurrentActor();
   if (!actor.userId) redirect(`/entrar?next=${encodeURIComponent(nextPath)}`);
   if (actor.status === "blocked") redirect("/conta/bloqueada");
+  // D-045: conta de menor sem aprovação do responsável só vê a tela de espera.
+  if (actor.status === "pending_guardian") redirect("/conta/aguardando-responsavel");
   return actor as Actor & { userId: string };
 }
 

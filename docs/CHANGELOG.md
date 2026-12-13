@@ -3,6 +3,13 @@
 ## 2026-12-13 — Novo logo no topo da página inicial
 - O logo grande do topo passa a ser o emblema com brilho azul (`public/logo-centauri-brilho.png`), do mesmo tamanho de antes; o brilho fica por trás e o restante do topo não se move. Cabeçalho e carteirinha mantêm o logo atual.
 
+## 2026-12-12 — Cadastro de menores com aprovação do responsável (D-045, desligado)
+- Chave `minors_signup` (desligada) que abre o cadastro para menores de 18 anos depois da revisão jurídica.
+- `/cadastrar/menor`, tela de espera com link para o responsável (WhatsApp ou e-mail), página de aprovação `/responsavel/...` e painel do responsável em `/conta/responsavel` com retirada da aprovação.
+- Modo leitor para menores (lê, baixa e faz cursos, sem publicar nem criar nada); perfil sempre oculto; idade mínima configurável na chave, 16 anos por enquanto.
+- `/termos` e `/privacidade` com os rascunhos em revisão jurídica, marcados como provisórios.
+- Testes unitários (faixas e matriz), de integração (`tests/integration/menores.test.ts`) e e2e (`tests/e2e/menores.spec.ts`).
+
 ## 2026-12-12 — Missão de cadastro da organização (D-044)
 - Formulário da organização em 5 etapas com barra de progresso, selos por etapa e prévia da página pública.
 - Logo opcional enviado no formulário; na aprovação, logo, site oficial, redes sociais, data de fundação e cidade aparecem na página da organização.

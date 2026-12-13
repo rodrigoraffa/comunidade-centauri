@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ActionForm, Checkbox, Field } from "@/components/form";
 import { getDb } from "@/lib/db";
 import { getOwnProfile } from "@/modules/accounts";
+import { isGuardian } from "@/modules/minors";
 import { requireUser } from "@/modules/accounts/session";
 import { updateProfileAction } from "./actions";
 
@@ -18,6 +19,9 @@ export default async function AccountPage() {
   const actor = await requireUser("/conta");
   const profile = await getOwnProfile(getDb(), actor);
   if (!profile) return null;
+  // D-045: perfil de menor fica sempre oculto; responsável vê o atalho do painel.
+  const minor = actor.ageBand === "teen" || actor.ageBand === "child";
+  const guardian = !minor && (await isGuardian(getDb(), actor.userId));
   return (
     <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
       <section className="card space-y-4" aria-labelledby="perfil">
@@ -49,9 +53,15 @@ export default async function AccountPage() {
             hint="Opcional. Usado para o calendário astronômico local. Em breve você poderá buscar pelo nome da cidade."
           />
           <Field name="bio" label="Sobre você" type="textarea" maxLength={500} defaultValue={profile.bio ?? ""} />
-          <Checkbox name="profilePublic" defaultChecked={profile.profilePublic}>
-            Mostrar minha apresentação para outras pessoas cadastradas. Sem esta opção, os outros veem só o seu nome.
-          </Checkbox>
+          {minor ? (
+            <p className="text-sm text-slate-700">
+              Seu perfil fica sempre oculto: as outras pessoas veem só o seu nome de exibição.
+            </p>
+          ) : (
+            <Checkbox name="profilePublic" defaultChecked={profile.profilePublic}>
+              Mostrar minha apresentação para outras pessoas cadastradas. Sem esta opção, os outros veem só o seu nome.
+            </Checkbox>
+          )}
         </ActionForm>
       </section>
       <aside className="space-y-4">
@@ -72,6 +82,14 @@ export default async function AccountPage() {
           <Link href="/notificacoes" className="link text-sm">
             Notificações
           </Link>
+          {guardian ? (
+            <>
+              <br />
+              <Link href="/conta/responsavel" className="link text-sm">
+                Painel do responsável
+              </Link>
+            </>
+          ) : null}
         </div>
         <div className="card space-y-2">
           <h2 className="font-semibold">Membro Apoiador</h2>
