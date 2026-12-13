@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-13 — /apoiador vira landing page de conversão
+- `/apoiador` ganha formato de landing page para quem chega do Instagram: topo com chamada para assinar, motivos para apoiar, tudo o que a assinatura libera (só áreas que já existem), comparação conta gratuita x Membro Apoiador, para quem é, como funciona em 4 passos, "assine com tranquilidade", perguntas frequentes e chamada final com o botão do Instagram e a ativação do acesso (vinculação do @).
+- Sem preço fixo no código (usa a nota de preço configurável em `/admin/paginas`) e sem benefícios novos. Fluxo de vinculação, pedido em análise, suspensão e situação ativa continuam iguais.
+
 ## 2026-12-13 — Novo logo no topo da página inicial
 - O logo grande do topo passa a ser o emblema com brilho azul (`public/logo-centauri-brilho.png`), do mesmo tamanho de antes; o brilho fica por trás e o restante do topo não se move. Cabeçalho e carteirinha mantêm o logo atual.
 
