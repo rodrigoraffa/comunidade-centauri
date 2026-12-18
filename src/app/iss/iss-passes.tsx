@@ -1,7 +1,14 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { compassPoint, predictVisiblePasses, tleAgeDays, type IssPass, type Tle } from "@/modules/iss";
+
+// Leaflet só carrega quando alguém abre um mapa (e nunca no servidor).
+const PassMap = dynamic(() => import("./pass-map").then((m) => m.PassMap), {
+  ssr: false,
+  loading: () => <p className="text-sm text-slate-600">Carregando mapa…</p>,
+});
 
 interface CityOption {
   ibge: string;
@@ -46,6 +53,7 @@ export function IssPasses({ tle, cities }: { tle: Tle; cities: CityOption[] }) {
   const [lat, setLat] = useState("");
   const [lon, setLon] = useState("");
   const [coordError, setCoordError] = useState("");
+  const [openMap, setOpenMap] = useState<string | null>(null);
 
   const ageDays = useMemo(() => tleAgeDays(tle.epoch), [tle.epoch]);
   const tooOld = ageDays > 30;
@@ -196,7 +204,8 @@ export function IssPasses({ tle, cities }: { tle: Tle; cities: CityOption[] }) {
         ) : null}
         <p className="text-sm text-slate-600">
           <strong>Privacidade:</strong> sua localização é usada só neste aparelho para fazer o cálculo. Ela não é
-          enviada à Comunidade Centauri e não fica guardada.
+          enviada à Comunidade Centauri e não fica guardada. Se você abrir o mapa de uma passagem, o navegador baixa as
+          imagens da região no OpenStreetMap (sem enviar suas coordenadas exatas).
         </p>
       </section>
 
@@ -255,6 +264,34 @@ export function IssPasses({ tle, cities }: { tle: Tle; cities: CityOption[] }) {
                     <p className="inline-block rounded bg-star-400 px-2 py-0.5 text-xs font-semibold text-space-950">
                       Ótima para observar
                     </p>
+                  ) : null}
+                  <div>
+                    <button
+                      type="button"
+                      className="btn-secondary px-3 py-1.5 text-sm"
+                      aria-expanded={openMap === p.start.time.toISOString()}
+                      aria-controls={`mapa-${p.start.time.getTime()}`}
+                      onClick={() =>
+                        setOpenMap((cur) => (cur === p.start.time.toISOString() ? null : p.start.time.toISOString()))
+                      }
+                    >
+                      {openMap === p.start.time.toISOString() ? "Fechar mapa" : "Ver mapa da trajetória"}
+                    </button>
+                  </div>
+                  {openMap === p.start.time.toISOString() ? (
+                    <figure id={`mapa-${p.start.time.getTime()}`} className="space-y-1">
+                      <PassMap
+                        pass={p}
+                        observer={{ lat: place.lat, lon: place.lon }}
+                        observerLabel={place.label === "sua localização atual" ? "Você" : place.label}
+                        timeZone={place.timeZone}
+                      />
+                      <figcaption className="text-xs text-slate-600">
+                        Trajeto da ISS visto de cima. Linha laranja: trecho em que dá para ver a ISS. Tracejado: a ISS
+                        está acima do horizonte, mas baixa demais, na sombra da Terra ou com o céu ainda claro. Ponto
+                        azul: o local escolhido.
+                      </figcaption>
+                    </figure>
                   ) : null}
                 </li>
               ))}

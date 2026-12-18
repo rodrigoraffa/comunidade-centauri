@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-18 — Mapa da trajetória da ISS
+- Página `/iss`: botão "Ver mapa da trajetória" em cada passagem, com mapa do OpenStreetMap (Leaflet) mostrando o trajeto, o trecho visível, os horários e o local escolhido (D-051).
+- Aviso de privacidade atualizado: ao abrir o mapa, as imagens da região vêm do OpenStreetMap.
+
 ## 2026-12-13 — Página de links do Clube (D-050)
 - Nova página pública `/links`, no estilo do Linktree, com todos os links de linktr.ee/clubecentauri em grupos e um grupo extra com a Comunidade Centauri.
 - O visitante alterna entre "Com imagem" (cartões) e "Só texto" (lista); a escolha fica guardada no navegador.

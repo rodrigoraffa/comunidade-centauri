@@ -382,6 +382,13 @@ As decisões da seção 17.1 do Documento Mestre v1.0 estão aprovadas e valem i
 - **Adaptações:** "Deixe seu recado" (formulário do Linktree) leva a `/suporte`. "CentauriCast no YouTube" leva à playlist do CentauriCast que o Rodrigo indicou.
 - **Impactos:** sem custo e **sem migração**. As imagens são carregadas do CDN do Linktree (`ugc.production.linktr.ee`, permitido pela CSP `img-src https:`); se o Clube sair do Linktree ou trocar uma arte, salvar as imagens em `public/links/` com nome novo. Editar links pelo painel exigiria tabela nova (migração, pedir aprovação).
 
+### D-051 — Mapa da trajetória da ISS com OpenStreetMap
+- **Data:** 18/12/2026 · **Situação:** OpenStreetMap escolhido pelo Rodrigo ("use o openstreetmap", 18/12/2026); demais pontos são decisões técnicas revisáveis no PR
+- **Contexto:** o Rodrigo pediu, na página `/iss`, um mapa da trajetória visto de cima, como o do astroviewer.net.
+- **Solução:** cada passagem tem o botão "Ver mapa da trajetória", que abre um mapa Leaflet (BSD-2) com blocos do OpenStreetMap (`tile.openstreetmap.org`, gratuito, com atribuição). O mapa mostra o trajeto da ISS enquanto ela está acima do horizonte (tracejado), o trecho visível (laranja), os pontos em que aparece, fica mais alta e some, com horário, e o local escolhido. O trajeto vem do mesmo cálculo das passagens (D-029), feito no navegador.
+- **Privacidade:** o mapa só carrega quando a pessoa abre. Aí o navegador pede ao OpenStreetMap as imagens da região mostrada; as coordenadas não são enviadas. A página avisa. A CSP já permitia imagens `https:`.
+- **Limites:** a política de uso dos blocos do OpenStreetMap vale para uso leve. Se o tráfego crescer muito, trocar por outro provedor de blocos (com aprovação, se tiver custo).
+
 ## Pendentes (por prioridade)
 
 | Prioridade | Pendência | Bloqueia | Recomendação |

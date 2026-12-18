@@ -17,6 +17,17 @@ test("passagens da ISS: escolher capital calcula no navegador", async ({ page })
   // O cálculo é local: nada sai do navegador com a localização.
   expect(requests.filter((u) => /lat|lon|-23\.5/.test(u))).toEqual([]);
 
+  // Mapa da trajetória (D-051): só carrega ao abrir. Blocos do OpenStreetMap bloqueados no teste.
+  await page.route(/tile\.openstreetmap\.org/, (r) => r.abort());
+  const mapButton = page.getByRole("button", { name: "Ver mapa da trajetória" }).first();
+  if (await mapButton.isVisible()) {
+    await expect(page.locator(".leaflet-container")).toHaveCount(0);
+    await mapButton.click();
+    await expect(page.locator(".leaflet-container")).toBeVisible();
+    await expect(page.locator(".leaflet-tooltip").filter({ hasText: "São Paulo (SP)" })).toBeVisible();
+    await expect(page.getByText("colaboradores do OpenStreetMap")).toBeVisible();
+  }
+
   // Next 16 envia o <title> por streaming: esperar por ele antes de analisar.
   await expect(page).toHaveTitle(/\S/);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();

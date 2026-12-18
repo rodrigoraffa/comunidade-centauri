@@ -24,7 +24,7 @@ Regras para menores **programadas e desligadas** (D-045) até a revisão jurídi
 - Fotos de estudantes só com autorização de imagem registrada.
 - Sem mensagens privadas na primeira versão. Denúncia em todo conteúdo.
 - Exportação e exclusão de dados pelo próprio usuário; prazos de retenção documentados.
-- Localização: guardar município, não coordenadas. Na página de passagens da ISS (D-029) a localização do aparelho só é lida quando a pessoa clica, é arredondada a ~1 km e usada só no navegador: não vai ao servidor nem fica guardada.
+- Localização: guardar município, não coordenadas. Na página de passagens da ISS (D-029) a localização do aparelho só é lida quando a pessoa clica, é arredondada a ~1 km e usada só no navegador: não vai ao servidor nem fica guardada. Se a pessoa abrir o mapa de uma passagem (D-051), o navegador baixa do OpenStreetMap as imagens da região mostrada, sem as coordenadas.
 
 ## Backup (custo zero)
 - Supabase Free não tem backup: `pg_dump` diário via GitHub Actions, criptografado, enviado ao Cloudflare R2 Free; retenção de 30 dias.
