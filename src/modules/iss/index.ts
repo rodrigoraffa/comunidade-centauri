@@ -9,6 +9,7 @@ export {
   type IssPass,
   type Observer,
   type PassPoint,
+  type TrackPoint,
 } from "./passes";
 export { ISS_NORAD_ID, parseTle, tleEpoch, type Tle } from "./tle";
 

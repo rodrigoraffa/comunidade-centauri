@@ -2,6 +2,7 @@ import {
   degreesToRadians,
   ecfToLookAngles,
   eciToEcf,
+  eciToGeodetic,
   gstime,
   jday,
   propagate,
@@ -40,6 +41,19 @@ export interface PassPoint {
   elevation: number;
   /** Azimute em graus (0 = norte, 90 = leste). */
   azimuth: number;
+  /** Ponto da Terra logo abaixo da ISS (graus). */
+  lat: number;
+  lon: number;
+}
+
+/** Ponto do trajeto da ISS sobre a Terra, para o mapa. */
+export interface TrackPoint {
+  time: Date;
+  lat: number;
+  /** Longitude "desenrolada" perto da do observador (pode passar de ±180 no oceano Pacífico). */
+  lon: number;
+  /** true no trecho em que a passagem é visível. */
+  visible: boolean;
 }
 
 export interface IssPass {
@@ -54,6 +68,8 @@ export interface IssPass {
   magnitude: number;
   /** true quando a ISS some antes do horizonte por entrar na sombra da Terra. */
   entersShadow: boolean;
+  /** Trajeto enquanto a ISS está acima do horizonte do observador (um ponto a cada ~10 s). */
+  track: TrackPoint[];
 }
 
 export const MIN_ELEVATION = 10;
@@ -71,6 +87,8 @@ interface Sample {
   sunlit: boolean;
   dark: boolean;
   satEci: EciVec3<number>;
+  lat: number;
+  lon: number;
   sunEciKm: EciVec3<number>;
   observerEci: EciVec3<number>;
 }
@@ -115,8 +133,11 @@ function sample(satrec: SatRec, observer: Observer, geo: GeodeticLocation, time:
   const sunAu = sunPos(jday(time)).rsun;
   const sunEciKm = { x: sunAu.x * AU_KM, y: sunAu.y * AU_KM, z: sunAu.z * AU_KM };
   const sunLook = ecfToLookAngles(geo, eciToEcf(sunEciKm, gmst));
+  const ground = eciToGeodetic(pv.position, gmst);
   return {
     time,
+    lat: radiansToDegrees(ground.latitude),
+    lon: unwrap(radiansToDegrees(ground.longitude), observer.lon),
     elevation: radiansToDegrees(look.elevation),
     azimuth: (radiansToDegrees(look.azimuth) + 360) % 360,
     rangeKm: look.rangeSat,
@@ -127,6 +148,16 @@ function sample(satrec: SatRec, observer: Observer, geo: GeodeticLocation, time:
     observerEci: observerEci(observer, gmst),
   };
 }
+
+/** Longitude dentro de ±180° da referência, para o trajeto não "pular" no antimeridiano. */
+function unwrap(lon: number, reference: number): number {
+  let l = lon;
+  while (l - reference > 180) l -= 360;
+  while (l - reference < -180) l += 360;
+  return l;
+}
+
+const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
 const visible = (s: Sample) => s.elevation >= MIN_ELEVATION && s.sunlit && s.dark;
 
@@ -149,7 +180,21 @@ const point = (s: Sample): PassPoint => ({
   time: s.time,
   elevation: Math.round(s.elevation),
   azimuth: Math.round(s.azimuth),
+  lat: round3(s.lat),
+  lon: round3(s.lon),
 });
+
+const TRACK_EVERY = 5; // amostras de 2 s → um ponto a cada 10 s
+
+function track(fine: Sample[], first: Sample, last: Sample): TrackPoint[] {
+  const keep = fine.filter((f, i) => i % TRACK_EVERY === 0 || i === fine.length - 1 || f === first || f === last);
+  return keep.map((f) => ({
+    time: f.time,
+    lat: round3(f.lat),
+    lon: round3(f.lon),
+    visible: f.time >= first.time && f.time <= last.time,
+  }));
+}
 
 /**
  * Lista as passagens visíveis da ISS a partir de `from`, nos próximos `days` dias.
@@ -216,6 +261,7 @@ export function predictVisiblePasses(
       durationSeconds,
       magnitude: brightest,
       entersShadow: Boolean(next && next.elevation >= MIN_ELEVATION && !next.sunlit),
+      track: track(fine, first, last),
     });
   }
   return passes;

@@ -74,6 +74,32 @@ describe("passagens visíveis", () => {
     for (const h of hours) expect(h).toBeLessThan(7);
   });
 
+  it("trajeto para o mapa: perto do observador, contínuo e com o trecho visível marcado", () => {
+    for (const p of passes) {
+      expect(p.track.length).toBeGreaterThan(10);
+      const vis = p.track.filter((t) => t.visible);
+      expect(vis[0]!.time.getTime()).toBe(p.start.time.getTime());
+      expect(vis[vis.length - 1]!.time.getTime()).toBe(p.end.time.getTime());
+      for (let i = 1; i < p.track.length; i++) {
+        const a = p.track[i - 1]!;
+        const b = p.track[i]!;
+        expect(b.time > a.time).toBe(true);
+        // ~7,7 km/s: em até 10 s anda menos de 1°; sem saltos no antimeridiano.
+        expect(Math.hypot(b.lat - a.lat, b.lon - a.lon)).toBeLessThan(1.5);
+      }
+      // Acima do horizonte, a ISS está a no máximo ~2.300 km (≈ 21°) do observador.
+      for (const t of p.track)
+        expect(Math.hypot(t.lat - sp.lat, (t.lon - sp.lon) * Math.cos((sp.lat * Math.PI) / 180))).toBeLessThan(25);
+      expect(Math.abs(p.max.lat - sp.lat)).toBeLessThan(25);
+    }
+  });
+
+  it("no Pacífico a longitude do trajeto não salta de +180 para −180", () => {
+    const fiji = { lat: -17.7, lon: 178.4 };
+    const ps = predictVisiblePasses(tle, fiji, from, 10);
+    for (const p of ps) for (const t of p.track) expect(Math.abs(t.lon - fiji.lon)).toBeLessThan(40);
+  });
+
   it("ordenadas no tempo e sem repetir", () => {
     for (let i = 1; i < passes.length; i++) {
       expect(passes[i]!.start.time.getTime()).toBeGreaterThan(passes[i - 1]!.end.time.getTime());
