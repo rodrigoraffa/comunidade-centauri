@@ -6,7 +6,8 @@ import { useEffect, useRef } from "react";
 import type { IssPass } from "@/modules/iss";
 
 const ORANGE = "#F49727";
-const NAVY = "#313464";
+// Cores da marca (D-030): azul Luminous Blue e laranja.
+const NAVY = "#1F3A7D";
 
 /**
  * Mapa visto de cima com o trajeto da ISS numa passagem (Leaflet + OpenStreetMap, D-051).
